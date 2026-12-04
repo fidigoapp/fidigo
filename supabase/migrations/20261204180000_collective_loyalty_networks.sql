@@ -1,3 +1,4 @@
+
 -- Fidigo: extensible loyalty architecture
 -- Adds multiple independent programs per merchant and platform-managed shared networks.
 -- This migration is additive: existing individual cards, balances and transactions are preserved.
@@ -199,6 +200,7 @@ create table if not exists public.network_transactions (
 
 create index if not exists network_transactions_wallet_created_idx
   on public.network_transactions (network_id, wallet_id, created_at desc);
+
 create index if not exists network_transactions_tenant_created_idx
   on public.network_transactions (network_id, tenant_id, created_at desc);
 
@@ -289,6 +291,7 @@ revoke all on public.loyalty_networks, public.network_merchants,
 
 grant select on public.loyalty_networks, public.network_merchants,
   public.network_rewards to authenticated;
+
 grant select on public.network_members, public.network_member_customers,
   public.network_wallets, public.network_transactions to authenticated;
 
