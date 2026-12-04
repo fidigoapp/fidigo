@@ -33,7 +33,6 @@ export const metadata: Metadata = {
   icons: {
     icon: [{ url: "/logo-symbole-only.svg", type: "image/svg+xml" }],
     shortcut: ["/logo-symbole-only.svg"],
-    apple: [{ url: "/logo-symbole-only.svg", type: "image/svg+xml" }],
   },
 };
 
