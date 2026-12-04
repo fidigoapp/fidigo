@@ -15,13 +15,16 @@ export function SignOutButton({ locale }: { locale: Locale }) {
 
   async function signOut() {
     setIsPending(true);
-    const supabase = createClient();
-    const { error } = await supabase.auth.signOut();
-    setIsPending(false);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.auth.signOut();
 
-    if (!error) {
-      router.replace(`/${locale}/login`);
-      router.refresh();
+      if (!error) {
+        router.replace(`/${locale}/login`);
+        router.refresh();
+      }
+    } finally {
+      setIsPending(false);
     }
   }
 
