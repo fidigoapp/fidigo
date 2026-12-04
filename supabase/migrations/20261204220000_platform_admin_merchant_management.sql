@@ -88,7 +88,7 @@ begin
     raise exception 'Invalid merchant slug' using errcode = '22023';
   end if;
 
-  if p_program_type not in ('points', 'stamps') then
+  if p_program_type is null or p_program_type not in ('points', 'stamps') then
     raise exception 'Invalid loyalty program type' using errcode = '22023';
   end if;
 
