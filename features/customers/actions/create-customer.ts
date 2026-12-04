@@ -12,7 +12,8 @@ export async function createCustomerAction(input: {
   phone: string;
 }): Promise<CreateCustomerResult> {
   const fullName = input.fullName.trim();
-  const phone = input.phone.trim().replace(/^\\+216/, "");
+  const rawPhone = input.phone.trim();
+  const phone = rawPhone.startsWith("+216") ? rawPhone.slice(4) : rawPhone;
 
   if (fullName.length < 1 || fullName.length > 120) {
     return { success: false, message: "Saisissez un nom valide (120 caractères maximum)." };
