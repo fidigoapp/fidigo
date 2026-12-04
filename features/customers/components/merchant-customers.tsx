@@ -180,6 +180,8 @@ export function MerchantCustomers({ locale, programType, stampsTarget, customers
   const [isPending, startTransition] = useTransition();
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
+  const [birthDate, setBirthDate] = useState("");
+  const [email, setEmail] = useState("");
   const [feedback, setFeedback] = useState("");
   const [rewardName, setRewardName] = useState("");
   const [rewardDescription, setRewardDescription] = useState("");
@@ -203,11 +205,13 @@ export function MerchantCustomers({ locale, programType, stampsTarget, customers
   function handleCreateCustomer(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     startTransition(async () => {
-      const result = await createCustomerAction({ fullName, phone });
+      const result = await createCustomerAction({ fullName, phone, birthDate, email });
       setFeedback(result.message);
       if (result.success) {
         setFullName("");
         setPhone("");
+        setBirthDate("");
+        setEmail("");
         setShowCustomerForm(false);
         router.refresh();
       }
@@ -257,12 +261,18 @@ export function MerchantCustomers({ locale, programType, stampsTarget, customers
             <CardDescription>{isFrench ? "Une carte sera créée automatiquement avec le programme actif." : "تتصنع بطاقة آلياً حسب البرنامج النشيط."}</CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleCreateCustomer} className="grid gap-3 md:grid-cols-[1fr_1fr_auto]">
+            <form onSubmit={handleCreateCustomer} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               <label className="text-sm font-medium">{isFrench ? "Nom complet" : "الاسم الكامل"}
                 <Input className="mt-1" value={fullName} onChange={(event) => setFullName(event.target.value)} maxLength={120} required placeholder="Ex. Amine Ben Ali" />
               </label>
               <label className="text-sm font-medium">{isFrench ? "Téléphone" : "رقم الهاتف"}
                 <Input className="mt-1" dir="ltr" inputMode="tel" value={phone} onChange={(event) => setPhone(event.target.value)} required placeholder="+216 XX XXX XXX" />
+              </label>
+              <label className="text-sm font-medium">{isFrench ? "Date de naissance" : "تاريخ الولادة"}
+                <Input className="mt-1" type="date" value={birthDate} onChange={(event) => setBirthDate(event.target.value)} required max={new Date().toISOString().slice(0, 10)} min="1900-01-01" />
+              </label>
+              <label className="text-sm font-medium">{isFrench ? "E-mail (facultatif)" : "البريد الإلكتروني (اختياري)"}
+                <Input className="mt-1" type="email" inputMode="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} maxLength={254} placeholder="client@exemple.com" />
               </label>
               <div className="flex items-end"><Button className="w-full" type="submit" disabled={isPending}><Plus aria-hidden="true" /> {isFrench ? "Créer la carte" : "إنشاء البطاقة"}</Button></div>
             </form>
