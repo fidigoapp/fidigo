@@ -65,6 +65,23 @@ export function PhoneOtpForm({ locale }: PhoneOtpFormProps) {
     }
   }
 
+  async function resendCode() {
+    setMessage("");
+    setIsPending(true);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.auth.signInWithOtp({
+        phone,
+        options: { shouldCreateUser: true },
+      });
+      setMessage(error ? t.otpSendError : t.codeResent);
+    } catch {
+      setMessage(t.authUnavailable);
+    } finally {
+      setIsPending(false);
+    }
+  }
+
   async function verifyCode(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setMessage("");
@@ -180,11 +197,7 @@ export function PhoneOtpForm({ locale }: PhoneOtpFormProps) {
               <Button
                 className="px-0"
                 disabled={isPending}
-                onClick={() => {
-                  setStep("phone");
-                  setToken("");
-                  setMessage(t.requestNewCode);
-                }}
+                onClick={resendCode}
                 type="button"
                 variant="ghost"
               >
