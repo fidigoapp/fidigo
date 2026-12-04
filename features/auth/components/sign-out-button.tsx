@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { Locale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 
-export function SignOutButton({ locale }: { locale: Locale }) {
+export function SignOutButton({ locale, redirectTo }: { locale: Locale; redirectTo?: string }) {
   const router = useRouter();
   const t = getDictionary(locale);
   const [isPending, setIsPending] = useState(false);
@@ -20,7 +20,7 @@ export function SignOutButton({ locale }: { locale: Locale }) {
       const { error } = await supabase.auth.signOut();
 
       if (!error) {
-        router.replace(`/${locale}/login`);
+        router.replace(redirectTo ?? `/${locale}/login`);
         router.refresh();
       }
     } finally {
