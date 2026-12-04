@@ -56,7 +56,7 @@ export function MerchantShell({ children, locale }: MerchantShellProps) {
           "fixed inset-y-0 start-0 z-40 w-64 flex-col border-e border-border bg-card transition-transform md:translate-x-0",
           isNavigationOpen
             ? "flex translate-x-0"
-            : "hidden -translate-x-full md:flex rtl:translate-x-full",
+            : "hidden -translate-x-full md:flex md:translate-x-0",
         )}
       >
         <div className="flex h-16 items-center justify-between border-b border-border px-5">
