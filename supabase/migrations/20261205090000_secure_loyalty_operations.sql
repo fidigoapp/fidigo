@@ -14,8 +14,6 @@ set loyalty_program_id = lp.id
 from public.loyalty_programs lp
 where lp.tenant_id = r.tenant_id and r.loyalty_program_id is null;
 
-alter table public.rewards alter column loyalty_program_id set not null;
-
 do $migration$
 begin
   if not exists (
