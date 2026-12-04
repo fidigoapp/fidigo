@@ -238,7 +238,7 @@ export function MerchantCustomers({ locale, programType, stampsTarget, customers
           <p className="mt-1 text-sm text-muted-foreground">{isFrench ? "Retrouvez une fiche et gérez sa carte en quelques clics." : "لوّج على حريف وسيّر بطاقتو بسهولة."}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {programType ? (
+          {programType && showRewardCreation ? (
             <Button variant="outline" onClick={() => setShowRewardForm(!showRewardForm)}>
               <Gift aria-hidden="true" /> {isFrench ? "Nouvelle récompense" : "مكافأة جديدة"}
             </Button>
