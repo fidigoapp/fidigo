@@ -1,11 +1,15 @@
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
-import { getDirection, isLocale } from "@/lib/i18n/config";
+import { getDirection, isLocale, locales } from "@/lib/i18n/config";
 
 type LocaleLayoutProps = {
   children: ReactNode;
   params: Promise<{ locale: string }>;
 };
+
+export function generateStaticParams() {
+  return locales.map((locale) => ({ locale }));
+}
 
 export default async function LocaleLayout({ children, params }: LocaleLayoutProps) {
   const { locale: localeParam } = await params;
