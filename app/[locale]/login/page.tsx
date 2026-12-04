@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Image from "next/image";
 import { notFound, redirect } from "next/navigation";
+import { connection } from "next/server";
 import { PhoneOtpForm } from "@/features/auth/components/phone-otp-form";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { getDirection, isLocale, locales } from "@/lib/i18n/config";
@@ -20,6 +21,7 @@ async function LoginPageContent({ params }: LoginPageProps) {
   const { locale: localeParam } = await params;
   if (!isLocale(localeParam)) notFound();
 
+  await connection();
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   if (data?.claims?.sub) {
