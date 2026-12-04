@@ -287,6 +287,7 @@ function safeSearchTerm(value: string) {
 export async function getMerchantCustomersPage(
   pageInput: number,
   searchInput: string,
+  statusInput = "all",
 ): Promise<MerchantCustomerPage> {
   const pageSize = 10;
   const page = Math.max(1, Math.min(100000, Math.floor(pageInput) || 1));
@@ -294,6 +295,26 @@ export async function getMerchantCustomersPage(
   if (!context) return { items: [], total: 0, page, pageSize };
 
   const search = safeSearchTerm(searchInput);
+  let matchingCustomerIds: string[] | null = null;
+  let excludedCustomerIds: string[] = [];
+  if (statusInput === "active" || statusInput === "blocked") {
+    const { data: matchingCards, error: matchingCardsError } = await context.supabase
+      .from("loyalty_cards")
+      .select("customer_id")
+      .eq("tenant_id", context.tenantId)
+      .eq("status", statusInput);
+    if (matchingCardsError) return { items: [], total: 0, page, pageSize };
+    matchingCustomerIds = [...new Set((matchingCards ?? []).map((card) => card.customer_id))];
+    if (!matchingCustomerIds.length) return { items: [], total: 0, page, pageSize };
+  } else if (statusInput === "inactive") {
+    const { data: existingCards, error: existingCardsError } = await context.supabase
+      .from("loyalty_cards")
+      .select("customer_id")
+      .eq("tenant_id", context.tenantId);
+    if (existingCardsError) return { items: [], total: 0, page, pageSize };
+    excludedCustomerIds = [...new Set((existingCards ?? []).map((card) => card.customer_id))];
+  }
+
   let query = context.supabase
     .from("customers")
     .select("id, full_name, phone", { count: "exact" })
@@ -301,6 +322,8 @@ export async function getMerchantCustomersPage(
     .order("created_at", { ascending: false });
 
   if (search) query = query.or(`full_name.ilike.%${search}%,phone.ilike.%${search}%`);
+  if (matchingCustomerIds) query = query.in("id", matchingCustomerIds);
+  if (excludedCustomerIds.length) query = query.not("id", "in", `(${excludedCustomerIds.join(",")})`);
   const { data: customers, count, error } = await query.range((page - 1) * pageSize, page * pageSize - 1);
   if (error || !customers?.length) return { items: [], total: count ?? 0, page, pageSize };
 
