@@ -173,6 +173,11 @@ alter table public.network_wallets enable row level security;
 alter table public.network_rewards enable row level security;
 alter table public.network_transactions enable row level security;
 
+drop policy if exists "Platform admins read all networks" on public.loyalty_networks;
+create policy "Platform admins read all networks"
+  on public.loyalty_networks for select to authenticated
+  using (public.is_platform_admin());
+
 drop policy if exists "Partner members read their networks" on public.loyalty_networks;
 create policy "Partner members read their networks"
   on public.loyalty_networks for select to authenticated
@@ -185,10 +190,20 @@ create policy "Partner members read their networks"
     )
   );
 
+drop policy if exists "Platform admins read all network partnerships" on public.network_merchants;
+create policy "Platform admins read all network partnerships"
+  on public.network_merchants for select to authenticated
+  using (public.is_platform_admin());
+
 drop policy if exists "Tenant members read network partnership" on public.network_merchants;
 create policy "Tenant members read network partnership"
   on public.network_merchants for select to authenticated
   using (public.is_active_tenant_member(tenant_id));
+
+drop policy if exists "Platform admins read all network rewards" on public.network_rewards;
+create policy "Platform admins read all network rewards"
+  on public.network_rewards for select to authenticated
+  using (public.is_platform_admin());
 
 drop policy if exists "Partner members read network rewards" on public.network_rewards;
 create policy "Partner members read network rewards"
