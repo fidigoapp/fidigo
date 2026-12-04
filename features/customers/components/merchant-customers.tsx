@@ -2,12 +2,13 @@
 
 import { useMemo, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Gift, Plus, Search, Sparkles, Stamp, Coins, UserPlus, X } from "lucide-react";
+import { Gift, Plus, Search, Sparkles, Stamp, Coins, UserPlus, X, Ban, Unlock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { createCustomerAction } from "@/features/customers/actions/create-customer";
+import { setLoyaltyCardStatusAction } from "@/features/customers/actions/set-loyalty-card-status";
 import { createRewardAction } from "@/features/rewards/actions/create-reward";
 import { addPointsAction, addStampAction, redeemRewardAction } from "@/features/transactions/actions/loyalty-operations";
 
@@ -54,6 +55,7 @@ function CustomerDetails({
   const [feedback, setFeedback] = useState("");
   const isFrench = locale === "fr";
   const active = customer.cardStatus === "active";
+  const blocked = customer.cardStatus === "blocked";
   const progress = programType === "stamps" && stampsTarget > 0
     ? Math.min(100, Math.round((customer.stampsBalance / stampsTarget) * 100))
     : 0;
@@ -80,12 +82,49 @@ function CustomerDetails({
             <CardTitle className="mt-1 truncate text-xl">{customer.fullName}</CardTitle>
             <CardDescription dir="ltr" className="text-start">{customer.phone}</CardDescription>
           </div>
-          <Badge variant={active ? "success" : "outline"}>
-            {active ? (isFrench ? "Carte active" : "بطاقة نشيطة") : (isFrench ? "Carte inactive" : "بطاقة غير نشيطة")}
+          <Badge variant={active ? "success" : blocked ? "destructive" : "outline"}>
+            {active
+              ? (isFrench ? "Carte active" : "بطاقة نشيطة")
+              : blocked
+                ? (isFrench ? "Carte bloquée" : "بطاقة محظورة")
+                : (isFrench ? "Sans carte active" : "ما فماش بطاقة نشيطة")}
           </Badge>
         </div>
       </CardHeader>
       <CardContent className="space-y-5">
+        {customer.cardId ? (
+          <div className="flex flex-col gap-2 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="text-sm">
+              <p className="font-medium">{blocked ? (isFrench ? "Carte bloquée" : "البطاقة محظورة") : (isFrench ? "Gestion de la carte" : "إدارة البطاقة")}</p>
+              <p className="text-xs text-muted-foreground">
+                {blocked
+                  ? (isFrench ? "Les points et l'historique sont conservés. Les opérations sont désactivées." : "النقاط والسجل محفوظين. العمليات متوقفة.")
+                  : (isFrench ? "Vous pouvez bloquer temporairement cette carte." : "تنجم توقف البطاقة وقتياً.")}
+              </p>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant={blocked ? "default" : "destructive"}
+              disabled={isPending}
+              onClick={() => {
+                const nextStatus = blocked ? "active" : "blocked";
+                const prompt = blocked
+                  ? (isFrench ? "Débloquer cette carte ?" : "تحب تحلّ البطاقة؟")
+                  : (isFrench ? "Bloquer cette carte ? Le solde et l'historique seront conservés." : "تحب تحظر البطاقة؟ النقاط والسجل يبقاو محفوظين.");
+                if (!window.confirm(prompt)) return;
+                startTransition(async () => {
+                  const result = await setLoyaltyCardStatusAction({ loyaltyCardId: customer.cardId!, status: nextStatus });
+                  setFeedback(result.message);
+                  if (result.success) router.refresh();
+                });
+              }}
+            >
+              {blocked ? <Unlock aria-hidden="true" /> : <Ban aria-hidden="true" />}
+              {blocked ? (isFrench ? "Débloquer la carte" : "إلغاء الحظر") : (isFrench ? "Bloquer la carte" : "حظر البطاقة")}
+            </Button>
+          </div>
+        ) : null}
         <div className="rounded-xl bg-primary p-4 text-primary-foreground">
           <div className="flex items-center justify-between gap-2 text-sm text-primary-foreground/80">
             <span>{isFrench ? "Carte de fidélité" : "بطاقة الوفاء"}</span>
@@ -197,7 +236,10 @@ export function MerchantCustomers({ locale, programType, stampsTarget, customers
   const filteredCustomers = useMemo(() => customers.filter((customer) => {
     const term = search.trim().toLocaleLowerCase();
     const matchesSearch = !term || customer.fullName.toLocaleLowerCase().includes(term) || customer.phone.toLowerCase().includes(term);
-    const matchesStatus = status === "all" || (status === "active" ? customer.cardStatus === "active" : customer.cardStatus !== "active");
+    const matchesStatus = status === "all" ||
+      (status === "active" ? customer.cardStatus === "active" :
+        status === "blocked" ? customer.cardStatus === "blocked" :
+          status === "inactive" ? customer.cardStatus === null : false);
     return matchesSearch && matchesStatus;
   }), [customers, search, status]);
   const selectedCustomer = customers.find((customer) => customer.id === selectedId) ?? filteredCustomers[0] ?? null;
@@ -320,7 +362,8 @@ export function MerchantCustomers({ locale, programType, stampsTarget, customers
                 value={status} onChange={(event) => setStatus(event.target.value)}>
                 <option value="all">{isFrench ? "Tous les statuts" : "كل الحالات"}</option>
                 <option value="active">{isFrench ? "Carte active" : "بطاقة نشيطة"}</option>
-                <option value="inactive">{isFrench ? "Carte inactive" : "بطاقة غير نشيطة"}</option>
+                <option value="blocked">{isFrench ? "Carte bloquée" : "بطاقة محظورة"}</option>
+                <option value="inactive">{isFrench ? "Sans carte" : "بلا بطاقة"}</option>
               </select>
             </div>
           </CardHeader>
@@ -346,7 +389,13 @@ export function MerchantCustomers({ locale, programType, stampsTarget, customers
                       </span>
                     </span>
                     <span className="flex shrink-0 flex-col items-end gap-1">
-                      <Badge variant={customer.cardStatus === "active" ? "success" : "outline"}>{customer.cardStatus === "active" ? (isFrench ? "Actif" : "نشط") : (isFrench ? "Inactif" : "غير نشط")}</Badge>
+                      <Badge variant={customer.cardStatus === "active" ? "success" : customer.cardStatus === "blocked" ? "destructive" : "outline"}>
+                        {customer.cardStatus === "active"
+                          ? (isFrench ? "Active" : "نشطة")
+                          : customer.cardStatus === "blocked"
+                            ? (isFrench ? "Bloquée" : "محظورة")
+                            : (isFrench ? "Sans carte" : "بلا بطاقة")}
+                      </Badge>
                       <span className="text-xs text-muted-foreground">{programType === "points" ? customer.pointsBalance + " pts" : customer.stampsBalance + " / " + stampsTarget}</span>
                     </span>
                   </button>
