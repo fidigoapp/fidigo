@@ -31,14 +31,20 @@ async function SuperAdminContent({ params }: SuperAdminPageProps) {
     { data: memberships, error: membershipsError },
     { data: programs, error: programsError },
     { data: customerRows, error: customersError },
+    { count: transactionCount, error: transactionsError },
+    { count: redemptionCount, error: redemptionsError },
+    { count: activeProgramCount, error: activeProgramsError },
   ] = await Promise.all([
     supabase.from("tenants").select("id,name,slug,status,created_at").order("created_at", { ascending: false }),
     supabase.from("tenant_members").select("tenant_id,user_id,role,status").eq("role", "owner"),
     supabase.from("loyalty_programs").select("tenant_id,name,program_type,is_active"),
     supabase.from("customers").select("tenant_id"),
+    supabase.from("loyalty_transactions").select("id", { count: "exact", head: true }),
+    supabase.from("loyalty_transactions").select("id", { count: "exact", head: true }).eq("transaction_type", "redeem"),
+    supabase.from("loyalty_programs").select("id", { count: "exact", head: true }).eq("is_active", true),
   ]);
 
-  const queryError = tenantsError || membershipsError || programsError || customersError;
+  const queryError = tenantsError || membershipsError || programsError || customersError || transactionsError || redemptionsError || activeProgramsError;
   let profilesById = new Map<string, string>();
   const ownerIds = [...new Set((memberships ?? []).map((member) => member.user_id))];
   if (ownerIds.length > 0) {
@@ -63,6 +69,13 @@ async function SuperAdminContent({ params }: SuperAdminPageProps) {
       customerCount: (customerRows ?? []).filter((row) => row.tenant_id === tenant.id).length,
     };
   });
+
+  const platformStats = {
+    totalCustomers: customerRows?.length ?? 0,
+    totalTransactions: transactionCount ?? 0,
+    totalRedemptions: redemptionCount ?? 0,
+    activePrograms: activeProgramCount ?? 0,
+  };
 
   const t = getAdminDictionary(locale);
 
@@ -114,7 +127,7 @@ async function SuperAdminContent({ params }: SuperAdminPageProps) {
                 {t.merchantLoadError}
               </div>
             ) : (
-              <MerchantsManagement merchants={merchants} locale={locale} />
+              <MerchantsManagement merchants={merchants} locale={locale} platformStats={platformStats} />
             )}
           </div>
         </section>
