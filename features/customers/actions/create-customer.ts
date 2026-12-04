@@ -28,8 +28,20 @@ export async function createCustomerAction(input: {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) {
     return { success: false, message: "Saisissez une date de naissance valide." };
   }
-  const parsedBirthDate = new Date(birthDate + "T00:00:00");
-  if (Number.isNaN(parsedBirthDate.getTime()) || parsedBirthDate.toISOString().slice(0, 10) !== birthDate || birthDate > new Date().toISOString().slice(0, 10) || birthDate < "1900-01-01") {
+  const [birthYear, birthMonth, birthDay] = birthDate.split("-").map(Number);
+  const parsedBirthDate = new Date(Date.UTC(birthYear, birthMonth - 1, birthDay));
+  const isCalendarDateValid =
+    parsedBirthDate.getUTCFullYear() === birthYear &&
+    parsedBirthDate.getUTCMonth() === birthMonth - 1 &&
+    parsedBirthDate.getUTCDate() === birthDay;
+  const tunisianTodayParts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Africa/Tunis",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const tunisianToday = `${tunisianTodayParts.find((part) => part.type === "year")?.value}-${tunisianTodayParts.find((part) => part.type === "month")?.value}-${tunisianTodayParts.find((part) => part.type === "day")?.value}`;
+  if (!isCalendarDateValid || birthDate > tunisianToday || birthDate < "1900-01-01") {
     return { success: false, message: "La date de naissance doit être valide et ne pas être dans le futur." };
   }
   if (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
