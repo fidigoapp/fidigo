@@ -1,6 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useActionState, useEffect, useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { createMerchantAction, type CreateMerchantState } from "@/features/super-admin/actions/create-merchant";
 import { Search, Store, ShieldCheck, Clock3, Ban, ChevronDown, X, Users, ExternalLink } from "lucide-react";
 import type { Locale } from "@/lib/i18n/config";
 import { getAdminDictionary } from "@/lib/i18n/admin-dictionaries";
@@ -21,6 +23,18 @@ export type AdminMerchant = {
 
 export function MerchantsManagement({ merchants, locale }: { merchants: AdminMerchant[]; locale: Locale }) {
   const t = getAdminDictionary(locale);
+  const router = useRouter();
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [programTypeDraft, setProgramTypeDraft] = useState("stamps");
+  const initialCreateState: CreateMerchantState = { success: false, message: "" };
+  const [createState, createAction, isCreating] = useActionState(createMerchantAction, initialCreateState);
+  const [refreshPending, startRefresh] = useTransition();
+  useEffect(() => {
+    if (createState.success) {
+      startRefresh(() => router.refresh());
+      setDialogOpen(false);
+    }
+  }, [createState.success, router]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [programFilter, setProgramFilter] = useState("all");
@@ -65,7 +79,36 @@ export function MerchantsManagement({ merchants, locale }: { merchants: AdminMer
         </button>
       </div>
 
-      <section className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+
+      {dialogOpen ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !isCreating) setDialogOpen(false); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="create-merchant-title" className="my-8 w-full max-w-2xl rounded-2xl bg-white p-6 shadow-2xl">
+            <div className="mb-5 flex items-start justify-between gap-4">
+              <div><h2 id="create-merchant-title" className="text-xl font-bold text-slate-900">{t.createMerchantTitle}</h2><p className="mt-1 text-sm text-slate-500">{t.createMerchantDescription}</p></div>
+              <button type="button" disabled={isCreating} onClick={() => setDialogOpen(false)} aria-label={t.close} className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-slate-50"><X className="size-4" /></button>
+            </div>
+            <form action={createAction} className="space-y-5">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label={t.merchantNameLabel}><input name="merchantName" required minLength={2} maxLength={120} className={fieldClass} placeholder={t.merchantNamePlaceholder} /></Field>
+                <Field label={t.merchantSlugLabel}><input name="slug" minLength={3} maxLength={64} pattern="[a-z0-9][a-z0-9-]{1,62}[a-z0-9]" className={fieldClass} placeholder={t.merchantSlugPlaceholder} /></Field>
+                <Field label={t.ownerNameLabel}><input name="ownerName" required maxLength={120} className={fieldClass} placeholder={t.ownerNamePlaceholder} /></Field>
+                <Field label={t.ownerPhoneLabel}><input name="phone" required inputMode="tel" dir="ltr" className={fieldClass} placeholder="20 123 456" /></Field>
+                <Field label={t.programNameLabel}><input name="programName" required minLength={2} maxLength={120} defaultValue={t.defaultProgramName} className={fieldClass} /></Field>
+                <Field label={t.programTypeLabel}><select name="programType" value={programTypeDraft} onChange={(event) => setProgramTypeDraft(event.target.value)} className={fieldClass}><option value="stamps">{t.stampsProgram}</option><option value="points">{t.pointsProgram}</option></select></Field>
+                {programTypeDraft === "points" ? <Field label={t.pointsPerTndLabel}><input name="pointsPerTnd" type="number" min="1" max="1000" defaultValue="1" required className={fieldClass} /></Field> : <input type="hidden" name="pointsPerTnd" value="1" />}
+                {programTypeDraft === "stamps" ? <Field label={t.stampsTargetLabel}><input name="stampsTarget" type="number" min="2" max="100" defaultValue="10" required className={fieldClass} /></Field> : <input type="hidden" name="stampsTarget" value="10" />}
+                <div className="sm:col-span-2"><Field label={t.rewardDescriptionLabel}><textarea name="rewardDescription" rows={2} maxLength={500} className={fieldClass} placeholder={t.rewardDescriptionPlaceholder} /></Field></div>
+              </div>
+              {createState.message ? <p role="alert" className={createState.success ? "rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800" : "rounded-lg bg-red-50 p-3 text-sm text-red-800"}>{createState.message}</p> : null}
+              <div className="flex flex-col-reverse justify-end gap-2 border-t border-slate-100 pt-4 sm:flex-row">
+                <button type="button" disabled={isCreating} onClick={() => setDialogOpen(false)} className="rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700">{t.cancel}</button>
+                <button type="submit" disabled={isCreating || refreshPending} className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-60">{isCreating ? t.creatingMerchant : t.confirmCreateMerchant}</button>
+              </div>
+            </form>
+          </section>
+        </div>
+      ) : null}
+\n      <section className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label={t.totalMerchants} value={counts.total} icon={<Store className="size-5 text-blue-600" />} />
         <StatCard label={t.activeMerchants} value={counts.active} icon={<ShieldCheck className="size-5 text-emerald-600" />} />
         <StatCard label={t.pendingMerchants} value={counts.pending} icon={<Clock3 className="size-5 text-amber-600" />} />
@@ -173,7 +216,7 @@ export function MerchantsManagement({ merchants, locale }: { merchants: AdminMer
   );
 }
 
-function StatCard({ label, value, icon }: { label: string; value: number; icon: React.ReactNode }) {
+const fieldClass = "mt-1.5 h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100";\n\nfunction Field({ label, children }: { label: string; children: React.ReactNode }) { return <label className="block text-sm font-medium text-slate-700">{label}{children}</label>; }\n\nfunction StatCard({ label, value, icon }: { label: string; value: number; icon: React.ReactNode }) {
   return <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
     <div className="flex items-center justify-between gap-3"><p className="text-sm font-medium text-slate-500">{label}</p>{icon}</div>
     <p className="mt-3 text-3xl font-bold tracking-tight text-[#102033] tabular-nums">{value.toLocaleString("fr-FR")}</p>
