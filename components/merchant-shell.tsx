@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import Image from "next/image";
 import {
   Bell,
+  BadgeCheck,
   ChevronDown,
   CircleHelp,
   Gift,
