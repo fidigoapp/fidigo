@@ -2,8 +2,7 @@ import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { PhoneOtpForm } from "@/features/auth/components/phone-otp-form";
 import { LanguageSwitcher } from "@/components/language-switcher";
-import { isLocale, locales } from "@/lib/i18n/config";
-import { getDirection } from "@/lib/i18n/config";
+import { getDirection, isLocale, locales } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { createClient } from "@/lib/supabase/server";
 
