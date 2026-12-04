@@ -8,9 +8,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { createClient } from "@/lib/supabase/client";
 import type { Locale } from "@/lib/i18n/config";
+import { getAdminDictionary } from "@/lib/i18n/admin-dictionaries";
 
 export function SuperAdminPasswordForm({ locale }: { locale: Locale }) {
-  const isArabic = locale === "ar-TN";
+  const t = getAdminDictionary(locale);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
@@ -31,9 +32,7 @@ export function SuperAdminPasswordForm({ locale }: { locale: Locale }) {
 
       if (error) {
         setMessage(
-          isArabic
-            ? "البريد الإلكتروني أو كلمة العبور غير صحيحة، أو الحساب غير مفعّل."
-            : "E-mail ou mot de passe incorrect, ou compte non autorisé.",
+          t.loginError,
         );
         return;
       }
@@ -42,9 +41,7 @@ export function SuperAdminPasswordForm({ locale }: { locale: Locale }) {
       router.refresh();
     } catch {
       setMessage(
-        isArabic
-          ? "تعذّر الاتصال. حاول مرة أخرى."
-          : "Impossible de se connecter. Réessayez.",
+        t.connectionError,
       );
     } finally {
       setIsPending(false);
@@ -59,12 +56,10 @@ export function SuperAdminPasswordForm({ locale }: { locale: Locale }) {
         </span>
         <div className="space-y-1">
           <CardTitle className="text-2xl">
-            {isArabic ? "دخول المسؤول" : "Connexion administrateur"}
+            {t.loginTitle}
           </CardTitle>
           <CardDescription>
-            {isArabic
-              ? "استعمل البريد الإلكتروني وكلمة العبور متاعك."
-              : "Connectez-vous avec votre adresse e-mail et votre mot de passe."}
+            {t.loginDescription}
           </CardDescription>
         </div>
       </CardHeader>
@@ -72,7 +67,7 @@ export function SuperAdminPasswordForm({ locale }: { locale: Locale }) {
         <form className="space-y-4" onSubmit={signIn}>
           <div className="space-y-2">
             <label className="text-sm font-medium" htmlFor="admin-email">
-              {isArabic ? "البريد الإلكتروني" : "Adresse e-mail"}
+              {t.emailLabel}
             </label>
             <Input
               autoComplete="username"
@@ -80,7 +75,7 @@ export function SuperAdminPasswordForm({ locale }: { locale: Locale }) {
               dir="ltr"
               id="admin-email"
               onChange={(event) => setEmail(event.target.value)}
-              placeholder="admin@fidigo.app"
+              placeholder={t.emailPlaceholder}
               required
               type="email"
               value={email}
@@ -88,7 +83,7 @@ export function SuperAdminPasswordForm({ locale }: { locale: Locale }) {
           </div>
           <div className="space-y-2">
             <label className="text-sm font-medium" htmlFor="admin-password">
-              {isArabic ? "كلمة العبور" : "Mot de passe"}
+              {t.passwordLabel}
             </label>
             <div className="relative">
               <LockKeyhole
@@ -117,12 +112,8 @@ export function SuperAdminPasswordForm({ locale }: { locale: Locale }) {
               <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
             ) : null}
             {isPending
-              ? isArabic
-                ? "جاري الدخول..."
-                : "Connexion..."
-              : isArabic
-                ? "دخول"
-                : "Se connecter"}
+              ? t.signingIn
+              : t.signIn}
           </Button>
         </form>
       </CardContent>
