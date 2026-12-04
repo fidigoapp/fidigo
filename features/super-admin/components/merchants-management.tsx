@@ -74,7 +74,7 @@ export function MerchantsManagement({ merchants, locale }: { merchants: AdminMer
           <h1 className="text-3xl font-bold tracking-tight text-[#102033]">{t.merchantsTitle}</h1>
           <p className="mt-1 text-sm text-slate-500">{t.merchantsPageDescription}</p>
         </div>
-        <button type="button" disabled title={t.createMerchantComingSoon} className="inline-flex cursor-not-allowed items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white opacity-70 shadow-sm">
+        <button type="button" onClick={() => setDialogOpen(true)} className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700">
           <Store aria-hidden="true" className="size-4" /> {t.addMerchant}
         </button>
       </div>
@@ -108,7 +108,8 @@ export function MerchantsManagement({ merchants, locale }: { merchants: AdminMer
           </section>
         </div>
       ) : null}
-\n      <section className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+
+      <section className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label={t.totalMerchants} value={counts.total} icon={<Store className="size-5 text-blue-600" />} />
         <StatCard label={t.activeMerchants} value={counts.active} icon={<ShieldCheck className="size-5 text-emerald-600" />} />
         <StatCard label={t.pendingMerchants} value={counts.pending} icon={<Clock3 className="size-5 text-amber-600" />} />
@@ -216,7 +217,11 @@ export function MerchantsManagement({ merchants, locale }: { merchants: AdminMer
   );
 }
 
-const fieldClass = "mt-1.5 h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100";\n\nfunction Field({ label, children }: { label: string; children: React.ReactNode }) { return <label className="block text-sm font-medium text-slate-700">{label}{children}</label>; }\n\nfunction StatCard({ label, value, icon }: { label: string; value: number; icon: React.ReactNode }) {
+const fieldClass = "mt-1.5 h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) { return <label className="block text-sm font-medium text-slate-700">{label}{children}</label>; }
+
+function StatCard({ label, value, icon }: { label: string; value: number; icon: React.ReactNode }) {
   return <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
     <div className="flex items-center justify-between gap-3"><p className="text-sm font-medium text-slate-500">{label}</p>{icon}</div>
     <p className="mt-3 text-3xl font-bold tracking-tight text-[#102033] tabular-nums">{value.toLocaleString("fr-FR")}</p>
