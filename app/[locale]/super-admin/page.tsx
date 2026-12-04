@@ -1,11 +1,11 @@
 import { Suspense } from "react";
-import Image from "next/image";
 import { notFound, redirect } from "next/navigation";
-import { ShieldCheck, Store, Users, CreditCard, Activity } from "lucide-react";
-import { SignOutButton } from "@/features/auth/components/sign-out-button";
 import { isLocale, locales } from "@/lib/i18n/config";
 import { isPlatformAdmin } from "@/lib/auth/platform-admin";
 import { getAdminDictionary } from "@/lib/i18n/admin-dictionaries";
+import { createClient } from "@/lib/supabase/server";
+import { SignOutButton } from "@/features/auth/components/sign-out-button";
+import { MerchantsManagement, type AdminMerchant } from "@/features/super-admin/components/merchants-management";
 
 type SuperAdminPageProps = {
   params: Promise<{ locale: string }>;
@@ -18,51 +18,101 @@ export function generateStaticParams() {
 async function SuperAdminContent({ params }: SuperAdminPageProps) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-
   if (!(await isPlatformAdmin())) redirect(`/${locale}/super-admin/login`);
 
+  const supabase = await createClient();
+  const [
+    { data: tenants, error: tenantsError },
+    { data: memberships, error: membershipsError },
+    { data: programs, error: programsError },
+    { data: customerRows, error: customersError },
+  ] = await Promise.all([
+    supabase.from("tenants").select("id,name,slug,status,created_at").order("created_at", { ascending: false }),
+    supabase.from("tenant_members").select("tenant_id,user_id,role,status").eq("role", "owner"),
+    supabase.from("loyalty_programs").select("tenant_id,name,program_type,is_active"),
+    supabase.from("customers").select("tenant_id"),
+  ]);
+
+  const queryError = tenantsError || membershipsError || programsError || customersError;
+  let profilesById = new Map<string, string>();
+  const ownerIds = [...new Set((memberships ?? []).map((member) => member.user_id))];
+  if (ownerIds.length > 0) {
+    const { data: profiles } = await supabase.from("profiles").select("id,display_name").in("id", ownerIds);
+    profilesById = new Map((profiles ?? []).map((profile) => [profile.id, profile.display_name?.trim() || "—"]));
+  }
+
+  const merchants: AdminMerchant[] = (tenants ?? []).map((tenant) => {
+    const owner = (memberships ?? []).find((member) => member.tenant_id === tenant.id);
+    const program = (programs ?? []).find((item) => item.tenant_id === tenant.id);
+    return {
+      id: tenant.id,
+      name: tenant.name,
+      slug: tenant.slug,
+      status: tenant.status,
+      createdAt: tenant.created_at,
+      ownerName: owner ? profilesById.get(owner.user_id) ?? "—" : "—",
+      ownerStatus: owner?.status ?? "—",
+      programName: program?.name ?? "—",
+      programType: program?.program_type ?? null,
+      programActive: program?.is_active ?? false,
+      customerCount: (customerRows ?? []).filter((row) => row.tenant_id === tenant.id).length,
+    };
+  });
+
   const t = getAdminDictionary(locale);
-  const items = [
-    { icon: Store, title: t.merchantsTitle, description: t.merchantsDescription },
-    { icon: Users, title: t.adminsTitle, description: t.adminsDescription },
-    { icon: CreditCard, title: t.subscriptionsTitle, description: t.subscriptionsDescription },
-    { icon: Activity, title: t.activityTitle, description: t.activityDescription },
-  ];
 
   return (
-    <main className="min-h-screen bg-background" dir={locale === "ar-TN" ? "rtl" : "ltr"} lang={locale}>
-      <header className="flex h-16 items-center justify-between border-b border-border bg-card px-4 sm:px-8">
-        <a className="flex items-center gap-2" href={`/${locale}/super-admin`}>
-          <Image src="/logo.svg" alt="Fidigo" width={150} height={49} priority className="h-7 w-auto object-contain" />
-          <span className="rounded-md bg-primary-container px-2 py-1 text-xs font-semibold text-primary">{t.superAdminBadge}</span>
-        </a>
-        <SignOutButton locale={locale} redirectTo={`/${locale}/super-admin/login`} label={t.signOut} />
-      </header>
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-8">
-        <div className="flex items-start gap-3">
-          <span className="grid size-12 place-items-center rounded-xl bg-primary-container text-primary">
-            <ShieldCheck aria-hidden="true" className="size-6" />
-          </span>
-          <div>
-            <h1 className="font-heading text-2xl font-semibold">{t.dashboardTitle}</h1>
-            <p className="mt-1 text-sm text-secondary-text">{t.dashboardDescription}</p>
+    <main className="min-h-screen bg-[#f7f9fc]" dir={locale === "ar-TN" ? "rtl" : "ltr"} lang={locale}>
+      <div className="flex min-h-screen">
+        <aside className="hidden w-64 shrink-0 flex-col bg-[#14213d] text-white lg:flex">
+          <div className="flex h-20 items-center gap-3 border-b border-white/10 px-6">
+            <div className="grid size-9 place-items-center rounded-lg bg-blue-600 text-lg font-bold">F.</div>
+            <span className="text-lg font-semibold">Fidigo</span>
+            <span className="ms-auto rounded-full bg-[#d6b56d] px-2 py-1 text-[10px] font-bold text-[#14213d]">ADMIN</span>
           </div>
-        </div>
+          <nav className="flex-1 space-y-2 px-3 py-6">
+            <div className="rounded-lg px-4 py-3 text-sm text-slate-300">{t.overviewNav}</div>
+            <div className="rounded-lg bg-blue-600 px-4 py-3 text-sm font-semibold text-white">{t.merchantsNav}</div>
+            <div className="rounded-lg px-4 py-3 text-sm text-slate-300">{t.subscriptionsNav}</div>
+            <div className="rounded-lg px-4 py-3 text-sm text-slate-300">{t.usersNav}</div>
+            <div className="rounded-lg px-4 py-3 text-sm text-slate-300">{t.activityNav}</div>
+            <div className="rounded-lg px-4 py-3 text-sm text-slate-300">{t.statisticsNav}</div>
+            <div className="rounded-lg px-4 py-3 text-sm text-slate-300">{t.supportNav}</div>
+            <div className="rounded-lg px-4 py-3 text-sm text-slate-300">{t.settingsNav}</div>
+          </nav>
+          <div className="border-t border-white/10 p-4">
+            <SignOutButton locale={locale} redirectTo={`/${locale}/super-admin/login`} label={t.signOut} />
+          </div>
+        </aside>
 
-        <section className="mt-8 grid gap-4 sm:grid-cols-2">
-          {items.map(({ icon: Icon, title, description }) => (
-            <article key={title} className="rounded-xl border border-border bg-card p-5">
-              <Icon aria-hidden="true" className="size-5 text-primary" />
-              <h2 className="mt-4 font-semibold">{title}</h2>
-              <p className="mt-1 text-sm text-secondary-text">{description}</p>
-              <p className="mt-4 text-xs font-medium text-secondary-text">{t.comingSoon}</p>
-            </article>
-          ))}
+        <section className="min-w-0 flex-1">
+          <header className="flex h-20 items-center justify-between border-b border-slate-200 bg-white px-5 sm:px-8">
+            <div>
+              <p className="font-semibold text-slate-900">{t.eyebrow}</p>
+              <p className="text-xs text-slate-500">{t.platformOperational}</p>
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="hidden text-right sm:block">
+                <span className="block text-sm font-semibold text-slate-900">{t.superAdminBadge}</span>
+                <span className="block text-xs text-slate-500">{t.administratorRole}</span>
+              </span>
+              <div className="grid size-10 place-items-center rounded-full bg-[#14213d] text-xs font-semibold text-white">SB</div>
+              <div className="lg:hidden">
+                <SignOutButton locale={locale} redirectTo={`/${locale}/super-admin/login`} label={t.signOut} />
+              </div>
+            </div>
+          </header>
+
+          <div className="mx-auto max-w-[1500px] px-4 py-8 sm:px-8">
+            {queryError ? (
+              <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-800">
+                {t.merchantLoadError}
+              </div>
+            ) : (
+              <MerchantsManagement merchants={merchants} locale={locale} />
+            )}
+          </div>
         </section>
-
-        <p className="mt-8 rounded-lg border border-border bg-muted/50 p-4 text-sm text-secondary-text">
-          {t.securityNotice}
-        </p>
       </div>
     </main>
   );
