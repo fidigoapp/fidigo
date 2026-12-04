@@ -1,7 +1,5 @@
 import { CreditCard, Gift, History, UsersRound } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { MerchantShell } from "@/components/merchant-shell";
 import { PageHeader } from "@/components/ui/page-header";
 import {
   Table,
@@ -33,7 +31,6 @@ export function DashboardPage({ locale, data }: DashboardPageProps) {
     : [];
 
   return (
-    <MerchantShell locale={locale} merchantName={data?.tenantName} accountName={data?.accountName}>
       <div className="space-y-7" id="overview">
         <PageHeader
           description={data ? t.dashboardDescription : t.merchantDashboardUnavailableDescription}
@@ -68,7 +65,7 @@ export function DashboardPage({ locale, data }: DashboardPageProps) {
               ))}
             </section>
 
-            <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.8fr)]">
+            <section className="grid gap-4">
               <Card id="members">
                 <CardHeader>
                   <CardTitle>{t.recentActivity}</CardTitle>
@@ -114,35 +111,11 @@ export function DashboardPage({ locale, data }: DashboardPageProps) {
                 </CardContent>
               </Card>
 
-              <Card id="rewards">
-                <CardHeader>
-                  <CardTitle>{t.program}</CardTitle>
-                  <CardDescription>{t.programPreview}</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="rounded-xl bg-primary p-5 text-primary-foreground">
-                    <p className="text-sm text-white/75">{t.merchantSpace}</p>
-                    <p className="mt-2 text-xl font-semibold">{data.tenantName}</p>
-                    {data.programName ? <p className="mt-2 text-sm text-white/80">{data.programName}</p> : null}
-                  </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <p className="text-sm font-medium">{t.programType}</p>
-                      <p className="mt-1 text-xs text-secondary-text">
-                        {data.programType === "points" ? t.pointsProgram : data.programType === "stamps" ? t.stampsProgram : t.noActiveProgram}
-                      </p>
-                    </div>
-                    {data.programType ? <Badge variant="success">{t.active}</Badge> : <Badge variant="outline">{t.noActiveProgram}</Badge>}
-                  </div>
-                  {data.programDescription ? (
-                    <p className="text-sm text-secondary-text">{data.programDescription}</p>
-                  ) : null}
-                </CardContent>
-              </Card>
             </section>
+
+
           </>
         )}
       </div>
-    </MerchantShell>
   );
 }

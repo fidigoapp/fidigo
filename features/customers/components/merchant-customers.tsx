@@ -1,0 +1,368 @@
+"use client";
+
+import { useMemo, useState, useTransition, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { Gift, Plus, Search, Sparkles, Stamp, Coins, UserPlus, X } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { createCustomerAction } from "@/features/customers/actions/create-customer";
+import { createRewardAction } from "@/features/rewards/actions/create-reward";
+import { addPointsAction, addStampAction, redeemRewardAction } from "@/features/transactions/actions/loyalty-operations";
+
+type Customer = {
+  id: string;
+  fullName: string;
+  phone: string;
+  cardId: string | null;
+  pointsBalance: number;
+  stampsBalance: number;
+  cardStatus: string | null;
+};
+
+type Reward = {
+  id: string;
+  name: string;
+  description: string | null;
+  pointsCost: number | null;
+  stampsCost: number | null;
+};
+
+type MerchantCustomersProps = {
+  locale: "fr" | "ar-TN";
+  programType: "points" | "stamps" | null;
+  stampsTarget: number;
+  customers: Customer[];
+  rewards: Reward[];
+  showRewardCreation?: boolean;
+};
+
+function CustomerDetails({
+  customer, rewards, programType, locale, stampsTarget,
+}: {
+  customer: Customer;
+  rewards: Reward[];
+  programType: "points" | "stamps" | null;
+  locale: "fr" | "ar-TN";
+  stampsTarget: number;
+}) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const [points, setPoints] = useState("10");
+  const [rewardId, setRewardId] = useState("");
+  const [feedback, setFeedback] = useState("");
+  const isFrench = locale === "fr";
+  const active = customer.cardStatus === "active";
+  const progress = programType === "stamps" && stampsTarget > 0
+    ? Math.min(100, Math.round((customer.stampsBalance / stampsTarget) * 100))
+    : 0;
+  const availableRewards = rewards.filter((reward) =>
+    programType === "points" ? reward.pointsCost !== null : reward.stampsCost !== null
+  );
+
+  function runOperation(operation: () => Promise<{ success: boolean; message: string }>) {
+    startTransition(async () => {
+      const result = await operation();
+      setFeedback(result.message);
+      if (result.success) router.refresh();
+    });
+  }
+
+  return (
+    <Card className="h-fit border-border/80 shadow-sm">
+      <CardHeader className="space-y-1 pb-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              {isFrench ? "Fiche client" : "ملف الحريف"}
+            </p>
+            <CardTitle className="mt-1 truncate text-xl">{customer.fullName}</CardTitle>
+            <CardDescription dir="ltr" className="text-start">{customer.phone}</CardDescription>
+          </div>
+          <Badge variant={active ? "success" : "outline"}>
+            {active ? (isFrench ? "Carte active" : "بطاقة نشيطة") : (isFrench ? "Carte inactive" : "بطاقة غير نشيطة")}
+          </Badge>
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-5">
+        <div className="rounded-xl bg-primary p-4 text-primary-foreground">
+          <div className="flex items-center justify-between gap-2 text-sm text-primary-foreground/80">
+            <span>{isFrench ? "Carte de fidélité" : "بطاقة الوفاء"}</span>
+            <span>{programType === "points" ? (isFrench ? "Points" : "نقاط") : (isFrench ? "Tampons" : "طوابع")}</span>
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            <div>
+              <p className="text-xs text-primary-foreground/70">{isFrench ? "Solde de points" : "رصيد النقاط"}</p>
+              <p dir="ltr" className="mt-1 text-3xl font-semibold">{customer.pointsBalance}</p>
+            </div>
+            <div>
+              <p className="text-xs text-primary-foreground/70">{isFrench ? "Tampons obtenus" : "الطوابع"}</p>
+              <p dir="ltr" className="mt-1 text-3xl font-semibold">
+                {customer.stampsBalance}<span className="text-base font-normal text-primary-foreground/70"> / {stampsTarget}</span>
+              </p>
+            </div>
+          </div>
+          {programType === "stamps" ? (
+            <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/20">
+              <div className="h-full rounded-full bg-white transition-all" style={{ width: progress + "%" }} />
+            </div>
+          ) : null}
+          {programType === "stamps" ? (
+            <p className="mt-2 text-xs text-primary-foreground/80">
+              {Math.max(0, stampsTarget - customer.stampsBalance)} {isFrench ? "tampon(s) avant la récompense" : "طابع قبل المكافأة"}
+            </p>
+          ) : null}
+        </div>
+
+        {customer.cardId && active && programType ? (
+          <div className="space-y-4">
+            <div>
+              <p className="mb-2 text-sm font-semibold">{isFrench ? "Ajouter de la fidélité" : "زيد في الوفاء"}</p>
+              {programType === "points" ? (
+                <div className="flex items-end gap-2">
+                  <label className="min-w-0 flex-1 text-xs font-medium">
+                    {isFrench ? "Nombre de points" : "عدد النقاط"}
+                    <Input className="mt-1" type="number" min="1" max="1000000" step="1" value={points}
+                      onChange={(event) => setPoints(event.target.value)} disabled={isPending} />
+                  </label>
+                  <Button type="button" disabled={isPending || !Number.isSafeInteger(Number(points)) || Number(points) < 1}
+                    onClick={() => runOperation(() => addPointsAction({ loyaltyCardId: customer.cardId!, points: Number(points) }))}>
+                    <Coins aria-hidden="true" /> {isFrench ? "Ajouter" : "زيد"}
+                  </Button>
+                </div>
+              ) : (
+                <Button className="w-full" type="button" disabled={isPending}
+                  onClick={() => runOperation(() => addStampAction({ loyaltyCardId: customer.cardId! }))}>
+                  <Stamp aria-hidden="true" /> {isFrench ? "Ajouter un tampon" : "زيد طابع"}
+                </Button>
+              )}
+            </div>
+            <div className="border-t pt-4">
+              <p className="mb-2 text-sm font-semibold">{isFrench ? "Utiliser une récompense" : "استعمال مكافأة"}</p>
+              <div className="flex items-end gap-2">
+                <label className="min-w-0 flex-1 text-xs font-medium">
+                  {isFrench ? "Récompense disponible" : "المكافأة"}
+                  <select className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                    value={rewardId} onChange={(event) => setRewardId(event.target.value)}
+                    disabled={isPending || availableRewards.length === 0}>
+                    <option value="">{isFrench ? "Choisir une récompense" : "اختار مكافأة"}</option>
+                    {availableRewards.map((reward) => (
+                      <option key={reward.id} value={reward.id}>
+                        {reward.name} · {programType === "points" ? reward.pointsCost : reward.stampsCost}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <Button type="button" variant="outline" disabled={isPending || !rewardId}
+                  onClick={() => runOperation(() => redeemRewardAction({ loyaltyCardId: customer.cardId!, rewardId }))}>
+                  <Gift aria-hidden="true" /> {isFrench ? "Valider" : "أكد"}
+                </Button>
+              </div>
+              {availableRewards.length === 0 ? (
+                <p className="mt-2 text-xs text-muted-foreground">{isFrench ? "Aucune récompense configurée pour ce programme." : "ما فماش مكافآت مهيّأة للبرنامج."}</p>
+              ) : null}
+            </div>
+          </div>
+        ) : (
+          <p className="rounded-lg bg-muted p-3 text-sm text-muted-foreground">
+            {isFrench ? "Cette carte ne permet pas encore d'opération." : "البطاقة هاذي ما تنجمش تعمل عليها عملية توّة."}
+          </p>
+        )}
+        {feedback ? <p aria-live="polite" className="rounded-lg bg-muted p-3 text-sm">{feedback}</p> : null}
+      </CardContent>
+    </Card>
+  );
+}
+
+export function MerchantCustomers({ locale, programType, stampsTarget, customers, rewards, showRewardCreation = true }: MerchantCustomersProps) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const [fullName, setFullName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [birthDate, setBirthDate] = useState("");
+  const [email, setEmail] = useState("");
+  const [feedback, setFeedback] = useState("");
+  const [rewardName, setRewardName] = useState("");
+  const [rewardDescription, setRewardDescription] = useState("");
+  const [rewardCost, setRewardCost] = useState("10");
+  const [rewardFeedback, setRewardFeedback] = useState("");
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("all");
+  const [selectedId, setSelectedId] = useState<string | null>(customers[0]?.id ?? null);
+  const [showCustomerForm, setShowCustomerForm] = useState(false);
+  const [showRewardForm, setShowRewardForm] = useState(false);
+  const isFrench = locale === "fr";
+
+  const filteredCustomers = useMemo(() => customers.filter((customer) => {
+    const term = search.trim().toLocaleLowerCase();
+    const matchesSearch = !term || customer.fullName.toLocaleLowerCase().includes(term) || customer.phone.toLowerCase().includes(term);
+    const matchesStatus = status === "all" || (status === "active" ? customer.cardStatus === "active" : customer.cardStatus !== "active");
+    return matchesSearch && matchesStatus;
+  }), [customers, search, status]);
+  const selectedCustomer = customers.find((customer) => customer.id === selectedId) ?? filteredCustomers[0] ?? null;
+
+  function handleCreateCustomer(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    startTransition(async () => {
+      const result = await createCustomerAction({ fullName, phone, birthDate, email });
+      setFeedback(result.message);
+      if (result.success) {
+        setFullName("");
+        setPhone("");
+        setBirthDate("");
+        setEmail("");
+        setShowCustomerForm(false);
+        router.refresh();
+      }
+    });
+  }
+
+  function handleCreateReward(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    startTransition(async () => {
+      const result = await createRewardAction({ name: rewardName, description: rewardDescription, cost: Number(rewardCost) });
+      setRewardFeedback(result.message);
+      if (result.success) {
+        setRewardName("");
+        setRewardDescription("");
+        setRewardCost("10");
+        setShowRewardForm(false);
+        router.refresh();
+      }
+    });
+  }
+
+  return (
+    <section id="customers" className="scroll-mt-24 space-y-5">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-sm font-medium text-primary">{isFrench ? "Fidélisation" : "الوفاء"}</p>
+          <h2 className="mt-1 font-heading text-2xl font-semibold tracking-tight">{isFrench ? "Gestion des clients" : "إدارة الحرفاء"}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{isFrench ? "Retrouvez une fiche et gérez sa carte en quelques clics." : "لوّج على حريف وسيّر بطاقتو بسهولة."}</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {programType && showRewardCreation ? (
+            <Button variant="outline" onClick={() => setShowRewardForm(!showRewardForm)}>
+              <Gift aria-hidden="true" /> {isFrench ? "Nouvelle récompense" : "مكافأة جديدة"}
+            </Button>
+          ) : null}
+          <Button onClick={() => setShowCustomerForm(!showCustomerForm)}>
+            {showCustomerForm ? <X aria-hidden="true" /> : <UserPlus aria-hidden="true" />}
+            {showCustomerForm ? (isFrench ? "Fermer" : "سكر") : (isFrench ? "Ajouter un client" : "زيد حريف")}
+          </Button>
+        </div>
+      </div>
+
+      {showCustomerForm ? (
+        <Card className="border-primary/30 shadow-sm">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-lg">{isFrench ? "Nouveau client" : "حريف جديد"}</CardTitle>
+            <CardDescription>{isFrench ? "Une carte sera créée automatiquement avec le programme actif." : "تتصنع بطاقة آلياً حسب البرنامج النشيط."}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleCreateCustomer} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              <label className="text-sm font-medium">{isFrench ? "Nom complet" : "الاسم الكامل"}
+                <Input className="mt-1" value={fullName} onChange={(event) => setFullName(event.target.value)} maxLength={120} required placeholder="Ex. Amine Ben Ali" />
+              </label>
+              <label className="text-sm font-medium">{isFrench ? "Téléphone" : "رقم الهاتف"}
+                <Input className="mt-1" dir="ltr" inputMode="tel" value={phone} onChange={(event) => setPhone(event.target.value)} required placeholder="+216 XX XXX XXX" />
+              </label>
+              <label className="text-sm font-medium">{isFrench ? "Date de naissance" : "تاريخ الولادة"}
+                <Input className="mt-1" type="date" value={birthDate} onChange={(event) => setBirthDate(event.target.value)} required max={new Date().toISOString().slice(0, 10)} min="1900-01-01" />
+              </label>
+              <label className="text-sm font-medium">{isFrench ? "E-mail (facultatif)" : "البريد الإلكتروني (اختياري)"}
+                <Input className="mt-1" type="email" inputMode="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} maxLength={254} placeholder="client@exemple.com" />
+              </label>
+              <div className="flex items-end"><Button className="w-full" type="submit" disabled={isPending}><Plus aria-hidden="true" /> {isFrench ? "Créer la carte" : "إنشاء البطاقة"}</Button></div>
+            </form>
+            {feedback ? <p aria-live="polite" className="mt-3 text-sm text-muted-foreground">{feedback}</p> : null}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {showRewardCreation && showRewardForm && programType ? (
+        <Card className="border-primary/30 shadow-sm">
+          <CardHeader className="pb-3"><CardTitle className="text-lg">{isFrench ? "Créer une récompense" : "إنشاء مكافأة"}</CardTitle>
+            <CardDescription>{isFrench ? "Définissez le coût de la récompense pour votre programme." : "حدّد كلفة المكافأة في برنامج الوفاء."}</CardDescription></CardHeader>
+          <CardContent>
+            <form onSubmit={handleCreateReward} className="grid gap-3 md:grid-cols-[1fr_1fr_140px_auto]">
+              <label className="text-sm font-medium">{isFrench ? "Nom" : "الاسم"}
+                <Input className="mt-1" value={rewardName} onChange={(event) => setRewardName(event.target.value)} maxLength={120} required placeholder={isFrench ? "Ex. Café offert" : "مثال: قهوة مجانية"} />
+              </label>
+              <label className="text-sm font-medium">{isFrench ? "Description" : "الوصف"}
+                <Input className="mt-1" value={rewardDescription} onChange={(event) => setRewardDescription(event.target.value)} maxLength={240} />
+              </label>
+              <label className="text-sm font-medium">{isFrench ? "Coût" : "الكلفة"}
+                <Input className="mt-1" type="number" min="1" max="1000000" step="1" value={rewardCost} onChange={(event) => setRewardCost(event.target.value)} required />
+              </label>
+              <div className="flex items-end"><Button className="w-full" type="submit" disabled={isPending || !Number.isSafeInteger(Number(rewardCost)) || Number(rewardCost) < 1}>{isFrench ? "Créer" : "إنشاء"}</Button></div>
+            </form>
+            {rewardFeedback ? <p aria-live="polite" className="mt-3 text-sm text-muted-foreground">{rewardFeedback}</p> : null}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.8fr)]">
+        <Card className="min-w-0 shadow-sm">
+          <CardHeader className="space-y-3 pb-3">
+            <div className="flex items-center justify-between gap-3">
+              <div><CardTitle className="text-lg">{isFrench ? "Tous les clients" : "كل الحرفاء"}</CardTitle>
+                <CardDescription>{customers.length} {isFrench ? "client(s) inscrit(s)" : "حريف مسجّل"}</CardDescription></div>
+              <Badge variant="outline">{filteredCustomers.length} {isFrench ? "résultat(s)" : "نتيجة"}</Badge>
+            </div>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <div className="relative min-w-0 flex-1">
+                <Search aria-hidden="true" className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input className="ps-9" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={isFrench ? "Rechercher par nom ou téléphone…" : "لوّج بالاسم أو الهاتف…"} />
+              </div>
+              <select aria-label={isFrench ? "Filtrer par statut" : "تصفية حسب الحالة"} className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+                value={status} onChange={(event) => setStatus(event.target.value)}>
+                <option value="all">{isFrench ? "Tous les statuts" : "كل الحالات"}</option>
+                <option value="active">{isFrench ? "Carte active" : "بطاقة نشيطة"}</option>
+                <option value="inactive">{isFrench ? "Carte inactive" : "بطاقة غير نشيطة"}</option>
+              </select>
+            </div>
+          </CardHeader>
+          <CardContent className="p-0">
+            {filteredCustomers.length === 0 ? (
+              <div className="flex flex-col items-center px-6 py-12 text-center">
+                <Sparkles aria-hidden="true" className="size-8 text-primary" />
+                <p className="mt-3 font-medium">{isFrench ? "Aucun client trouvé" : "ما لقيناش حريف"}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{isFrench ? "Essayez un autre nom ou numéro." : "جرّب اسم أو رقم آخر."}</p>
+              </div>
+            ) : (
+              <div className="divide-y">
+                {filteredCustomers.map((customer) => (
+                  <button type="button" key={customer.id} onClick={() => setSelectedId(customer.id)}
+                    className={"flex w-full items-center justify-between gap-3 px-5 py-4 text-start transition-colors hover:bg-muted/60 " + (selectedCustomer?.id === customer.id ? "bg-primary/5" : "")}>
+                    <span className="flex min-w-0 items-center gap-3">
+                      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-muted text-sm font-semibold text-foreground">
+                        {customer.fullName.trim().slice(0, 1).toUpperCase()}
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-semibold">{customer.fullName}</span>
+                        <span dir="ltr" className="mt-1 block text-start text-xs text-muted-foreground">{customer.phone}</span>
+                      </span>
+                    </span>
+                    <span className="flex shrink-0 flex-col items-end gap-1">
+                      <Badge variant={customer.cardStatus === "active" ? "success" : "outline"}>{customer.cardStatus === "active" ? (isFrench ? "Actif" : "نشط") : (isFrench ? "Inactif" : "غير نشط")}</Badge>
+                      <span className="text-xs text-muted-foreground">{programType === "points" ? customer.pointsBalance + " pts" : customer.stampsBalance + " / " + stampsTarget}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+        {selectedCustomer ? (
+          <CustomerDetails key={selectedCustomer.id} customer={selectedCustomer} rewards={rewards} programType={programType} locale={locale} stampsTarget={stampsTarget} />
+        ) : (
+          <Card className="flex min-h-64 items-center justify-center shadow-sm">
+            <CardContent className="text-center text-sm text-muted-foreground">{isFrench ? "Sélectionnez un client pour voir sa carte." : "اختار حريف باش تشوف بطاقتو."}</CardContent>
+          </Card>
+        )}
+      </div>
+    </section>
+  );
+}

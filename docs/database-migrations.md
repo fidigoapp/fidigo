@@ -11,11 +11,12 @@ Dans Supabase Dashboard > SQL Editor, sur un projet de développement :
 3. Exécuter `supabase/migrations/20261204180000_collective_loyalty_networks.sql`.
 4. Exécuter `supabase/migrations/20261204220000_platform_admin_merchant_management.sql`.
 5. Exécuter `supabase/migrations/20261204230000_platform_admin_merchant_status.sql`.
-6. Vérifier la présence des tables individuelles, des tables Super Admin et des tables collectives décrites dans `supabase/README.md`.
-7. Vérifier que RLS est activé sur chacune de ces tables.
-8. Tester avec deux comptes commerçants distincts : aucun ne doit pouvoir lire les données de l'autre commerce. Vérifier également qu'un commerce non partenaire ne peut pas consulter le catalogue d'un réseau auquel il n'appartient pas.
+6. Exécuter `supabase/migrations/20261205090000_secure_loyalty_operations.sql`.
+7. Vérifier la présence des tables individuelles, des tables Super Admin et des tables collectives décrites dans `supabase/README.md`.
+8. Vérifier que RLS est activé sur chacune de ces tables.
+9. Tester avec deux comptes commerçants distincts : aucun ne doit pouvoir lire les données de l'autre commerce. Vérifier également qu'un commerce non partenaire ne peut pas consulter le catalogue d'un réseau auquel il n'appartient pas.
 
-Les cinq migrations doivent être appliquées dans l'ordre indiqué ci-dessus sur le même projet Supabase. La migration tenant core constitue la base multi-commerce ; les migrations Super Admin, réseau collectif et gestion des commerçants s'appuient sur cette architecture.
+Les six migrations doivent être appliquées dans l'ordre indiqué ci-dessus sur le même projet Supabase. La migration tenant core constitue la base multi-commerce ; les migrations Super Admin, réseau collectif et gestion des commerçants s'appuient sur cette architecture.
 
 ## Ce que fournit la migration tenant core
 
@@ -57,9 +58,20 @@ La connexion Super Admin utilise un compte Supabase Auth provisionné manuelleme
 - Chaque changement de statut est ajouté au journal `platform_admin_audit_logs`.
 - Renforce `is_active_tenant_member` : un membre ne peut accéder aux données de son commerce que si le commerce est lui-même actif. La suspension bloque ainsi l'accès aux données tenant-scoped sans supprimer les clients, cartes ou historiques.
 
+## Ce que fournit la migration des opérations de fidélité
+
+- Lie les récompenses au programme de fidélité concerné, en conservant les anciennes récompenses dont le programme ne peut pas être déterminé automatiquement.
+- Ajoute les RPC réservées aux utilisateurs authentifiés pour créer un client et sa carte, créer une récompense, créditer des points, ajouter un tampon et échanger une récompense.
+- Chaque opération retrouve le commerce à partir de la carte et de l'utilisateur connecté ; aucun identifiant de commerce fourni par le navigateur n'est considéré comme une autorisation.
+- Vérifie que le commerce est actif, que le membre est actif, que la carte et le programme sont actifs et que la récompense appartient au même commerce et au même programme.
+- Verrouille la carte pendant l'opération pour éviter les courses concurrentes ; le solde et le journal des transactions sont modifiés dans la même transaction SQL.
+- Refuse les montants invalides et les échanges lorsque le solde est insuffisant. Les soldes ne sont jamais modifiables directement par le navigateur.
+
+Les Server Actions `createCustomerAction`, `createRewardAction`, `addPointsAction`, `addStampAction` et `redeemRewardAction` appellent ces RPC avec la session Supabase de l'utilisateur. L'interface commerçant permet d'ajouter un client, de créer une récompense et de gérer les soldes de ses cartes. Ne jamais utiliser la clé `service_role` pour ces opérations.
+
 ## Important : pas encore prêt pour les données réelles
 
-Ces migrations constituent une fondation de schéma et de lecture isolée. Les opérations sécurisées d'ajout de points/tampons individuels, de création de clients, de création/utilisation de récompenses, d'inscription à un réseau, d'association d'un client local à un membre collectif, de crédit/débit du portefeuille collectif et d'échange de récompenses doivent encore être développées sous forme de fonctions/RPC ou Server Actions contrôlées, puis testées.
+Ces migrations constituent une fondation de schéma et de lecture isolée. Les opérations individuelles, la création de clients et la création de récompenses disposent maintenant de RPC et de Server Actions, mais doivent être testées après application de la migration. La lecture de QR par caméra, l'inscription à un réseau, l'association d'un client local à un membre collectif, le crédit/débit du portefeuille collectif et les échanges de récompenses collectifs restent à développer.
 
 Pour la migration tenant core, vérifier en particulier que les lectures sont isolées entre deux commerces et que les écritures métier ne peuvent pas contourner les opérations serveur. Ne pas utiliser les données réelles avant que ces contrôles soient terminés.
 

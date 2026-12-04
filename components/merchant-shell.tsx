@@ -1,9 +1,12 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import Image from "next/image";
+import Link from "next/link";
 import {
   Bell,
+  BadgeCheck,
   ChevronDown,
   CircleHelp,
   Gift,
@@ -13,6 +16,7 @@ import {
   UsersRound,
   X,
   History,
+  QrCode,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LanguageSwitcher } from "@/components/language-switcher";
@@ -30,16 +34,20 @@ type MerchantShellProps = {
 
 export function MerchantShell({ children, locale, merchantName, accountName }: MerchantShellProps) {
   const [isNavigationOpen, setIsNavigationOpen] = useState(false);
+  const pathname = usePathname();
+  const basePath = "/" + locale;
   const t = getDictionary(locale);
   const merchantLabel = merchantName?.trim() || t.merchantSpace;
   const accountLabel = accountName?.trim() || t.merchantAccount;
   const merchantInitial = merchantName?.trim().slice(0, 1) || "F";
   const accountInitial = accountName?.trim().slice(0, 1) || "F";
   const navigation = [
-    { label: t.overview, href: "#overview", icon: LayoutDashboard },
-    { label: t.customers, href: "#members", icon: UsersRound },
-    { label: t.rewards, href: "#rewards", icon: Gift },
-    { label: t.transactions, href: "#transactions", icon: History },
+    { label: t.overview, href: basePath, icon: LayoutDashboard },
+    { label: t.customers, href: basePath + "/customers", icon: UsersRound },
+    { label: locale === "fr" ? "Scanner QR" : "مسح QR", href: basePath + "/scanner", icon: QrCode },
+    { label: t.rewards, href: basePath + "/rewards", icon: Gift },
+    { label: t.transactions, href: basePath + "/history", icon: History },
+    { label: t.program, href: basePath + "/program", icon: BadgeCheck },
   ];
 
   function closeNavigation() {
@@ -68,14 +76,14 @@ export function MerchantShell({ children, locale, merchantName, accountName }: M
         )}
       >
         <div className="flex h-16 items-center justify-between border-b border-border px-5">
-          <a
+          <Link
             aria-label="Fidigo"
             className="flex items-center"
-            href="#overview"
+            href={basePath}
             onClick={closeNavigation}
           >
             <Image src="/logo.svg" alt="Fidigo" width={160} height={52} priority className="h-8 w-auto object-contain" />
-          </a>
+          </Link>
           <Button
             aria-label={t.closeMenu}
             className="md:hidden"
@@ -100,32 +108,40 @@ export function MerchantShell({ children, locale, merchantName, accountName }: M
 
         <nav className="flex-1 space-y-1 p-3">
           <p className="px-3 pb-2 pt-3 text-xs font-medium text-secondary-text">{t.merchantSpace}</p>
-          {navigation.map(({ label, href, icon: Icon }, index) => (
-            <a
-              aria-current={index === 0 ? "page" : undefined}
+          {navigation.map(({ label, href, icon: Icon }) => (
+            <Link
+              aria-current={pathname === href || (href !== basePath && pathname.startsWith(href + "/")) ? "page" : undefined}
               className={cn(
-                "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                index === 0
-                  ? "bg-primary-container text-primary"
+                "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+                pathname === href || (href !== basePath && pathname.startsWith(href + "/"))
+                  ? "bg-primary text-primary-foreground shadow-sm"
                   : "text-secondary-text hover:bg-muted hover:text-foreground",
               )}
               href={href}
               key={label}
               onClick={closeNavigation}
+              prefetch
             >
               <Icon aria-hidden="true" className="size-[18px]" />
               {label}
-            </a>
+            </Link>
           ))}
           <div className="my-4 border-t border-border" />
-          <a
-            className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-secondary-text transition-colors hover:bg-muted hover:text-foreground"
-            href="#settings"
+          <Link
+            aria-current={pathname === basePath + "/settings" ? "page" : undefined}
+            className={cn(
+              "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+              pathname === basePath + "/settings"
+                ? "bg-primary text-primary-foreground shadow-sm"
+                : "text-secondary-text hover:bg-muted hover:text-foreground",
+            )}
+            href={basePath + "/settings"}
             onClick={closeNavigation}
+            prefetch
           >
             <Settings aria-hidden="true" className="size-[18px]" />
             {t.settings}
-          </a>
+          </Link>
         </nav>
 
         <div className="border-t border-border p-4">
@@ -164,7 +180,7 @@ export function MerchantShell({ children, locale, merchantName, accountName }: M
             </Button>
             <p className="hidden text-sm text-secondary-text sm:block">
               {t.merchantSpace} <span aria-hidden="true" className="px-1">/</span>{" "}
-              <span className="font-medium text-foreground">{t.overview}</span>
+              <span className="font-medium text-foreground">{navigation.find((item) => item.href === pathname)?.label ?? (pathname === basePath + "/settings" ? t.settings : t.overview)}</span>
             </p>
             <Image src="/logo.svg" alt="Fidigo" width={120} height={39} className="h-6 w-auto object-contain sm:hidden" />
           </div>
