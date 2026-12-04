@@ -35,6 +35,7 @@ type MerchantCustomersProps = {
   stampsTarget: number;
   customers: Customer[];
   rewards: Reward[];
+  showRewardCreation?: boolean;
 };
 
 function CustomerDetails({
@@ -174,7 +175,7 @@ function CustomerDetails({
   );
 }
 
-export function MerchantCustomers({ locale, programType, stampsTarget, customers, rewards }: MerchantCustomersProps) {
+export function MerchantCustomers({ locale, programType, stampsTarget, customers, rewards, showRewardCreation = true }: MerchantCustomersProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [fullName, setFullName] = useState("");
@@ -270,7 +271,7 @@ export function MerchantCustomers({ locale, programType, stampsTarget, customers
         </Card>
       ) : null}
 
-      {showRewardForm && programType ? (
+      {showRewardCreation && showRewardForm && programType ? (
         <Card className="border-primary/30 shadow-sm">
           <CardHeader className="pb-3"><CardTitle className="text-lg">{isFrench ? "Créer une récompense" : "إنشاء مكافأة"}</CardTitle>
             <CardDescription>{isFrench ? "Définissez le coût de la récompense pour votre programme." : "حدّد كلفة المكافأة في برنامج الوفاء."}</CardDescription></CardHeader>
