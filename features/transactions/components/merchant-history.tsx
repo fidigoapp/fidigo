@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import type { MerchantDashboardActivity, MerchantHistoryPage } from "@/features/dashboard/data/get-merchant-dashboard-data";
+import type { MerchantHistoryPage } from "@/features/dashboard/data/get-merchant-dashboard-data";
 
 type Filters = { search: string; type: string; from: string; to: string };
 
