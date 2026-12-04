@@ -69,7 +69,7 @@ export function DashboardPage({ locale, data }: DashboardPageProps) {
             </section>
 
             <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.8fr)]">
-              <Card id="rewards">
+              <Card id="members">
                 <CardHeader>
                   <CardTitle>{t.recentActivity}</CardTitle>
                   <CardDescription>{t.realRecentActivityDescription}</CardDescription>
@@ -78,7 +78,7 @@ export function DashboardPage({ locale, data }: DashboardPageProps) {
                   {data.recentActivity.length === 0 ? (
                     <p className="px-6 pb-6 text-sm text-secondary-text">{t.noLoyaltyActivity}</p>
                   ) : (
-                    <Table>
+                    <Table id="transactions">
                       <TableHeader>
                         <TableRow className="hover:bg-transparent">
                           <TableHead>{t.member}</TableHead>
@@ -114,7 +114,7 @@ export function DashboardPage({ locale, data }: DashboardPageProps) {
                 </CardContent>
               </Card>
 
-              <Card>
+              <Card id="rewards">
                 <CardHeader>
                   <CardTitle>{t.program}</CardTitle>
                   <CardDescription>{t.programPreview}</CardDescription>
