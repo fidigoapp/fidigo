@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
+import { connection } from "next/server";
 import { isLocale, locales } from "@/lib/i18n/config";
 import { isPlatformAdmin } from "@/lib/auth/platform-admin";
 import { getAdminDictionary } from "@/lib/i18n/admin-dictionaries";
@@ -18,6 +19,10 @@ export function generateStaticParams() {
 async function SuperAdminContent({ params }: SuperAdminPageProps) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
+
+  // Supabase auth/session data is request-specific; keep this page out of prerendering.
+  await connection();
+
   if (!(await isPlatformAdmin())) redirect(`/${locale}/super-admin/login`);
 
   const supabase = await createClient();
