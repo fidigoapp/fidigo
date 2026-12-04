@@ -10,12 +10,13 @@ import type { MerchantCustomerPage, MerchantDashboardData, MerchantHistoryPage }
 
 export type MerchantSection = "customers" | "rewards" | "history" | "program" | "settings" | "scanner";
 
-export function MerchantSectionPage({ locale, data, section, customersPage, customerSearch, historyPage, historyFilters }: {
+export function MerchantSectionPage({ locale, data, section, customersPage, customerSearch, customerStatus, historyPage, historyFilters }: {
   locale: Locale;
   data: MerchantDashboardData | null;
   section: MerchantSection;
   customersPage: MerchantCustomerPage | null;
   customerSearch: string;
+  customerStatus: string;
   historyPage: MerchantHistoryPage | null;
   historyFilters: { search: string; type: string; from: string; to: string };
 }) {
@@ -35,7 +36,7 @@ export function MerchantSectionPage({ locale, data, section, customersPage, cust
       {!data ? (
         <Card><CardHeader><CardTitle>{t.merchantDashboardUnavailable}</CardTitle><CardDescription>{t.merchantDashboardUnavailableDescription}</CardDescription></CardHeader></Card>
       ) : section === "customers" ? (
-        <MerchantCustomers locale={locale} programType={data.programType} stampsTarget={data.stampsTarget} customers={customersPage?.items ?? []} totalCustomers={customersPage?.total ?? 0} currentPage={customersPage?.page ?? 1} pageSize={customersPage?.pageSize ?? 10} initialSearch={customerSearch} rewards={data.rewardsList.filter(reward => reward.isActive)} showRewardCreation={false} />
+        <MerchantCustomers locale={locale} programType={data.programType} stampsTarget={data.stampsTarget} customers={customersPage?.items ?? []} totalCustomers={customersPage?.total ?? 0} currentPage={customersPage?.page ?? 1} pageSize={customersPage?.pageSize ?? 10} initialSearch={customerSearch} initialStatus={customerStatus} rewards={data.rewardsList.filter(reward => reward.isActive)} showRewardCreation={false} />
       ) : section === "rewards" ? (
         <MerchantRewards locale={locale} programType={data.programType} rewards={data.rewardsList} />
       ) : section === "history" ? (
