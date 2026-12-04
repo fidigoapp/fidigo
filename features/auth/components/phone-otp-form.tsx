@@ -17,7 +17,7 @@ type PhoneOtpFormProps = {
 type FormStep = "phone" | "otp";
 
 function toTunisianPhone(value: string): string | null {
-  const digits = value.replace(/\\D/g, "");
+  const digits = value.replace(/\D/g, "");
   if (digits.length === 8) return `+216${digits}`;
   if (digits.length === 11 && digits.startsWith("216")) return `+${digits}`;
   return null;
@@ -86,7 +86,7 @@ export function PhoneOtpForm({ locale }: PhoneOtpFormProps) {
     event.preventDefault();
     setMessage("");
 
-    if (!/^\\d{6}$/.test(token)) {
+    if (!/^\d{6}$/.test(token)) {
       setMessage(t.otpInvalid);
       return;
     }
@@ -167,7 +167,7 @@ export function PhoneOtpForm({ locale }: PhoneOtpFormProps) {
                 id="merchant-otp"
                 inputMode="numeric"
                 maxLength={6}
-                onChange={(event) => setToken(event.target.value.replace(/\\D/g, "").slice(0, 6))}
+                onChange={(event) => setToken(event.target.value.replace(/\D/g, "").slice(0, 6))}
                 placeholder="••••••"
                 required
                 value={token}
