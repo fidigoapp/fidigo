@@ -1,0 +1,190 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { Search, Store, ShieldCheck, Clock3, Ban, ChevronDown, X, Users, ExternalLink } from "lucide-react";
+import type { Locale } from "@/lib/i18n/config";
+import { getAdminDictionary } from "@/lib/i18n/admin-dictionaries";
+
+export type AdminMerchant = {
+  id: string;
+  name: string;
+  slug: string;
+  status: string;
+  createdAt: string;
+  ownerName: string;
+  ownerStatus: string;
+  programName: string;
+  programType: string | null;
+  programActive: boolean;
+  customerCount: number;
+};
+
+export function MerchantsManagement({ merchants, locale }: { merchants: AdminMerchant[]; locale: Locale }) {
+  const t = getAdminDictionary(locale);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [programFilter, setProgramFilter] = useState("all");
+  const [selectedId, setSelectedId] = useState<string | null>(merchants[0]?.id ?? null);
+  const filtered = useMemo(() => merchants.filter((merchant) => {
+    const term = search.trim().toLocaleLowerCase();
+    const matchesSearch = !term || [merchant.name, merchant.slug, merchant.ownerName].some((value) => value.toLocaleLowerCase().includes(term));
+    const matchesStatus = statusFilter === "all" || merchant.status === statusFilter;
+    const matchesProgram = programFilter === "all" || merchant.programType === programFilter;
+    return matchesSearch && matchesStatus && matchesProgram;
+  }), [merchants, search, statusFilter, programFilter]);
+  const selected = filtered.find((merchant) => merchant.id === selectedId) ?? filtered[0] ?? null;
+  const counts = {
+    total: merchants.length,
+    active: merchants.filter((merchant) => merchant.status === "active").length,
+    pending: merchants.filter((merchant) => merchant.status === "pending").length,
+    suspended: merchants.filter((merchant) => merchant.status === "suspended").length,
+  };
+
+  function statusLabel(status: string) {
+    if (status === "active") return t.statusActive;
+    if (status === "pending") return t.statusPending;
+    if (status === "suspended") return t.statusSuspended;
+    return status;
+  }
+
+  function programLabel(type: string | null) {
+    if (type === "points") return t.pointsProgram;
+    if (type === "stamps") return t.stampsProgram;
+    return "—";
+  }
+
+  return (
+    <div>
+      <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight text-[#102033]">{t.merchantsTitle}</h1>
+          <p className="mt-1 text-sm text-slate-500">{t.merchantsPageDescription}</p>
+        </div>
+        <button type="button" disabled title={t.createMerchantComingSoon} className="inline-flex cursor-not-allowed items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white opacity-70 shadow-sm">
+          <Store aria-hidden="true" className="size-4" /> {t.addMerchant}
+        </button>
+      </div>
+
+      <section className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label={t.totalMerchants} value={counts.total} icon={<Store className="size-5 text-blue-600" />} />
+        <StatCard label={t.activeMerchants} value={counts.active} icon={<ShieldCheck className="size-5 text-emerald-600" />} />
+        <StatCard label={t.pendingMerchants} value={counts.pending} icon={<Clock3 className="size-5 text-amber-600" />} />
+        <StatCard label={t.suspendedMerchants} value={counts.suspended} icon={<Ban className="size-5 text-red-600" />} />
+      </section>
+
+      <div className="mb-6 grid gap-3 xl:grid-cols-[minmax(0,1.5fr)_minmax(180px,.8fr)_minmax(180px,.8fr)]">
+        <label className="flex h-12 items-center gap-3 rounded-lg border border-slate-200 bg-white px-4">
+          <Search aria-hidden="true" className="size-4 shrink-0 text-slate-500" />
+          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t.searchMerchants} className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-400" />
+        </label>
+        <div className="relative">
+          <select aria-label={t.filterByProgram} value={programFilter} onChange={(event) => setProgramFilter(event.target.value)} className="h-12 w-full appearance-none rounded-lg border border-slate-200 bg-white px-4 pe-10 text-sm text-slate-800 outline-none">
+            <option value="all">{t.allPrograms}</option>
+            <option value="points">{t.pointsProgram}</option>
+            <option value="stamps">{t.stampsProgram}</option>
+          </select>
+          <ChevronDown aria-hidden="true" className="pointer-events-none absolute end-4 top-4 size-4 text-slate-500" />
+        </div>
+        <div className="relative">
+          <select aria-label={t.filterByStatus} value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="h-12 w-full appearance-none rounded-lg border border-slate-200 bg-white px-4 pe-10 text-sm text-slate-800 outline-none">
+            <option value="all">{t.allStatuses}</option>
+            <option value="active">{t.statusActive}</option>
+            <option value="pending">{t.statusPending}</option>
+            <option value="suspended">{t.statusSuspended}</option>
+          </select>
+          <ChevronDown aria-hidden="true" className="pointer-events-none absolute end-4 top-4 size-4 text-slate-500" />
+        </div>
+      </div>
+
+      <div className="grid items-start gap-5 2xl:grid-cols-[minmax(0,1.8fr)_minmax(300px,.9fr)]">
+        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[720px] border-collapse text-left text-sm">
+              <thead className="bg-slate-50 text-xs font-semibold text-slate-500">
+                <tr>
+                  <th className="px-4 py-4">{t.merchantColumn}</th>
+                  <th className="px-4 py-4">{t.ownerColumn}</th>
+                  <th className="px-4 py-4">{t.programColumn}</th>
+                  <th className="px-4 py-4">{t.customersColumn}</th>
+                  <th className="px-4 py-4">{t.statusColumn}</th>
+                  <th className="px-4 py-4">{t.actionColumn}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((merchant) => (
+                  <tr key={merchant.id} onClick={() => setSelectedId(merchant.id)} className={`cursor-pointer border-t border-slate-100 transition hover:bg-blue-50/50 ${selected?.id === merchant.id ? "bg-blue-50/40" : ""}`}>
+                    <td className="px-4 py-4">
+                      <p className="font-semibold text-slate-900">{merchant.name}</p>
+                      <p className="mt-1 text-xs text-slate-500">{merchant.slug}</p>
+                    </td>
+                    <td className="px-4 py-4 text-slate-600">{merchant.ownerName}</td>
+                    <td className="px-4 py-4">
+                      <p className="text-slate-800">{merchant.programName}</p>
+                      <p className="mt-1 text-xs text-slate-500">{programLabel(merchant.programType)}</p>
+                    </td>
+                    <td className="px-4 py-4 tabular-nums text-slate-700">{merchant.customerCount.toLocaleString(locale === "ar-TN" ? "ar-TN" : "fr-FR")}</td>
+                    <td className="px-4 py-4"><StatusPill status={merchant.status} label={statusLabel(merchant.status)} /></td>
+                    <td className="px-4 py-4"><button type="button" onClick={(event) => { event.stopPropagation(); setSelectedId(merchant.id); }} className="font-semibold text-blue-600 hover:text-blue-800">{t.inspect}</button></td>
+                  </tr>
+                ))}
+                {filtered.length === 0 && <tr><td colSpan={6} className="px-4 py-12 text-center text-sm text-slate-500">{t.noMerchantsFound}</td></tr>}
+              </tbody>
+            </table>
+          </div>
+          <div className="border-t border-slate-100 px-4 py-3 text-xs text-slate-500">{t.merchantCount.replace("{count}", String(filtered.length))}</div>
+        </div>
+
+        <aside className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          {selected ? (
+            <>
+              <div className="mb-5 flex items-start justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="grid size-12 shrink-0 place-items-center rounded-xl border border-slate-200 bg-slate-50 text-blue-700"><Store className="size-5" /></div>
+                  <div className="min-w-0">
+                    <h2 className="truncate font-semibold text-slate-900">{selected.name}</h2>
+                    <p className="break-all text-xs text-slate-500">{selected.slug}</p>
+                  </div>
+                </div>
+                <button type="button" aria-label={t.clearSelection} onClick={() => setSelectedId(null)} className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-slate-50"><X className="size-4" /></button>
+              </div>
+              <div className="grid grid-cols-2 gap-4 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm">
+                <Detail label={t.ownerColumn} value={selected.ownerName} />
+                <Detail label={t.statusColumn} value={statusLabel(selected.status)} />
+                <Detail label={t.programColumn} value={selected.programName} />
+                <Detail label={t.programTypeLabel} value={programLabel(selected.programType)} />
+                <Detail label={t.customersColumn} value={selected.customerCount.toLocaleString(locale === "ar-TN" ? "ar-TN" : "fr-FR")} />
+                <Detail label={t.programStateLabel} value={selected.programActive ? t.programActive : t.programInactive} />
+                <Detail label={t.createdAtLabel} value={new Date(selected.createdAt).toLocaleDateString(locale === "ar-TN" ? "ar-TN" : "fr-FR")} />
+              </div>
+              <div className="mt-5 flex items-center gap-2 rounded-lg bg-[#14213d] px-4 py-3 text-sm font-semibold text-white">
+                <ExternalLink className="size-4" /> {t.merchantWorkspaceUnavailable}
+              </div>
+              <p className="mt-3 text-xs leading-5 text-slate-500">{t.detailSecurityNote}</p>
+            </>
+          ) : (
+            <div className="flex min-h-56 flex-col items-center justify-center text-center text-slate-500">
+              <Users className="mb-3 size-8" />
+              <p className="text-sm">{t.selectMerchant}</p>
+            </div>
+          )}
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function StatCard({ label, value, icon }: { label: string; value: number; icon: React.ReactNode }) {
+  return <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <div className="flex items-center justify-between gap-3"><p className="text-sm font-medium text-slate-500">{label}</p>{icon}</div>
+    <p className="mt-3 text-3xl font-bold tracking-tight text-[#102033] tabular-nums">{value.toLocaleString("fr-FR")}</p>
+  </article>;
+}
+
+function Detail({ label, value }: { label: string; value: string }) {
+  return <div className="min-w-0"><p className="text-xs text-slate-500">{label}</p><p className="mt-1 break-words font-medium text-slate-800">{value}</p></div>;
+}
+
+function StatusPill({ status, label }: { status: string; label: string }) {
+  const classes = status === "active" ? "bg-emerald-100 text-emerald-800" : status === "pending" ? "bg-amber-100 text-amber-800" : "bg-red-100 text-red-800";
+  return <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${classes}`}>{label}</span>;
+}
