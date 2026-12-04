@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Image from "next/image";
 import { notFound, redirect } from "next/navigation";
 import { ShieldCheck, Store, Users, CreditCard, Activity } from "lucide-react";
 import { SignOutButton } from "@/features/auth/components/sign-out-button";
@@ -32,8 +33,7 @@ async function SuperAdminContent({ params }: SuperAdminPageProps) {
     <main className="min-h-screen bg-background" dir={locale === "ar-TN" ? "rtl" : "ltr"} lang={locale}>
       <header className="flex h-16 items-center justify-between border-b border-border bg-card px-4 sm:px-8">
         <a className="flex items-center gap-2" href={`/${locale}/super-admin`}>
-          <span className="grid size-9 place-items-center rounded-xl bg-primary text-base font-bold text-primary-foreground">f</span>
-          <span className="font-heading text-xl font-semibold text-primary">fidigo</span>
+          <Image src="/logo.svg" alt="Fidigo" width={150} height={49} priority className="h-7 w-auto object-contain" />
           <span className="rounded-md bg-primary-container px-2 py-1 text-xs font-semibold text-primary">{t.superAdminBadge}</span>
         </a>
         <SignOutButton locale={locale} redirectTo={`/${locale}/super-admin/login`} label={t.signOut} />

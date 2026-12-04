@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Image from "next/image";
 import { notFound, redirect } from "next/navigation";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { SuperAdminPasswordForm } from "@/features/auth/components/super-admin-password-form";
@@ -35,9 +36,8 @@ async function SuperAdminLoginContent({ params }: SuperAdminLoginPageProps) {
       lang={locale}
     >
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between">
-        <a aria-label={t.brandLabel} className="flex items-center gap-2" href={`/${locale}/super-admin/login`}>
-          <span className="grid size-9 place-items-center rounded-xl bg-primary text-base font-bold text-primary-foreground">f</span>
-          <span className="font-heading text-2xl font-semibold tracking-tight text-primary">fidigo</span>
+        <a aria-label={t.brandLabel} className="flex items-center" href={`/${locale}/super-admin/login`}>
+          <Image src="/logo.svg" alt="Fidigo" width={180} height={59} priority className="h-9 w-auto object-contain" />
         </a>
         <LanguageSwitcher locale={locale} labels={{ french: t.frenchLanguage, tunisianArabic: t.arabicLanguage }} />
       </header>

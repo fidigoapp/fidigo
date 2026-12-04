@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import Image from "next/image";
 import {
   Bell,
   ChevronDown,
@@ -63,12 +64,11 @@ export function MerchantShell({ children, locale }: MerchantShellProps) {
         <div className="flex h-16 items-center justify-between border-b border-border px-5">
           <a
             aria-label="Fidigo"
-            className="flex items-center gap-2"
+            className="flex items-center"
             href="#overview"
             onClick={closeNavigation}
           >
-            <span className="grid size-8 place-items-center rounded-lg bg-primary text-sm font-bold text-primary-foreground">f</span>
-            <span className="font-heading text-xl font-semibold tracking-tight text-primary">fidigo</span>
+            <Image src="/logo.svg" alt="Fidigo" width={160} height={52} priority className="h-8 w-auto object-contain" />
           </a>
           <Button
             aria-label={t.closeMenu}
@@ -160,7 +160,7 @@ export function MerchantShell({ children, locale }: MerchantShellProps) {
               {t.merchantSpace} <span aria-hidden="true" className="px-1">/</span>{" "}
               <span className="font-medium text-foreground">{t.overview}</span>
             </p>
-            <p className="text-sm font-medium text-foreground sm:hidden">Fidigo</p>
+            <Image src="/logo.svg" alt="Fidigo" width={120} height={39} className="h-6 w-auto object-contain sm:hidden" />
           </div>
           <div className="flex items-center gap-2">
             <LanguageSwitcher locale={locale} />
