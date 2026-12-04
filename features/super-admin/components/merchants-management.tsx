@@ -4,7 +4,7 @@ import { useActionState, useEffect, useMemo, useState, useTransition } from "rea
 import { useRouter } from "next/navigation";
 import { createMerchantAction, type CreateMerchantState } from "@/features/super-admin/actions/create-merchant";
 import { updateMerchantStatusAction, type UpdateMerchantStatusState } from "@/features/super-admin/actions/update-merchant-status";
-import { Search, Store, ShieldCheck, Clock3, Ban, ChevronDown, X, Users, ExternalLink } from "lucide-react";
+import { Search, Store, ShieldCheck, Clock3, Ban, ChevronDown, X, Users, ExternalLink, Activity, Gift, Layers3 } from "lucide-react";
 import type { Locale } from "@/lib/i18n/config";
 import { getAdminDictionary } from "@/lib/i18n/admin-dictionaries";
 
@@ -22,7 +22,14 @@ export type AdminMerchant = {
   customerCount: number;
 };
 
-export function MerchantsManagement({ merchants, locale }: { merchants: AdminMerchant[]; locale: Locale }) {
+type PlatformStats = {
+  totalCustomers: number;
+  totalTransactions: number;
+  totalRedemptions: number;
+  activePrograms: number;
+};
+
+export function MerchantsManagement({ merchants, locale, platformStats }: { merchants: AdminMerchant[]; locale: Locale; platformStats: PlatformStats }) {
   const t = getAdminDictionary(locale);
   const router = useRouter();
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -114,6 +121,19 @@ export function MerchantsManagement({ merchants, locale }: { merchants: AdminMer
           </section>
         </div>
       ) : null}
+
+      <section className="mb-7">
+        <div className="mb-4">
+          <h2 className="text-xl font-bold tracking-tight text-[#102033]">{t.platformOverviewTitle}</h2>
+          <p className="mt-1 text-sm text-slate-500">{t.platformOverviewDescription}</p>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <StatCard label={t.totalCustomersPlatform} value={platformStats.totalCustomers} icon={<Users className="size-5 text-blue-600" />} />
+          <StatCard label={t.totalTransactions} value={platformStats.totalTransactions} icon={<Activity className="size-5 text-violet-600" />} />
+          <StatCard label={t.totalRedemptions} value={platformStats.totalRedemptions} icon={<Gift className="size-5 text-amber-600" />} />
+          <StatCard label={t.activePrograms} value={platformStats.activePrograms} icon={<Layers3 className="size-5 text-emerald-600" />} />
+        </div>
+      </section>
 
       <section className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label={t.totalMerchants} value={counts.total} icon={<Store className="size-5 text-blue-600" />} />
