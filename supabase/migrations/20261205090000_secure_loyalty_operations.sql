@@ -12,7 +12,9 @@ alter table public.rewards add column if not exists loyalty_program_id uuid;
 update public.rewards r
 set loyalty_program_id = lp.id
 from public.loyalty_programs lp
-where lp.tenant_id = r.tenant_id and r.loyalty_program_id is null;
+where lp.tenant_id = r.tenant_id
+  and r.loyalty_program_id is null
+  and (select count(*) from public.loyalty_programs lp2 where lp2.tenant_id = r.tenant_id) = 1;
 
 do $migration$
 begin
@@ -70,7 +72,7 @@ begin
   join public.tenants t on t.id = tm.tenant_id and t.status = 'active'
   join public.loyalty_programs lp on lp.tenant_id = tm.tenant_id and lp.is_active
   where tm.user_id = v_user_id and tm.status = 'active'
-  order by tm.created_at desc
+  order by tm.created_at desc, lp.created_at asc
   limit 1;
   if not found then
     raise exception 'No active merchant program found' using errcode = '42501';
@@ -89,6 +91,60 @@ $customer$;
 
 revoke all on function public.merchant_create_customer(text, text) from public, anon;
 grant execute on function public.merchant_create_customer(text, text) to authenticated;
+
+-- Create a reward for the merchant's first active program.
+create or replace function public.merchant_create_reward(
+  p_name text,
+  p_description text,
+  p_cost integer
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $reward$
+declare
+  v_user_id uuid := auth.uid();
+  v_tenant_id uuid;
+  v_program_id uuid;
+  v_program_type text;
+  v_reward_id uuid;
+begin
+  if v_user_id is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if p_name is null or char_length(trim(p_name)) not between 1 and 120 then
+    raise exception 'Invalid reward name' using errcode = '22023';
+  end if;
+  if p_cost is null or p_cost < 1 or p_cost > 1000000 then
+    raise exception 'Invalid reward cost' using errcode = '22023';
+  end if;
+
+  select tm.tenant_id, lp.id, lp.program_type
+    into v_tenant_id, v_program_id, v_program_type
+  from public.tenant_members tm
+  join public.tenants t on t.id = tm.tenant_id and t.status = 'active'
+  join public.loyalty_programs lp on lp.tenant_id = tm.tenant_id and lp.is_active
+  where tm.user_id = v_user_id and tm.status = 'active'
+  order by tm.created_at desc, lp.created_at asc
+  limit 1;
+  if not found then
+    raise exception 'No active merchant program found' using errcode = '42501';
+  end if;
+
+  insert into public.rewards (tenant_id, loyalty_program_id, name, description, points_cost, stamps_cost)
+  values (
+    v_tenant_id, v_program_id, trim(p_name),
+    nullif(left(trim(coalesce(p_description, '')), 240), ''),
+    case when v_program_type = 'points' then p_cost else null end,
+    case when v_program_type = 'stamps' then p_cost else null end
+  ) returning id into v_reward_id;
+  return v_reward_id;
+end;
+$reward$;
+
+revoke all on function public.merchant_create_reward(text, text, integer) from public, anon;
+grant execute on function public.merchant_create_reward(text, text, integer) to authenticated;
 
 create or replace function public.merchant_add_points(
   p_loyalty_card_id uuid,
