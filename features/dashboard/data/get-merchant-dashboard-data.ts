@@ -432,6 +432,7 @@ export async function getMerchantHistoryPage(
   const dateFormatter = new Intl.DateTimeFormat(locale === "fr" ? "fr-TN" : "ar-TN", {
     dateStyle: "short",
     timeStyle: "short",
+    hourCycle: "h23",
   });
 
   return {
