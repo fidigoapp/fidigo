@@ -43,7 +43,7 @@ begin
     raise exception 'Platform admin access required' using errcode = '42501';
   end if;
 
-  if p_tenant_id is null or p_status not in ('active', 'suspended') then
+  if p_tenant_id is null or p_status is null or p_status not in ('active', 'suspended') then
     raise exception 'Invalid merchant status' using errcode = '22023';
   end if;
 
