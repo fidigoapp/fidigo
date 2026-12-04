@@ -91,7 +91,7 @@ Imaginons le café **Café Jasmin** :
 - Les tables collectives sont créées avec des lectures limitées et sans écritures directes depuis le navigateur. Les opérations d'inscription au réseau, de crédit/débit du portefeuille et d'échange de récompenses doivent encore être implémentées côté serveur.
 - Ajouter une migration dans GitHub ne l'exécute pas dans Supabase : les scripts doivent être appliqués explicitement dans le SQL Editor, d'abord en environnement de développement.
 
-## ## 6. Exemple de fidélité collective
+## 6. Exemple de fidélité collective
 
 Fidigo crée le réseau **Fidigo Club** dans `loyalty_networks`, puis accepte Café Jasmin et Salon Élégance dans `network_merchants`. Un client s'inscrit au réseau dans `network_members` et obtient un portefeuille dans `network_wallets`. Ses fiches clients propres à chaque commerce peuvent être associées au compte collectif via `network_member_customers`. Quand il gagne ou dépense des points chez un partenaire, une opération est inscrite dans `network_transactions`. Les récompenses communes sont définies dans `network_rewards`.
 
