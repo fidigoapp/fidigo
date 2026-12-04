@@ -6,6 +6,9 @@ alter table public.customers
   add column if not exists birth_date date,
   add column if not exists email text;
 
+-- Remove the previous two-argument overload to avoid ambiguity with defaults.
+drop function if exists public.merchant_create_customer(text, text);
+
 create or replace function public.merchant_create_customer(
   p_full_name text,
   p_phone text,
