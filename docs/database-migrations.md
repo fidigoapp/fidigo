@@ -16,7 +16,7 @@ Dans Supabase Dashboard > SQL Editor, sur un projet de développement :
 8. Vérifier que RLS est activé sur chacune de ces tables.
 9. Tester avec deux comptes commerçants distincts : aucun ne doit pouvoir lire les données de l'autre commerce. Vérifier également qu'un commerce non partenaire ne peut pas consulter le catalogue d'un réseau auquel il n'appartient pas.
 
-Les cinq migrations doivent être appliquées dans l'ordre indiqué ci-dessus sur le même projet Supabase. La migration tenant core constitue la base multi-commerce ; les migrations Super Admin, réseau collectif et gestion des commerçants s'appuient sur cette architecture.
+Les six migrations doivent être appliquées dans l'ordre indiqué ci-dessus sur le même projet Supabase. La migration tenant core constitue la base multi-commerce ; les migrations Super Admin, réseau collectif et gestion des commerçants s'appuient sur cette architecture.
 
 ## Ce que fournit la migration tenant core
 
@@ -66,11 +66,11 @@ La connexion Super Admin utilise un compte Supabase Auth provisionné manuelleme
 - Verrouille la carte pendant l'opération pour éviter les courses concurrentes ; le solde et le journal des transactions sont modifiés dans la même transaction SQL.
 - Refuse les montants invalides et les échanges lorsque le solde est insuffisant. Les soldes ne sont jamais modifiables directement par le navigateur.
 
-Les Server Actions de l'application doivent appeler ces RPC avec la session Supabase de l'utilisateur. Ne jamais utiliser la clé `service_role` pour ces opérations.
+Les Server Actions `addPointsAction`, `addStampAction` et `redeemRewardAction` appellent ces RPC avec la session Supabase de l'utilisateur. Ne jamais utiliser la clé `service_role` pour ces opérations.
 
 ## Important : pas encore prêt pour les données réelles
 
-Ces migrations constituent une fondation de schéma et de lecture isolée. Les opérations sécurisées d'ajout de points/tampons individuels, de création de clients, de création/utilisation de récompenses, d'inscription à un réseau, d'association d'un client local à un membre collectif, de crédit/débit du portefeuille collectif et d'échange de récompenses doivent encore être développées sous forme de fonctions/RPC ou Server Actions contrôlées, puis testées.
+Ces migrations constituent une fondation de schéma et de lecture isolée. Les opérations individuelles d'ajout de points/tampons et d'échange de récompenses disposent maintenant de RPC atomiques et de Server Actions, mais doivent être testées après application de la migration. La création de clients, la gestion des récompenses, l'inscription à un réseau, l'association d'un client local à un membre collectif, le crédit/débit du portefeuille collectif et les échanges de récompenses collectifs restent à développer.
 
 Pour la migration tenant core, vérifier en particulier que les lectures sont isolées entre deux commerces et que les écritures métier ne peuvent pas contourner les opérations serveur. Ne pas utiliser les données réelles avant que ces contrôles soient terminés.
 
