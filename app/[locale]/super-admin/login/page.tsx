@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Image from "next/image";
 import { notFound, redirect } from "next/navigation";
+import { connection } from "next/server";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { SuperAdminPasswordForm } from "@/features/auth/components/super-admin-password-form";
 import { getAdminDictionary } from "@/lib/i18n/admin-dictionaries";
@@ -20,6 +21,7 @@ async function SuperAdminLoginContent({ params }: SuperAdminLoginPageProps) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
 
+  await connection();
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
 

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
+import { connection } from "next/server";
 import { DashboardPage } from "@/features/dashboard";
 import { isLocale, locales } from "@/lib/i18n/config";
 import { createClient } from "@/lib/supabase/server";
@@ -20,6 +21,7 @@ async function LocaleHomePageContent({ params }: LocaleHomePageProps) {
     notFound();
   }
 
+  await connection();
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getClaims();
 
