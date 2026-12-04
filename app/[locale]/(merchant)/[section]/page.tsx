@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
+import { MerchantPageLoading } from "@/components/merchant-page-loading";
 import { MerchantSectionPage, type MerchantSection } from "@/features/merchant/pages/merchant-section-page";
 import { getMerchantDashboardData } from "@/features/dashboard/data/get-merchant-dashboard-data";
 import { isLocale } from "@/lib/i18n/config";
@@ -25,5 +26,9 @@ async function SectionContent({ params }: Props) {
 }
 
 export default function MerchantSectionRoute(props: Props) {
-  return <Suspense fallback={<div className="min-h-screen bg-background" aria-label="Chargement" />}><SectionContent {...props} /></Suspense>;
+  return (
+    <Suspense fallback={<MerchantPageLoading />}>
+      <SectionContent {...props} />
+    </Suspense>
+  );
 }
