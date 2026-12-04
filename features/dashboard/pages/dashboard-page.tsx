@@ -2,8 +2,6 @@ import { CreditCard, Gift, History, UsersRound } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { MerchantShell } from "@/components/merchant-shell";
-import { MerchantCustomers } from "@/features/customers/components/merchant-customers";
-import { MerchantSettings } from "@/features/settings/components/merchant-settings";
 import { PageHeader } from "@/components/ui/page-header";
 import {
   Table,
@@ -68,42 +66,6 @@ export function DashboardPage({ locale, data }: DashboardPageProps) {
                   </CardContent>
                 </Card>
               ))}
-            </section>
-
-            <MerchantCustomers
-              locale={locale}
-              programType={data.programType}
-              stampsTarget={data.stampsTarget}
-              customers={data.customersList}
-              rewards={data.rewardsList}
-            />
-
-            <section id="rewards" className="scroll-mt-24 space-y-4">
-              <div>
-                <p className="text-sm font-medium text-primary">{t.rewards}</p>
-                <h2 className="mt-1 font-heading text-xl font-semibold">{locale === "fr" ? "Récompenses disponibles" : "المكافآت المتاحة"}</h2>
-                <p className="mt-1 text-sm text-secondary-text">{locale === "fr" ? "Les avantages proposés à vos clients dans le programme actif." : "المكافآت المتوفرة للحرفاء في البرنامج النشيط."}</p>
-              </div>
-              {data.rewardsList.length === 0 ? (
-                <Card><CardContent className="py-8 text-center text-sm text-secondary-text">{locale === "fr" ? "Aucune récompense pour le moment. Ajoutez-en depuis la section Clients." : "ما فماش مكافآت توّة. زيد مكافأة من قسم الحرفاء."}</CardContent></Card>
-              ) : (
-                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                  {data.rewardsList.map((reward) => (
-                    <Card key={reward.id} className="shadow-sm">
-                      <CardContent className="flex items-start gap-3 p-4">
-                        <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary-container text-primary"><Gift aria-hidden="true" className="size-5" /></span>
-                        <div className="min-w-0 flex-1">
-                          <p className="font-semibold">{reward.name}</p>
-                          {reward.description ? <p className="mt-1 text-sm text-secondary-text">{reward.description}</p> : null}
-                          <Badge className="mt-3" variant="outline">
-                            {data.programType === "points" ? reward.pointsCost + " " + (locale === "fr" ? "points" : "نقاط") : reward.stampsCost + " " + (locale === "fr" ? "tampons" : "طوابع")}
-                          </Badge>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              )}
             </section>
 
             <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.8fr)]">
@@ -179,16 +141,7 @@ export function DashboardPage({ locale, data }: DashboardPageProps) {
               </Card>
             </section>
 
-            <MerchantSettings
-              locale={locale}
-              tenantName={data.tenantName}
-              accountName={data.accountName}
-              accountEmail={data.accountEmail}
-              accountPhone={data.accountPhone}
-              programName={data.programName}
-              programType={data.programType}
-              stampsTarget={data.stampsTarget}
-            />
+
           </>
         )}
       </div>
