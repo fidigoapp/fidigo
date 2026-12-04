@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 260" width="800" height="260" fill="none">
+  <!-- Geometric F Symbol -->
+  <g transform="translate(64, 36)">
+    <!-- Upper navy F head -->
+    <path d="M18 0 H128 V38 H46 V78 L0 124 V18 C0 8.059 8.059 0 18 0 Z" fill="#172554"/>
+    <!-- Lower navy F stem -->
+    <path d="M0 142 L38 104 H76 L38 142 V188 H0 V142 Z" fill="#172554"/>
+    <!-- Interlocking turquoise middle & diagonal arm -->
+    <path d="M38 104 L92 50 H128 V90 L74 144 H38 L86 96 H64 L46 114 L38 104 Z" fill="#14B8A6"/>
+  </g>
+
+  <!-- FIDIGO Wordmark -->
+  <text
+    x="236"
+    y="164"
+    fill="#172554"
+    font-family="'Montserrat', 'Plus Jakarta Sans', 'Inter', 'Helvetica Neue', Arial, sans-serif"
+    font-size="112"
+    font-weight="800"
+    letter-spacing="4"
+  >FIDIGO</text>
+</svg>
