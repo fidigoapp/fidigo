@@ -1,10 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" fill="none">
-  <g transform="translate(64, 34)">
-    <!-- Upper navy F head -->
-    <path d="M18 0 H128 V38 H46 V78 L0 124 V18 C0 8.059 8.059 0 18 0 Z" fill="#172554"/>
-    <!-- Lower navy F stem -->
-    <path d="M0 142 L38 104 H76 L38 142 V188 H0 V142 Z" fill="#172554"/>
-    <!-- Interlocking turquoise middle & diagonal arm -->
+  <rect width="256" height="256" rx="56" fill="#172554"/>
+  <g transform="translate(54 20) scale(1.15)">
+    <path d="M18 0 H128 V38 H46 V78 L0 124 V18 C0 8.059 8.059 0 18 0 Z" fill="#FFFFFF"/>
+    <path d="M0 142 L38 104 H76 L38 142 V188 H0 V142 Z" fill="#FFFFFF"/>
     <path d="M38 104 L92 50 H128 V90 L74 144 H38 L86 96 H64 L46 114 L38 104 Z" fill="#14B8A6"/>
   </g>
 </svg>
