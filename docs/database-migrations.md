@@ -13,12 +13,13 @@ Dans Supabase Dashboard > SQL Editor, sur un projet de développement :
 5. Exécuter `supabase/migrations/20261204230000_platform_admin_merchant_status.sql`.
 6. Exécuter `supabase/migrations/20261205090000_secure_loyalty_operations.sql`.
 7. Exécuter `supabase/migrations/20261205100000_customer_birthdate_email.sql`.
-8. Exécuter `supabase/migrations/20261205120000_reward_management.sql`.
-9. Vérifier la présence des tables individuelles, des tables Super Admin et des tables collectives décrites dans `supabase/README.md`.
-10. Vérifier que RLS est activé sur chacune de ces tables.
-11. Tester avec deux comptes commerçants distincts : aucun ne doit pouvoir lire les données de l'autre commerce. Vérifier également qu'un commerce non partenaire ne peut pas consulter le catalogue d'un réseau auquel il n'appartient pas.
+8. Exécuter `supabase/migrations/20261205110000_customer_card_status.sql`.
+9. Exécuter `supabase/migrations/20261205120000_reward_management.sql`.
+10. Vérifier la présence des tables individuelles, des tables Super Admin et des tables collectives décrites dans `supabase/README.md`.
+11. Vérifier que RLS est activé sur chacune de ces tables.
+12. Tester avec deux comptes commerçants distincts : aucun ne doit pouvoir lire les données de l'autre commerce. Vérifier également qu'un commerce non partenaire ne peut pas consulter le catalogue d'un réseau auquel il n'appartient pas.
 
-Les huit migrations doivent être appliquées dans l'ordre indiqué ci-dessus sur le même projet Supabase. La migration tenant core constitue la base multi-commerce ; les migrations Super Admin, réseau collectif et gestion des commerçants s'appuient sur cette architecture.
+Les neuf migrations doivent être appliquées dans l'ordre indiqué ci-dessus sur le même projet Supabase. La migration tenant core constitue la base multi-commerce ; les migrations Super Admin, réseau collectif et gestion des commerçants s'appuient sur cette architecture.
 
 ## Ce que fournit la migration tenant core
 
@@ -71,14 +72,12 @@ La connexion Super Admin utilise un compte Supabase Auth provisionné manuelleme
 
 Les Server Actions `createCustomerAction`, `createRewardAction`, `addPointsAction`, `addStampAction` et `redeemRewardAction` appellent ces RPC avec la session Supabase de l'utilisateur. L'interface commerçant permet d'ajouter un client, de créer une récompense et de gérer les soldes de ses cartes. Ne jamais utiliser la clé `service_role` pour ces opérations.
 
-## Important : pas encore prêt pour les données réelles
+## Ce que fournit la migration des informations et du statut des cartes client
 
-Ces migrations constituent une fondation de schéma et de lecture isolée. Les opérations individuelles, la création de clients et la création de récompenses disposent maintenant de RPC et de Server Actions, mais doivent être testées après application de la migration. La lecture de QR par caméra, l'inscription à un réseau, l'association d'un client local à un membre collectif, le crédit/débit du portefeuille collectif et les échanges de récompenses collectifs restent à développer.
-
-Pour la migration tenant core, vérifier en particulier que les lectures sont isolées entre deux commerces et que les écritures métier ne peuvent pas contourner les opérations serveur. Ne pas utiliser les données réelles avant que ces contrôles soient terminés.
-
-Le commit dans GitHub ne lance pas les migrations. Il faut les exécuter explicitement dans le projet Supabase voulu. Ne jamais coller une clé `service_role` dans le navigateur ou dans une variable `NEXT_PUBLIC_*`.
-
+- Ajoute les colonnes facultatives `birth_date` et `email` aux clients.
+- Ajoute la RPC sécurisée `merchant_set_loyalty_card_status` pour bloquer ou débloquer une carte depuis le contexte du commerçant authentifié.
+- Un blocage conserve le client, le solde de points/tampons et l'historique. Les RPC d'ajout de points, de tampons et d'échange de récompense refusent déjà les cartes dont le statut n'est pas `active`.
+- L'interface Clients affiche le statut et permet de bloquer ou débloquer une carte avec confirmation. Ne jamais modifier le statut directement depuis le navigateur.
 
 ## Ce que fournit la migration de gestion des récompenses
 
@@ -88,3 +87,11 @@ Le commit dans GitHub ne lance pas les migrations. Il faut les exécuter explici
 - Si une récompense a déjà été utilisée, sa suppression est refusée : il faut la désactiver afin de conserver l'historique.
 - Les RPC déterminent le commerce depuis l'utilisateur connecté et vérifient l'appartenance de la récompense au commerce ; aucun identifiant de commerce fourni par le navigateur n'est utilisé.
 - Les modifications passent par des fonctions SQL sécurisées et des Server Actions authentifiées.
+
+## Important : pas encore prêt pour les données réelles
+
+Ces migrations constituent une fondation de schéma et de lecture isolée. Les opérations individuelles, la création de clients et la création de récompenses disposent maintenant de RPC et de Server Actions, mais doivent être testées après application de la migration. La lecture de QR par caméra, l'inscription à un réseau, l'association d'un client local à un membre collectif, le crédit/débit du portefeuille collectif et les échanges de récompenses collectifs restent à développer.
+
+Pour la migration tenant core, vérifier en particulier que les lectures sont isolées entre deux commerces et que les écritures métier ne peuvent pas contourner les opérations serveur. Ne pas utiliser les données réelles avant que ces contrôles soient terminés.
+
+Le commit dans GitHub ne lance pas les migrations. Il faut les exécuter explicitement dans le projet Supabase voulu. Ne jamais coller une clé `service_role` dans le navigateur ou dans une variable `NEXT_PUBLIC_*`.
