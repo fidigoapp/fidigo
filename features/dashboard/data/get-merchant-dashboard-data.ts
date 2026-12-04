@@ -298,7 +298,7 @@ async function getActiveMerchantTenant() {
 }
 
 function safeSearchTerm(value: string) {
-  return value.trim().slice(0, 80).replace(/[,%()]/g, " ").replace(/\\s+/g, " ");
+  return value.trim().slice(0, 80).replace(/[,%()]/g, " ").replace(/\s+/g, " ");
 }
 
 export async function getMerchantCustomersPage(
@@ -392,10 +392,10 @@ export async function getMerchantHistoryPage(
   if (filters.type && ["earn_points", "earn_stamp", "redeem", "adjustment"].includes(filters.type)) {
     query = query.eq("transaction_type", filters.type as TransactionRow["transaction_type"]);
   }
-  if (filters.from && /^\\d{4}-\\d{2}-\\d{2}$/.test(filters.from)) {
+  if (filters.from && /^\d{4}-\d{2}-\d{2}$/.test(filters.from)) {
     query = query.gte("created_at", `${filters.from}T00:00:00.000Z`);
   }
-  if (filters.to && /^\\d{4}-\\d{2}-\\d{2}$/.test(filters.to)) {
+  if (filters.to && /^\d{4}-\d{2}-\d{2}$/.test(filters.to)) {
     query = query.lte("created_at", `${filters.to}T23:59:59.999Z`);
   }
 
