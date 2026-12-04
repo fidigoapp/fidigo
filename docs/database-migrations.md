@@ -60,17 +60,18 @@ La connexion Super Admin utilise un compte Supabase Auth provisionné manuelleme
 
 ## Ce que fournit la migration des opérations de fidélité
 
-- Ajoute trois RPC réservées aux utilisateurs authentifiés : créditer des points, ajouter un tampon et échanger une récompense.
+- Lie les récompenses au programme de fidélité concerné, en conservant les anciennes récompenses dont le programme ne peut pas être déterminé automatiquement.
+- Ajoute les RPC réservées aux utilisateurs authentifiés pour créer un client et sa carte, créer une récompense, créditer des points, ajouter un tampon et échanger une récompense.
 - Chaque opération retrouve le commerce à partir de la carte et de l'utilisateur connecté ; aucun identifiant de commerce fourni par le navigateur n'est considéré comme une autorisation.
 - Vérifie que le commerce est actif, que le membre est actif, que la carte et le programme sont actifs et que la récompense appartient au même commerce et au même programme.
 - Verrouille la carte pendant l'opération pour éviter les courses concurrentes ; le solde et le journal des transactions sont modifiés dans la même transaction SQL.
 - Refuse les montants invalides et les échanges lorsque le solde est insuffisant. Les soldes ne sont jamais modifiables directement par le navigateur.
 
-Les Server Actions `addPointsAction`, `addStampAction` et `redeemRewardAction` appellent ces RPC avec la session Supabase de l'utilisateur. Ne jamais utiliser la clé `service_role` pour ces opérations.
+Les Server Actions `createCustomerAction`, `createRewardAction`, `addPointsAction`, `addStampAction` et `redeemRewardAction` appellent ces RPC avec la session Supabase de l'utilisateur. L'interface commerçant permet d'ajouter un client, de créer une récompense et de gérer les soldes de ses cartes. Ne jamais utiliser la clé `service_role` pour ces opérations.
 
 ## Important : pas encore prêt pour les données réelles
 
-Ces migrations constituent une fondation de schéma et de lecture isolée. Les opérations individuelles d'ajout de points/tampons et d'échange de récompenses disposent maintenant de RPC atomiques et de Server Actions, mais doivent être testées après application de la migration. La création de clients, la gestion des récompenses, l'inscription à un réseau, l'association d'un client local à un membre collectif, le crédit/débit du portefeuille collectif et les échanges de récompenses collectifs restent à développer.
+Ces migrations constituent une fondation de schéma et de lecture isolée. Les opérations individuelles, la création de clients et la création de récompenses disposent maintenant de RPC et de Server Actions, mais doivent être testées après application de la migration. La lecture de QR par caméra, l'inscription à un réseau, l'association d'un client local à un membre collectif, le crédit/débit du portefeuille collectif et les échanges de récompenses collectifs restent à développer.
 
 Pour la migration tenant core, vérifier en particulier que les lectures sont isolées entre deux commerces et que les écritures métier ne peuvent pas contourner les opérations serveur. Ne pas utiliser les données réelles avant que ces contrôles soient terminés.
 
