@@ -10,10 +10,14 @@ export type CreateCustomerResult =
 export async function createCustomerAction(input: {
   fullName: string;
   phone: string;
+  birthDate: string;
+  email?: string;
 }): Promise<CreateCustomerResult> {
   const fullName = input.fullName.trim();
   const compactPhone = input.phone.trim().replace(/[\s-]/g, "");
   const phone = compactPhone.startsWith("+216") ? compactPhone.slice(4) : compactPhone;
+  const birthDate = input.birthDate.trim();
+  const email = input.email?.trim().toLowerCase() || null;
 
   if (fullName.length < 1 || fullName.length > 120) {
     return { success: false, message: "Saisissez un nom valide (120 caractères maximum)." };
@@ -21,11 +25,23 @@ export async function createCustomerAction(input: {
   if (!/^[0-9]{8}$/.test(phone)) {
     return { success: false, message: "Saisissez un numéro tunisien de 8 chiffres." };
   }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) {
+    return { success: false, message: "Saisissez une date de naissance valide." };
+  }
+  const parsedBirthDate = new Date(birthDate + "T00:00:00");
+  if (Number.isNaN(parsedBirthDate.getTime()) || parsedBirthDate.toISOString().slice(0, 10) !== birthDate || birthDate > new Date().toISOString().slice(0, 10) || birthDate < "1900-01-01") {
+    return { success: false, message: "La date de naissance doit être valide et ne pas être dans le futur." };
+  }
+  if (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+    return { success: false, message: "Saisissez une adresse e-mail valide ou laissez le champ vide." };
+  }
 
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("merchant_create_customer", {
     p_full_name: fullName,
     p_phone: phone,
+    p_birth_date: birthDate,
+    p_email: email,
   });
 
   if (error || typeof data !== "string") {
