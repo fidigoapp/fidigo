@@ -121,6 +121,19 @@
     direction: rtl;
   }
 
+  [lang="ar-TN"] {
+    font-family: var(--font-noto-sans-arabic), var(--font-instrument-sans), sans-serif;
+  }
+
+  [dir="rtl"] {
+    direction: rtl;
+  }
+
+  [dir="rtl"] [dir="ltr"] {
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+
   body {
     @apply bg-background text-foreground;
     min-width: 20rem;

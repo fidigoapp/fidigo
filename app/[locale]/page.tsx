@@ -1,0 +1,34 @@
+import { Suspense } from "react";
+import { notFound } from "next/navigation";
+import { DashboardPage } from "@/features/dashboard";
+import { isLocale, locales } from "@/lib/i18n/config";
+
+type LocaleHomePageProps = {
+  params: Promise<{ locale: string }>;
+};
+
+export function generateStaticParams() {
+  return locales.map((locale) => ({ locale }));
+}
+
+async function LocaleHomePageContent({ params }: LocaleHomePageProps) {
+  const { locale } = await params;
+
+  if (!isLocale(locale)) {
+    notFound();
+  }
+
+  return <DashboardPage locale={locale} />;
+}
+
+export default function LocaleHomePage(props: LocaleHomePageProps) {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-background" aria-label="Chargement" />
+      }
+    >
+      <LocaleHomePageContent {...props} />
+    </Suspense>
+  );
+}
