@@ -12,12 +12,13 @@ Dans Supabase Dashboard > SQL Editor, sur un projet de développement :
 4. Exécuter `supabase/migrations/20261204220000_platform_admin_merchant_management.sql`.
 5. Exécuter `supabase/migrations/20261204230000_platform_admin_merchant_status.sql`.
 6. Exécuter `supabase/migrations/20261205090000_secure_loyalty_operations.sql`.
-7. Exécuter `supabase/migrations/20261205120000_reward_management.sql`.
-8. Vérifier la présence des tables individuelles, des tables Super Admin et des tables collectives décrites dans `supabase/README.md`.
-9. Vérifier que RLS est activé sur chacune de ces tables.
-10. Tester avec deux comptes commerçants distincts : aucun ne doit pouvoir lire les données de l'autre commerce. Vérifier également qu'un commerce non partenaire ne peut pas consulter le catalogue d'un réseau auquel il n'appartient pas.
+7. Exécuter `supabase/migrations/20261205100000_customer_birthdate_email.sql`.
+8. Exécuter `supabase/migrations/20261205120000_reward_management.sql`.
+9. Vérifier la présence des tables individuelles, des tables Super Admin et des tables collectives décrites dans `supabase/README.md`.
+10. Vérifier que RLS est activé sur chacune de ces tables.
+11. Tester avec deux comptes commerçants distincts : aucun ne doit pouvoir lire les données de l'autre commerce. Vérifier également qu'un commerce non partenaire ne peut pas consulter le catalogue d'un réseau auquel il n'appartient pas.
 
-Les sept migrations doivent être appliquées dans l'ordre indiqué ci-dessus sur le même projet Supabase. La migration tenant core constitue la base multi-commerce ; les migrations Super Admin, réseau collectif et gestion des commerçants s'appuient sur cette architecture.
+Les huit migrations doivent être appliquées dans l'ordre indiqué ci-dessus sur le même projet Supabase. La migration tenant core constitue la base multi-commerce ; les migrations Super Admin, réseau collectif et gestion des commerçants s'appuient sur cette architecture.
 
 ## Ce que fournit la migration tenant core
 
