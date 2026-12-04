@@ -4,27 +4,30 @@
 
 - Connexion dédiée : `/[locale]/super-admin/login`.
 - Tableau de bord protégé : `/[locale]/super-admin`.
-- Authentification par SMS OTP Supabase, sans création automatique de compte.
+- Authentification par adresse e-mail et mot de passe avec Supabase Auth.
+- Aucun OTP, aucun code SMS, aucun lien de confirmation e-mail et aucune inscription publique depuis l'application.
 - L'autorisation est déterminée exclusivement par la table `public.platform_admins`.
 - Un compte commerçant ou un utilisateur ordinaire ne devient jamais Super Admin en envoyant un rôle depuis le navigateur.
 - La table d'autorisation n'accorde à un utilisateur authentifié que la lecture de sa propre ligne active. Aucun droit client d'insertion, de modification ou de suppression n'est accordé.
 
-## Migration
+## Préparer Supabase
 
-Appliquer `supabase/migrations/20261204160000_platform_admins.sql` dans Supabase SQL Editor.
-
-## Ajouter le premier Super Admin ou un autre administrateur de confiance
-
-1. Dans Supabase Dashboard > Authentication > Users, créer/inviter le compte avec le numéro de téléphone de l'administrateur. Le compte doit exister avant la première connexion : la page Super Admin n'autorise pas la création de compte par OTP.
-2. Copier l'UUID de cet utilisateur.
-3. Dans Supabase SQL Editor, exécuter une commande comme :
+1. Dans Supabase Dashboard > Authentication > Users, créer manuellement un utilisateur avec son adresse e-mail et un mot de passe temporaire fort.
+2. Lors de la création, marquer l'adresse e-mail comme confirmée (ou utiliser l'option équivalente « Auto Confirm User »). Aucun e-mail de confirmation ne sera alors nécessaire.
+3. Ne pas activer d'inscription publique dans Fidigo. La page Super Admin utilise uniquement `signInWithPassword`, jamais `signUp`.
+4. Copier l'UUID du nouvel utilisateur.
+5. Dans Supabase SQL Editor, exécuter :
 
 ```sql
 insert into public.platform_admins (user_id, display_name)
 values ('UUID_AUTH_USER', 'Nom de l’administrateur');
 ```
 
-Pour un administrateur supplémentaire, répéter la procédure avec son propre utilisateur Auth et son propre UUID. Ne jamais donner l'accès SQL à un commerçant.
+Répéter la procédure pour chaque Super Admin de confiance. Le compte doit exister dans Supabase Auth et son UUID doit être présent dans `platform_admins` avec `is_active = true`.
+
+## Migration
+
+Appliquer `supabase/migrations/20261204160000_platform_admins.sql` dans Supabase SQL Editor avant d'utiliser la liste d'autorisation.
 
 Pour désactiver immédiatement un administrateur :
 
@@ -44,10 +47,10 @@ where user_id = 'UUID_AUTH_USER';
 
 ## Vérifications avant production
 
-- Tester avec un numéro qui n'existe pas dans Auth : aucun compte ne doit être créé par la page Super Admin.
-- Tester avec un compte Auth ordinaire : le code OTP ne doit pas ouvrir le tableau de bord Super Admin.
+- Tester avec un e-mail/mot de passe incorrect : la connexion doit échouer.
+- Tester avec un utilisateur Auth ordinaire absent de `platform_admins` : il ne doit pas accéder au tableau de bord Super Admin.
 - Tester avec un administrateur actif : accès autorisé.
-- Désactiver cet administrateur dans `platform_admins` : accès refusé après renouvellement de session / nouvelle requête.
+- Désactiver cet administrateur dans `platform_admins` : l'accès doit être refusé côté serveur.
 - Ne jamais exposer `SUPABASE_SERVICE_ROLE_KEY` dans une variable `NEXT_PUBLIC_*` ou dans un composant client.
 - Toute future route API, Server Action ou requête d'administration doit appeler le contrôle d'accès côté serveur. Masquer un lien dans l'interface n'est pas une protection.
 
