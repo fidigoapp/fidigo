@@ -81,7 +81,7 @@ export function PhoneOtpForm({ locale, audience = "merchant" }: PhoneOtpFormProp
       const supabase = createClient();
       const { error } = await supabase.auth.signInWithOtp({
         phone,
-        options: { shouldCreateUser: true },
+        options: { shouldCreateUser },
       });
       setMessage(error ? t.otpSendError : t.codeResent);
     } catch {
