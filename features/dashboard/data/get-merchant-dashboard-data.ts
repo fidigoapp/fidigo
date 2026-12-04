@@ -14,6 +14,7 @@ export type MerchantDashboardActivity = {
 
 export type MerchantDashboardData = {
   tenantName: string;
+  accountName: string | null;
   programName: string | null;
   programType: "points" | "stamps" | null;
   programDescription: string | null;
@@ -43,8 +44,6 @@ type TransactionRow = {
 
 function activityText(
   type: TransactionRow["transaction_type"],
-  points: number,
-  stamps: number,
   locale: Locale,
 ) {
   if (type === "earn_points") {
@@ -107,6 +106,7 @@ export async function getMerchantDashboardData(
   }
 
   const [
+    profileResult,
     customersResult,
     cardsResult,
     rewardsResult,
@@ -114,6 +114,7 @@ export async function getMerchantDashboardData(
     programResult,
     transactionsResult,
   ] = await Promise.all([
+    supabase.from("profiles").select("display_name").eq("id", userId).maybeSingle(),
     supabase.from("customers").select("id", { count: "exact", head: true }).eq("tenant_id", tenant.id),
     supabase.from("loyalty_cards").select("id", { count: "exact", head: true }).eq("tenant_id", tenant.id).eq("status", "active"),
     supabase.from("rewards").select("id", { count: "exact", head: true }).eq("tenant_id", tenant.id).eq("is_active", true),
@@ -123,6 +124,7 @@ export async function getMerchantDashboardData(
   ]);
 
   const queryErrors = [
+    profileResult.error,
     customersResult.error,
     cardsResult.error,
     rewardsResult.error,
@@ -173,6 +175,7 @@ export async function getMerchantDashboardData(
     status: "ready",
     data: {
       tenantName: tenant.name,
+      accountName: profileResult.data?.display_name ?? null,
       programName: programResult.data?.name ?? null,
       programType: programResult.data?.program_type ?? null,
       programDescription: programResult.data?.reward_description ?? null,
@@ -189,7 +192,7 @@ export async function getMerchantDashboardData(
           id: transaction.id,
           customerName: customer?.full_name ?? (locale === "fr" ? "Client" : "حريف"),
           customerPhone: customer?.phone ?? "",
-          action: activityText(transaction.transaction_type, transaction.points_delta, transaction.stamps_delta, locale),
+          action: activityText(transaction.transaction_type, locale),
           detail: transaction.reward_id
             ? rewardById.get(transaction.reward_id) ?? activityDetail(transaction, locale)
             : activityDetail(transaction, locale),
