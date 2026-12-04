@@ -12,7 +12,7 @@ export async function createCustomerAction(input: {
   phone: string;
 }): Promise<CreateCustomerResult> {
   const fullName = input.fullName.trim();
-  const compactPhone = input.phone.trim().replace(/[\\s-]/g, "");
+  const compactPhone = input.phone.trim().replace(/[\s-]/g, "");
   const phone = compactPhone.startsWith("+216") ? compactPhone.slice(4) : compactPhone;
 
   if (fullName.length < 1 || fullName.length > 120) {
