@@ -176,7 +176,7 @@ export function MerchantShell({ children, locale, merchantName, accountName }: M
             </Button>
             <SignOutButton locale={locale} />
             <span className="hidden h-8 border-s border-border sm:block" />
-            <span className="hidden text-sm font-medium sm:block">Amel Mansour</span>
+            <span className="hidden text-sm font-medium sm:block">{accountLabel}</span>
             <span className="grid size-8 place-items-center rounded-full bg-primary-container text-xs font-semibold text-primary sm:hidden">{accountInitial}</span>
           </div>
         </header>
