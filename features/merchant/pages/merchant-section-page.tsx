@@ -27,6 +27,7 @@ export function MerchantSectionPage({ locale, data, section }: {
   })[section];
 
   return (
+    <>
       {!data ? (
         <Card><CardHeader><CardTitle>{t.merchantDashboardUnavailable}</CardTitle><CardDescription>{t.merchantDashboardUnavailableDescription}</CardDescription></CardHeader></Card>
       ) : section === "customers" ? (
@@ -57,5 +58,6 @@ export function MerchantSectionPage({ locale, data, section }: {
           <Card><CardHeader><CardTitle>{fr ? "Scanner les cartes clients" : "امسح بطاقات الحرفاء"}</CardTitle><CardDescription>{fr ? "La page est séparée et prête à accueillir le scanner. La lecture caméra n’est pas encore branchée." : "الصفحة مستقلة، أما الكاميرا مازالت موش مربوطة."}</CardDescription></CardHeader></Card>
         </section>
       )}
+    </>
   );
 }
