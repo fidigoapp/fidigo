@@ -6,13 +6,13 @@ Les migrations SQL du projet sont conservées dans `supabase/migrations/` et doi
 
 Dans Supabase Dashboard > SQL Editor :
 
-1. Ouvrir `supabase/migrations/20261204170000_fidigo_tenant_core.sql`.
-2. Exécuter le script sur le projet Supabase de développement.
+1. Ouvrir `supabase/migrations/20261204160000_platform_admins.sql` et exécuter le script.
+2. Ouvrir `supabase/migrations/20261204170000_fidigo_tenant_core.sql` et exécuter le script sur le projet Supabase de développement.
 3. Vérifier la présence des tables `profiles`, `tenants`, `tenant_members`, `loyalty_programs`, `customers`, `loyalty_cards`, `rewards` et `loyalty_transactions`.
 4. Vérifier que RLS est activé sur chacune de ces tables.
 5. Tester avec deux comptes commerçants distincts : aucun ne doit pouvoir lire les données de l'autre commerce.
 
-Pour la branche Super Admin, appliquer également `20261204160000_platform_admins.sql` avant d'utiliser l'espace Super Admin. Les deux scripts sont indépendants, mais doivent tous les deux être appliqués sur le même projet Supabase.
+La branche Super Admin contient les deux migrations. Elles doivent être appliquées dans l'ordre indiqué ci-dessus sur le même projet Supabase.
 
 ## Ce que fournit la migration tenant core
 
