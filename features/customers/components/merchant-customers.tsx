@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition, type FormEvent } from "react";
+import { useState, useTransition, type FormEvent } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Gift, Plus, Search, Sparkles, Stamp, Coins, UserPlus, X, Ban, Unlock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -41,6 +41,7 @@ type MerchantCustomersProps = {
   currentPage: number;
   pageSize: number;
   initialSearch: string;
+  initialStatus: string;
 };
 
 function CustomerDetails({
@@ -218,7 +219,7 @@ function CustomerDetails({
   );
 }
 
-export function MerchantCustomers({ locale, programType, stampsTarget, customers, rewards, showRewardCreation = true, totalCustomers, currentPage, pageSize, initialSearch }: MerchantCustomersProps) {
+export function MerchantCustomers({ locale, programType, stampsTarget, customers, rewards, showRewardCreation = true, totalCustomers, currentPage, pageSize, initialSearch, initialStatus }: MerchantCustomersProps) {
   const router = useRouter();
   const pathname = usePathname();
   const [isPending, startTransition] = useTransition();
@@ -232,23 +233,20 @@ export function MerchantCustomers({ locale, programType, stampsTarget, customers
   const [rewardCost, setRewardCost] = useState("10");
   const [rewardFeedback, setRewardFeedback] = useState("");
   const [search, setSearch] = useState(initialSearch);
-  const [status, setStatus] = useState("all");
+  const [status, setStatus] = useState(initialStatus);
   const [selectedId, setSelectedId] = useState<string | null>(customers[0]?.id ?? null);
   const [showCustomerForm, setShowCustomerForm] = useState(false);
   const [showRewardForm, setShowRewardForm] = useState(false);
   const isFrench = locale === "fr";
 
-  const filteredCustomers = useMemo(() => customers.filter((customer) =>
-    status === "all" ||
-    (status === "active" ? customer.cardStatus === "active" :
-      status === "blocked" ? customer.cardStatus === "blocked" :
-        status === "inactive" ? customer.cardStatus === null : false)
-  ), [customers, status]);
+  const filteredCustomers = customers;
 
   function navigateCustomerPage(nextPage: number, nextSearch = search) {
     const params = new URLSearchParams(window.location.search);
     if (nextSearch.trim()) params.set("clientSearch", nextSearch.trim());
     else params.delete("clientSearch");
+    if (status !== "all") params.set("clientStatus", status);
+    else params.delete("clientStatus");
     params.set("clientPage", String(nextPage));
     router.push(pathname + "?" + params.toString());
   }
