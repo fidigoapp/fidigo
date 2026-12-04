@@ -11,32 +11,38 @@ import {
   Settings,
   UsersRound,
   X,
+  History,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { LanguageSwitcher } from "@/components/language-switcher";
+import { getDictionary } from "@/lib/i18n/dictionaries";
+import type { Locale } from "@/lib/i18n/config";
 import { cn } from "cn";
-
-const navigation = [
-  { label: "Vue d’ensemble", href: "#overview", icon: LayoutDashboard },
-  { label: "Membres", href: "#members", icon: UsersRound },
-  { label: "Récompenses", href: "#rewards", icon: Gift },
-] as const;
 
 type MerchantShellProps = {
   children: ReactNode;
+  locale: Locale;
 };
 
-function MerchantShell({ children }: MerchantShellProps) {
+export function MerchantShell({ children, locale }: MerchantShellProps) {
   const [isNavigationOpen, setIsNavigationOpen] = useState(false);
+  const t = getDictionary(locale);
+  const navigation = [
+    { label: t.overview, href: "#overview", icon: LayoutDashboard },
+    { label: t.customers, href: "#members", icon: UsersRound },
+    { label: t.rewards, href: "#rewards", icon: Gift },
+    { label: t.transactions, href: "#transactions", icon: History },
+  ];
 
   function closeNavigation() {
     setIsNavigationOpen(false);
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div lang={locale} dir={locale === "ar-TN" ? "rtl" : "ltr"} className="min-h-screen bg-background">
       {isNavigationOpen ? (
         <button
-          aria-label="Fermer le menu"
+          aria-label={t.closeMenu}
           className="fixed inset-0 z-30 bg-primary/30 md:hidden"
           onClick={closeNavigation}
           type="button"
@@ -44,7 +50,7 @@ function MerchantShell({ children }: MerchantShellProps) {
       ) : null}
 
       <aside
-        aria-label="Navigation principale"
+        aria-label={t.mainNavigation}
         id="merchant-navigation"
         className={cn(
           "fixed inset-y-0 start-0 z-40 w-64 flex-col border-e border-border bg-card transition-transform md:translate-x-0",
@@ -55,20 +61,16 @@ function MerchantShell({ children }: MerchantShellProps) {
       >
         <div className="flex h-16 items-center justify-between border-b border-border px-5">
           <a
-            aria-label="Fidigo, accueil"
+            aria-label="Fidigo"
             className="flex items-center gap-2"
             href="#overview"
             onClick={closeNavigation}
           >
-            <span className="grid size-8 place-items-center rounded-lg bg-primary text-sm font-bold text-primary-foreground">
-              f
-            </span>
-            <span className="font-heading text-xl font-semibold tracking-tight text-primary">
-              fidigo
-            </span>
+            <span className="grid size-8 place-items-center rounded-lg bg-primary text-sm font-bold text-primary-foreground">f</span>
+            <span className="font-heading text-xl font-semibold tracking-tight text-primary">fidigo</span>
           </a>
           <Button
-            aria-label="Fermer le menu"
+            aria-label={t.closeMenu}
             className="md:hidden"
             onClick={closeNavigation}
             size="icon"
@@ -79,25 +81,18 @@ function MerchantShell({ children }: MerchantShellProps) {
         </div>
 
         <div className="border-b border-border p-4">
-          <button
-            className="flex w-full items-center gap-3 rounded-[8px] border border-border p-3 text-start transition-colors hover:bg-muted"
-            type="button"
-          >
-            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent-container text-sm font-semibold text-primary">
-              C
-            </span>
+          <div className="flex w-full items-center gap-3 rounded-lg border border-border p-3 text-start">
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent-container text-sm font-semibold text-primary">C</span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-semibold">Café Central</span>
-              <span className="block truncate text-xs text-secondary-text">Espace marchand</span>
+              <span className="block truncate text-xs text-secondary-text">{t.merchantSpace}</span>
             </span>
             <ChevronDown aria-hidden="true" className="size-4 text-secondary-text" />
-          </button>
+          </div>
         </div>
 
         <nav className="flex-1 space-y-1 p-3">
-          <p className="px-3 pb-2 pt-3 text-xs font-medium text-secondary-text">
-            Espace marchand
-          </p>
+          <p className="px-3 pb-2 pt-3 text-xs font-medium text-secondary-text">{t.merchantSpace}</p>
           {navigation.map(({ label, href, icon: Icon }, index) => (
             <a
               aria-current={index === 0 ? "page" : undefined}
@@ -122,7 +117,7 @@ function MerchantShell({ children }: MerchantShellProps) {
             onClick={closeNavigation}
           >
             <Settings aria-hidden="true" className="size-[18px]" />
-            Paramètres
+            {t.settings}
           </a>
         </nav>
 
@@ -133,15 +128,13 @@ function MerchantShell({ children }: MerchantShellProps) {
             onClick={closeNavigation}
           >
             <CircleHelp aria-hidden="true" className="size-[18px]" />
-            Centre d’aide
+            {t.help}
           </a>
           <div className="mt-4 flex items-center gap-3 rounded-lg bg-muted p-3">
-            <span className="grid size-9 place-items-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
-              AM
-            </span>
+            <span className="grid size-9 place-items-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">AM</span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-semibold">Amel Mansour</span>
-              <span className="block truncate text-xs text-secondary-text">Administratrice</span>
+              <span className="block truncate text-xs text-secondary-text">{t.merchantAdmin}</span>
             </span>
             <ChevronDown aria-hidden="true" className="size-4 text-secondary-text" />
           </div>
@@ -154,7 +147,7 @@ function MerchantShell({ children }: MerchantShellProps) {
             <Button
               aria-controls="merchant-navigation"
               aria-expanded={isNavigationOpen}
-              aria-label={isNavigationOpen ? "Fermer le menu" : "Ouvrir le menu"}
+              aria-label={isNavigationOpen ? t.closeMenu : t.openMenu}
               className="md:hidden"
               onClick={() => setIsNavigationOpen(!isNavigationOpen)}
               size="icon"
@@ -163,26 +156,20 @@ function MerchantShell({ children }: MerchantShellProps) {
               <Menu aria-hidden="true" />
             </Button>
             <p className="hidden text-sm text-secondary-text sm:block">
-              Espace marchand <span aria-hidden="true" className="px-1">/</span>{" "}
-              <span className="font-medium text-foreground">Vue d’ensemble</span>
+              {t.merchantSpace} <span aria-hidden="true" className="px-1">/</span>{" "}
+              <span className="font-medium text-foreground">{t.overview}</span>
             </p>
             <p className="text-sm font-medium text-foreground sm:hidden">Fidigo</p>
           </div>
           <div className="flex items-center gap-2">
-            <Button
-              aria-label="Notifications"
-              className="relative"
-              size="icon"
-              variant="ghost"
-            >
+            <LanguageSwitcher locale={locale} />
+            <Button aria-label={t.notifications} className="relative" size="icon" variant="ghost">
               <Bell aria-hidden="true" />
               <span className="absolute end-2 top-2 size-2 rounded-full bg-accent" />
             </Button>
             <span className="hidden h-8 border-s border-border sm:block" />
             <span className="hidden text-sm font-medium sm:block">Amel Mansour</span>
-            <span className="grid size-8 place-items-center rounded-full bg-primary-container text-xs font-semibold text-primary sm:hidden">
-              AM
-            </span>
+            <span className="grid size-8 place-items-center rounded-full bg-primary-container text-xs font-semibold text-primary sm:hidden">AM</span>
           </div>
         </header>
         <main className="me-auto ms-auto w-full max-w-[1280px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
@@ -192,5 +179,3 @@ function MerchantShell({ children }: MerchantShellProps) {
     </div>
   );
 }
-
-export { MerchantShell };
