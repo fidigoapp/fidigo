@@ -36,6 +36,7 @@ export type MerchantDashboardData = {
     description: string | null;
     pointsCost: number | null;
     stampsCost: number | null;
+    isActive: boolean;
   }[];
   stats: {
     customers: number;
@@ -144,7 +145,7 @@ export async function getMerchantDashboardData(
     supabase.from("loyalty_programs").select("id, name, program_type, stamps_target, reward_description").eq("tenant_id", tenant.id).eq("is_active", true).order("created_at", { ascending: true }).limit(1).maybeSingle(),
     supabase.from("customers").select("id, full_name, phone").eq("tenant_id", tenant.id).order("created_at", { ascending: false }).limit(100),
     supabase.from("loyalty_cards").select("id, customer_id, points_balance, stamps_balance, status").eq("tenant_id", tenant.id).order("created_at", { ascending: false }),
-    supabase.from("rewards").select("id, name, description, points_cost, stamps_cost, loyalty_program_id").eq("tenant_id", tenant.id).eq("is_active", true),
+    supabase.from("rewards").select("id, name, description, points_cost, stamps_cost, loyalty_program_id, is_active").eq("tenant_id", tenant.id),
     supabase.from("loyalty_transactions").select("id, transaction_type, points_delta, stamps_delta, note, created_at, loyalty_card_id, reward_id").eq("tenant_id", tenant.id).order("created_at", { ascending: false }).limit(8),
   ]);
 
@@ -230,6 +231,7 @@ export async function getMerchantDashboardData(
           description: reward.description,
           pointsCost: reward.points_cost,
           stampsCost: reward.stamps_cost,
+          isActive: reward.is_active,
         })),
       stats: {
         customers: customersResult.count ?? 0,
