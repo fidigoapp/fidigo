@@ -2,6 +2,7 @@ import { CreditCard, Gift, History, UsersRound } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { MerchantShell } from "@/components/merchant-shell";
+import { MerchantCustomers } from "@/features/customers/components/merchant-customers";
 import { PageHeader } from "@/components/ui/page-header";
 import {
   Table,
@@ -67,6 +68,14 @@ export function DashboardPage({ locale, data }: DashboardPageProps) {
                 </Card>
               ))}
             </section>
+
+            <MerchantCustomers
+              locale={locale}
+              programType={data.programType}
+              stampsTarget={data.stampsTarget}
+              customers={data.customersList}
+              rewards={data.rewardsList}
+            />
 
             <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.8fr)]">
               <Card id="members">
