@@ -77,8 +77,8 @@ export function MerchantHistory({ locale, pageData, filters }: {
           {pageData.items.length === 0 ? (
             <p className="p-8 text-center text-sm text-secondary-text">{fr ? "Aucune opération ne correspond à ces filtres." : "ما فماش عمليات مطابقة للتصفية."}</p>
           ) : (
-            <Table>
-              <TableHeader><TableRow><TableHead>{fr ? "Client" : "الحريف"}</TableHead><TableHead className="w-[33%]">{fr ? "Opération" : "العملية"}</TableHead><TableHead className="w-[33%]">{fr ? "Date" : "التاريخ"}</TableHead></TableRow></TableHeader>
+            <Table className="w-full table-fixed">
+              <TableHeader><TableRow><TableHead className="w-[34%]">{fr ? "Client" : "الحريف"}</TableHead><TableHead className="w-[33%]">{fr ? "Opération" : "العملية"}</TableHead><TableHead className="w-[33%]">{fr ? "Date" : "التاريخ"}</TableHead></TableRow></TableHeader>
               <TableBody>
                 {pageData.items.map((item) => (
                   <TableRow key={item.id}>
