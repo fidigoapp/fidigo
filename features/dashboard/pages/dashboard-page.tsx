@@ -1,232 +1,147 @@
-import {
-  ArrowDownRight,
-  ArrowUpRight,
-  Download,
-  Ellipsis,
-  Plus,
-  Search,
-  UsersRound,
-} from "lucide-react";
+import { CreditCard, Gift, History, UsersRound } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { MerchantShell } from "@/components/merchant-shell";
 import { PageHeader } from "@/components/ui/page-header";
 import {
   Table,
   TableBody,
   TableCell,
-  TableCaption,
   TableHead,
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
 import type { Locale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
+import type { MerchantDashboardData } from "../data/get-merchant-dashboard-data";
 
 type DashboardPageProps = {
   locale: Locale;
+  data: MerchantDashboardData | null;
 };
 
-export function DashboardPage({ locale }: DashboardPageProps) {
+export function DashboardPage({ locale, data }: DashboardPageProps) {
   const t = getDictionary(locale);
 
-  const metrics = [
-    { label: t.activeMembers, value: "12 840", currency: undefined, change: "+12,8 %", direction: "up", icon: UsersRound },
-    { label: t.visitsThisMonth, value: "8 246", currency: undefined, change: "+8,2 %", direction: "up", icon: ArrowUpRight },
-    { label: t.rewardsRedeemed, value: "1 248", currency: undefined, change: "+4,6 %", direction: "up", icon: Plus },
-    { label: t.revenue, value: "48 260", currency: "TND", change: "-2,1 %", direction: "down", icon: ArrowDownRight },
-  ] as const;
-
-  const activity = [
-    { initials: "SB", name: "Sarra Ben Salem", phone: "+216 22 345 678", action: t.rewardUsed, reward: t.freeCoffee, time: t.time12, status: t.validated, isNew: false },
-    { initials: "YM", name: "Youssef Mabrouk", phone: "+216 98 765 432", action: t.joinedProgram, reward: t.newCustomer, time: t.time38, status: t.new, isNew: true },
-    { initials: "NH", name: "Nour Hadj", phone: "+216 55 123 456", action: t.earnedPoints, reward: "+25 points", time: t.time1h, status: t.validated, isNew: false },
-  ];
-
-  const chartBars = [
-    { label: "Lun", height: "43%" },
-    { label: "Mar", height: "62%" },
-    { label: "Mer", height: "51%" },
-    { label: "Jeu", height: "74%" },
-    { label: "Ven", height: "64%" },
-    { label: "Sam", height: "92%" },
-    { label: "Dim", height: "78%" },
-  ];
+  const metrics = data
+    ? [
+        { label: t.totalCustomers, value: data.stats.customers, icon: UsersRound },
+        { label: t.activeLoyaltyCards, value: data.stats.cards, icon: CreditCard },
+        { label: t.activeRewards, value: data.stats.rewards, icon: Gift },
+        { label: t.rewardsUsed, value: data.stats.redemptions, icon: History },
+      ]
+    : [];
 
   return (
-    <MerchantShell locale={locale}>
+    <MerchantShell locale={locale} merchantName={data?.tenantName} accountName={data?.accountName}>
       <div className="space-y-7" id="overview">
         <PageHeader
-          description={t.dashboardDescription}
+          description={data ? t.dashboardDescription : t.merchantDashboardUnavailableDescription}
           eyebrow={t.activity}
-          title={t.dashboard}
-          actions={
-            <>
-              <Button variant="outline">
-                <Download aria-hidden="true" />
-                <span>{t.export}</span>
-              </Button>
-              <Button>
-                <Plus aria-hidden="true" />
-                <span>{t.addMember}</span>
-              </Button>
-            </>
-          }
+          title={data?.tenantName ?? t.dashboard}
         />
 
-        <section aria-label={t.keyMetrics} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {metrics.map(({ label, value, currency, change, direction, icon: Icon }) => (
-            <Card className="min-w-0" key={label}>
-              <CardHeader className="flex-row items-start justify-between gap-2 space-y-0 pb-2">
-                <CardDescription>{label}</CardDescription>
-                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary-container text-primary">
-                  <Icon aria-hidden="true" className="size-[18px]" />
-                </span>
-              </CardHeader>
-              <CardContent>
-                <p className="flex items-baseline gap-2 font-heading text-[28px] leading-none font-semibold tracking-tight">
-                  {currency ? (
-                    <span dir="ltr" className="font-mono text-[11px] font-medium text-secondary-text">{currency}</span>
-                  ) : null}
-                  <span dir="ltr" className={currency ? "font-mono text-[27px] font-medium" : "font-heading"}>{value}</span>
-                </p>
-                <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-                  <span dir="ltr" className={direction === "up" ? "font-medium text-success" : "font-medium text-error"}>{change}</span>
-                  <span className="text-secondary-text">{t.lastMonthComparison}</span>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </section>
-
-        <section aria-label={t.activityAndLoyalty} className="grid gap-4 lg:grid-cols-[1.65fr_1fr]">
+        {!data ? (
           <Card>
-            <CardHeader className="flex-row items-start justify-between gap-4">
-              <div className="space-y-2">
-                <CardTitle>{t.memberActivity}</CardTitle>
-                <CardDescription>{t.visitsRecordedThisWeek}</CardDescription>
-              </div>
-              <Button aria-label={t.moreOptions} size="icon" variant="ghost">
-                <Ellipsis aria-hidden="true" />
-              </Button>
-            </CardHeader>
-            <CardContent>
-              <div
-                aria-label={t.visitsChartDescription}
-                className="grid h-52 grid-cols-7 items-end gap-3 border-b border-border pb-3 sm:gap-5"
-                role="img"
-              >
-                {chartBars.map(({ label, height }) => (
-                  <div className="flex h-full flex-col items-center justify-end gap-2" key={label}>
-                    <div className="flex h-full w-full items-end">
-                      <div className="w-full rounded-t-md bg-accent/85 transition-colors hover:bg-primary" style={{ height }} />
-                    </div>
-                    <span className="text-xs text-secondary-text">{label}</span>
-                  </div>
-                ))}
-              </div>
-              <div className="mt-4 flex items-center justify-between text-xs text-secondary-text">
-                <span dir="ltr">01 déc. – 07 déc.</span>
-                <span className="inline-flex items-center gap-2">
-                  <span aria-hidden="true" className="size-2 rounded-full bg-accent" />
-                  {t.visits}
-                </span>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card id="rewards">
             <CardHeader>
-              <CardTitle>{t.program}</CardTitle>
-              <CardDescription>{t.programPreview}</CardDescription>
+              <CardTitle>{t.merchantDashboardUnavailable}</CardTitle>
+              <CardDescription>{t.merchantDashboardUnavailableDescription}</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-5">
-              <div className="rounded-[12px] bg-primary p-5 text-primary-foreground">
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <p className="text-sm text-white/75">{t.registeredMembers}</p>
-                    <p dir="ltr" className="mt-2 font-heading text-3xl font-semibold">12 840</p>
-                  </div>
-                  <UsersRound aria-hidden="true" className="size-5 text-white/75" />
-                </div>
-                <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-white/20">
-                  <div className="h-full w-[72%] rounded-full bg-white" />
-                </div>
-                <p className="mt-2 text-xs text-white/75">72 % {t.monthlyObjective}</p>
-              </div>
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-sm font-medium">{t.activeProgram}</p>
-                  <p className="mt-1 text-xs text-secondary-text">{t.stampCard}</p>
-                </div>
-                <Badge variant="success">{t.active}</Badge>
-              </div>
-              <a className="inline-flex text-sm font-medium text-accent underline-offset-4 hover:underline" href="#settings">
-                {t.manageProgram}
-                <ArrowUpRight aria-hidden="true" className="ms-1 size-4" />
-              </a>
-            </CardContent>
           </Card>
-        </section>
+        ) : (
+          <>
+            <section aria-label={t.keyMetrics} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              {metrics.map(({ label, value, icon: Icon }) => (
+                <Card className="min-w-0" key={label}>
+                  <CardHeader className="flex-row items-start justify-between gap-2 space-y-0 pb-2">
+                    <CardDescription>{label}</CardDescription>
+                    <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary-container text-primary">
+                      <Icon aria-hidden="true" className="size-[18px]" />
+                    </span>
+                  </CardHeader>
+                  <CardContent>
+                    <p dir="ltr" className="font-heading text-3xl font-semibold tracking-tight">
+                      {value.toLocaleString(locale === "fr" ? "fr-TN" : "ar-TN")}
+                    </p>
+                  </CardContent>
+                </Card>
+              ))}
+            </section>
 
-        <Card id="members">
-          <CardHeader className="gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="space-y-2">
-              <CardTitle>{t.recentActivity}</CardTitle>
-              <CardDescription>{t.recentInteractions}</CardDescription>
-            </div>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <label className="relative w-full sm:w-64">
-                <Search aria-hidden="true" className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-secondary-text" />
-                <Input aria-label={t.searchActivity} className="ps-9" placeholder={t.search} type="search" />
-              </label>
-              <Button variant="outline">{t.allActivity}</Button>
-            </div>
-          </CardHeader>
-          <CardContent className="px-0 pb-0">
-            <Table>
-              <TableCaption className="sr-only">{t.recentInteractions}</TableCaption>
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead>{t.member}</TableHead>
-                  <TableHead className="hidden md:table-cell">{t.activity}</TableHead>
-                  <TableHead>{t.rewards}</TableHead>
-                  <TableHead className="hidden sm:table-cell">{t.date}</TableHead>
-                  <TableHead>{t.status}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {activity.map((item) => (
-                  <TableRow key={item.phone}>
-                    <TableCell>
-                      <div className="flex min-w-40 items-center gap-3">
-                        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-container text-xs font-semibold text-primary">{item.initials}</span>
-                        <span className="min-w-0">
-                          <span className="block truncate font-medium">{item.name}</span>
-                          <span dir="ltr" className="mt-1 block text-start font-mono text-[11px] text-secondary-text">{item.phone}</span>
-                        </span>
-                      </div>
-                    </TableCell>
-                    <TableCell className="hidden text-secondary-text md:table-cell">{item.action}</TableCell>
-                    <TableCell className="whitespace-nowrap">{item.reward}</TableCell>
-                    <TableCell className="hidden whitespace-nowrap text-secondary-text sm:table-cell">{item.time}</TableCell>
-                    <TableCell>
-                      <Badge variant={item.isNew ? "default" : "success"}>{item.status}</Badge>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
+            <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.8fr)]">
+              <Card id="members">
+                <CardHeader>
+                  <CardTitle>{t.recentActivity}</CardTitle>
+                  <CardDescription>{t.realRecentActivityDescription}</CardDescription>
+                </CardHeader>
+                <CardContent className="px-0 pb-0">
+                  {data.recentActivity.length === 0 ? (
+                    <p className="px-6 pb-6 text-sm text-secondary-text">{t.noLoyaltyActivity}</p>
+                  ) : (
+                    <Table id="transactions">
+                      <TableHeader>
+                        <TableRow className="hover:bg-transparent">
+                          <TableHead>{t.member}</TableHead>
+                          <TableHead>{t.activity}</TableHead>
+                          <TableHead className="hidden sm:table-cell">{t.date}</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {data.recentActivity.map((item) => (
+                          <TableRow key={item.id}>
+                            <TableCell>
+                              <div className="min-w-32">
+                                <p className="font-medium">{item.customerName}</p>
+                                {item.customerPhone ? (
+                                  <p dir="ltr" className="mt-1 text-start font-mono text-[11px] text-secondary-text">
+                                    {item.customerPhone}
+                                  </p>
+                                ) : null}
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <p className="font-medium">{item.action}</p>
+                              <p className="mt-1 text-xs text-secondary-text">{item.detail}</p>
+                            </TableCell>
+                            <TableCell className="hidden whitespace-nowrap text-secondary-text sm:table-cell">
+                              {item.date}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card id="rewards">
+                <CardHeader>
+                  <CardTitle>{t.program}</CardTitle>
+                  <CardDescription>{t.programPreview}</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="rounded-xl bg-primary p-5 text-primary-foreground">
+                    <p className="text-sm text-white/75">{t.merchantSpace}</p>
+                    <p className="mt-2 text-xl font-semibold">{data.tenantName}</p>
+                    {data.programName ? <p className="mt-2 text-sm text-white/80">{data.programName}</p> : null}
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-medium">{t.programType}</p>
+                      <p className="mt-1 text-xs text-secondary-text">
+                        {data.programType === "points" ? t.pointsProgram : data.programType === "stamps" ? t.stampsProgram : t.noActiveProgram}
+                      </p>
+                    </div>
+                    {data.programType ? <Badge variant="success">{t.active}</Badge> : <Badge variant="outline">{t.noActiveProgram}</Badge>}
+                  </div>
+                  {data.programDescription ? (
+                    <p className="text-sm text-secondary-text">{data.programDescription}</p>
+                  ) : null}
+                </CardContent>
+              </Card>
+            </section>
+          </>
+        )}
       </div>
     </MerchantShell>
   );
