@@ -37,7 +37,7 @@ export function MerchantShell({ children, locale, merchantName, accountName }: M
   const accountInitial = accountName?.trim().slice(0, 1) || "F";
   const navigation = [
     { label: t.overview, href: "#overview", icon: LayoutDashboard },
-    { label: t.customers, href: "#members", icon: UsersRound },
+    { label: t.customers, href: "#customers", icon: UsersRound },
     { label: t.rewards, href: "#rewards", icon: Gift },
     { label: t.transactions, href: "#transactions", icon: History },
   ];
