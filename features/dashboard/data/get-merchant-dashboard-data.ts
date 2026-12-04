@@ -256,3 +256,195 @@ export async function getMerchantDashboardData(
     },
   };
 }
+
+
+export type MerchantCustomerPage = {
+  items: MerchantDashboardData["customersList"];
+  total: number;
+  page: number;
+  pageSize: number;
+};
+
+export type MerchantHistoryPage = {
+  items: MerchantDashboardActivity[];
+  total: number;
+  page: number;
+  pageSize: number;
+};
+
+async function getActiveMerchantTenant() {
+  const supabase = await createClient();
+  const { data: authData, error: authError } = await supabase.auth.getClaims();
+  const userId = authData?.claims?.sub;
+  if (authError || !userId) return null;
+
+  const { data: membership, error: membershipError } = await supabase
+    .from("tenant_members")
+    .select("tenant_id")
+    .eq("user_id", userId)
+    .eq("status", "active")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (membershipError || !membership) return null;
+
+  const { data: tenant, error: tenantError } = await supabase
+    .from("tenants")
+    .select("id, status")
+    .eq("id", membership.tenant_id)
+    .maybeSingle();
+  if (tenantError || !tenant || tenant.status !== "active") return null;
+  return { supabase, tenantId: tenant.id };
+}
+
+function safeSearchTerm(value: string) {
+  return value.trim().slice(0, 80).replace(/[,%()]/g, " ").replace(/\\s+/g, " ");
+}
+
+export async function getMerchantCustomersPage(
+  pageInput: number,
+  searchInput: string,
+): Promise<MerchantCustomerPage> {
+  const pageSize = 10;
+  const page = Math.max(1, Math.min(100000, Math.floor(pageInput) || 1));
+  const context = await getActiveMerchantTenant();
+  if (!context) return { items: [], total: 0, page, pageSize };
+
+  const search = safeSearchTerm(searchInput);
+  let query = context.supabase
+    .from("customers")
+    .select("id, full_name, phone", { count: "exact" })
+    .eq("tenant_id", context.tenantId)
+    .order("created_at", { ascending: false });
+
+  if (search) query = query.or(`full_name.ilike.%${search}%,phone.ilike.%${search}%`);
+  const { data: customers, count, error } = await query.range((page - 1) * pageSize, page * pageSize - 1);
+  if (error || !customers?.length) return { items: [], total: count ?? 0, page, pageSize };
+
+  const customerIds = customers.map((customer) => customer.id);
+  const { data: cards } = await context.supabase
+    .from("loyalty_cards")
+    .select("id, customer_id, points_balance, stamps_balance, status")
+    .eq("tenant_id", context.tenantId)
+    .in("customer_id", customerIds)
+    .order("created_at", { ascending: false });
+
+  const latestCardByCustomer = new Map<string, NonNullable<typeof cards>[number]>();
+  for (const card of cards ?? []) {
+    if (!latestCardByCustomer.has(card.customer_id)) latestCardByCustomer.set(card.customer_id, card);
+  }
+
+  return {
+    items: customers.map((customer) => {
+      const card = latestCardByCustomer.get(customer.id);
+      return {
+        id: customer.id,
+        fullName: customer.full_name,
+        phone: customer.phone,
+        cardId: card?.id ?? null,
+        pointsBalance: card?.points_balance ?? 0,
+        stampsBalance: card?.stamps_balance ?? 0,
+        cardStatus: card?.status ?? null,
+      };
+    }),
+    total: count ?? 0,
+    page,
+    pageSize,
+  };
+}
+
+export async function getMerchantHistoryPage(
+  pageInput: number,
+  filters: { search?: string; type?: string; from?: string; to?: string },
+  locale: Locale,
+): Promise<MerchantHistoryPage> {
+  const pageSize = 15;
+  const page = Math.max(1, Math.min(100000, Math.floor(pageInput) || 1));
+  const context = await getActiveMerchantTenant();
+  if (!context) return { items: [], total: 0, page, pageSize };
+
+  const search = safeSearchTerm(filters.search ?? "");
+  let matchingCardIds: string[] | null = null;
+  if (search) {
+    const { data: matchingCustomers, error: customerError } = await context.supabase
+      .from("customers")
+      .select("id")
+      .eq("tenant_id", context.tenantId)
+      .or(`full_name.ilike.%${search}%,phone.ilike.%${search}%`);
+    if (customerError || !matchingCustomers?.length) return { items: [], total: 0, page, pageSize };
+
+    const { data: matchingCards, error: cardError } = await context.supabase
+      .from("loyalty_cards")
+      .select("id")
+      .eq("tenant_id", context.tenantId)
+      .in("customer_id", matchingCustomers.map((customer) => customer.id));
+    if (cardError || !matchingCards?.length) return { items: [], total: 0, page, pageSize };
+    matchingCardIds = matchingCards.map((card) => card.id);
+  }
+
+  let query = context.supabase
+    .from("loyalty_transactions")
+    .select("id, transaction_type, points_delta, stamps_delta, note, created_at, loyalty_card_id, reward_id", { count: "exact" })
+    .eq("tenant_id", context.tenantId)
+    .order("created_at", { ascending: false });
+
+  if (matchingCardIds) query = query.in("loyalty_card_id", matchingCardIds);
+  if (filters.type && ["earn_points", "earn_stamp", "redeem", "adjustment"].includes(filters.type)) {
+    query = query.eq("transaction_type", filters.type);
+  }
+  if (filters.from && /^\\d{4}-\\d{2}-\\d{2}$/.test(filters.from)) {
+    query = query.gte("created_at", `${filters.from}T00:00:00.000Z`);
+  }
+  if (filters.to && /^\\d{4}-\\d{2}-\\d{2}$/.test(filters.to)) {
+    query = query.lte("created_at", `${filters.to}T23:59:59.999Z`);
+  }
+
+  const { data: transactions, count, error } = await query.range((page - 1) * pageSize, page * pageSize - 1);
+  if (error || !transactions?.length) return { items: [], total: count ?? 0, page, pageSize };
+
+  const cardIds = [...new Set(transactions.map((item) => item.loyalty_card_id))];
+  const rewardIds = [...new Set(transactions.flatMap((item) => item.reward_id ? [item.reward_id] : []))];
+  const [cardsResult, rewardsResult] = await Promise.all([
+    context.supabase.from("loyalty_cards").select("id, customer_id").eq("tenant_id", context.tenantId).in("id", cardIds),
+    rewardIds.length
+      ? context.supabase.from("rewards").select("id, name").eq("tenant_id", context.tenantId).in("id", rewardIds)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+  if (cardsResult.error || rewardsResult.error) return { items: [], total: count ?? 0, page, pageSize };
+
+  const cards = cardsResult.data ?? [];
+  const customerIds = [...new Set(cards.map((card) => card.customer_id))];
+  const { data: customers, error: customersError } = customerIds.length
+    ? await context.supabase.from("customers").select("id, full_name, phone").eq("tenant_id", context.tenantId).in("id", customerIds)
+    : { data: [], error: null };
+  if (customersError) return { items: [], total: count ?? 0, page, pageSize };
+
+  const customerById = new Map((customers ?? []).map((customer) => [customer.id, customer]));
+  const customerIdByCard = new Map(cards.map((card) => [card.id, card.customer_id]));
+  const rewardById = new Map((rewardsResult.data ?? []).map((reward) => [reward.id, reward.name]));
+  const dateFormatter = new Intl.DateTimeFormat(locale === "fr" ? "fr-TN" : "ar-TN", {
+    dateStyle: "short",
+    timeStyle: "short",
+  });
+
+  return {
+    items: transactions.map((transaction) => {
+      const customerId = customerIdByCard.get(transaction.loyalty_card_id);
+      const customer = customerId ? customerById.get(customerId) : null;
+      const row = transaction as TransactionRow;
+      return {
+        id: transaction.id,
+        customerName: customer?.full_name ?? (locale === "fr" ? "Client" : "حريف"),
+        customerPhone: customer?.phone ?? "",
+        action: activityText(transaction.transaction_type, locale),
+        detail: transaction.reward_id
+          ? rewardById.get(transaction.reward_id) ?? activityDetail(row, locale)
+          : activityDetail(row, locale),
+        date: dateFormatter.format(new Date(transaction.created_at)),
+      };
+    }),
+    total: count ?? 0,
+    page,
+    pageSize,
+  };
+}
