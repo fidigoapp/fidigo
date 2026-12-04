@@ -24,11 +24,17 @@ import { cn } from "cn";
 type MerchantShellProps = {
   children: ReactNode;
   locale: Locale;
+  merchantName?: string | null;
+  accountName?: string | null;
 };
 
-export function MerchantShell({ children, locale }: MerchantShellProps) {
+export function MerchantShell({ children, locale, merchantName, accountName }: MerchantShellProps) {
   const [isNavigationOpen, setIsNavigationOpen] = useState(false);
   const t = getDictionary(locale);
+  const merchantLabel = merchantName?.trim() || t.merchantSpace;
+  const accountLabel = accountName?.trim() || t.merchantAccount;
+  const merchantInitial = merchantName?.trim().slice(0, 1) || "F";
+  const accountInitial = accountName?.trim().slice(0, 1) || "F";
   const navigation = [
     { label: t.overview, href: "#overview", icon: LayoutDashboard },
     { label: t.customers, href: "#members", icon: UsersRound },
@@ -83,9 +89,9 @@ export function MerchantShell({ children, locale }: MerchantShellProps) {
 
         <div className="border-b border-border p-4">
           <div className="flex w-full items-center gap-3 rounded-lg border border-border p-3 text-start">
-            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent-container text-sm font-semibold text-primary">C</span>
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent-container text-sm font-semibold text-primary">{merchantInitial}</span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold">Café Central</span>
+              <span className="block truncate text-sm font-semibold">{merchantLabel}</span>
               <span className="block truncate text-xs text-secondary-text">{t.merchantSpace}</span>
             </span>
             <ChevronDown aria-hidden="true" className="size-4 text-secondary-text" />
@@ -132,10 +138,10 @@ export function MerchantShell({ children, locale }: MerchantShellProps) {
             {t.help}
           </a>
           <div className="mt-4 flex items-center gap-3 rounded-lg bg-muted p-3">
-            <span className="grid size-9 place-items-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">AM</span>
+            <span className="grid size-9 place-items-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">{accountInitial}</span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold">Amel Mansour</span>
-              <span className="block truncate text-xs text-secondary-text">{t.merchantAdmin}</span>
+              <span className="block truncate text-sm font-semibold">{accountLabel}</span>
+              <span className="block truncate text-xs text-secondary-text">{t.merchantAccount}</span>
             </span>
             <ChevronDown aria-hidden="true" className="size-4 text-secondary-text" />
           </div>
@@ -171,7 +177,7 @@ export function MerchantShell({ children, locale }: MerchantShellProps) {
             <SignOutButton locale={locale} />
             <span className="hidden h-8 border-s border-border sm:block" />
             <span className="hidden text-sm font-medium sm:block">Amel Mansour</span>
-            <span className="grid size-8 place-items-center rounded-full bg-primary-container text-xs font-semibold text-primary sm:hidden">AM</span>
+            <span className="grid size-8 place-items-center rounded-full bg-primary-container text-xs font-semibold text-primary sm:hidden">{accountInitial}</span>
           </div>
         </header>
         <main className="me-auto ms-auto w-full max-w-[1280px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
