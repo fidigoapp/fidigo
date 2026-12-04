@@ -12,11 +12,13 @@ Dans Supabase Dashboard > SQL Editor, sur un projet de développement :
 4. Exécuter `supabase/migrations/20261204220000_platform_admin_merchant_management.sql`.
 5. Exécuter `supabase/migrations/20261204230000_platform_admin_merchant_status.sql`.
 6. Exécuter `supabase/migrations/20261205090000_secure_loyalty_operations.sql`.
-7. Vérifier la présence des tables individuelles, des tables Super Admin et des tables collectives décrites dans `supabase/README.md`.
-8. Vérifier que RLS est activé sur chacune de ces tables.
-9. Tester avec deux comptes commerçants distincts : aucun ne doit pouvoir lire les données de l'autre commerce. Vérifier également qu'un commerce non partenaire ne peut pas consulter le catalogue d'un réseau auquel il n'appartient pas.
+7. Exécuter `supabase/migrations/20261205100000_customer_birthdate_email.sql`.
+8. Exécuter `supabase/migrations/20261205110000_customer_card_status.sql`.
+9. Vérifier la présence des tables individuelles, des tables Super Admin et des tables collectives décrites dans `supabase/README.md`.
+10. Vérifier que RLS est activé sur chacune de ces tables.
+11. Tester avec deux comptes commerçants distincts : aucun ne doit pouvoir lire les données de l'autre commerce. Vérifier également qu'un commerce non partenaire ne peut pas consulter le catalogue d'un réseau auquel il n'appartient pas.
 
-Les six migrations doivent être appliquées dans l'ordre indiqué ci-dessus sur le même projet Supabase. La migration tenant core constitue la base multi-commerce ; les migrations Super Admin, réseau collectif et gestion des commerçants s'appuient sur cette architecture.
+Les huit migrations doivent être appliquées dans l'ordre indiqué ci-dessus sur le même projet Supabase. La migration tenant core constitue la base multi-commerce ; les migrations Super Admin, réseau collectif et gestion des commerçants s'appuient sur cette architecture.
 
 ## Ce que fournit la migration tenant core
 
@@ -68,6 +70,13 @@ La connexion Super Admin utilise un compte Supabase Auth provisionné manuelleme
 - Refuse les montants invalides et les échanges lorsque le solde est insuffisant. Les soldes ne sont jamais modifiables directement par le navigateur.
 
 Les Server Actions `createCustomerAction`, `createRewardAction`, `addPointsAction`, `addStampAction` et `redeemRewardAction` appellent ces RPC avec la session Supabase de l'utilisateur. L'interface commerçant permet d'ajouter un client, de créer une récompense et de gérer les soldes de ses cartes. Ne jamais utiliser la clé `service_role` pour ces opérations.
+
+## Ce que fournit la migration des informations et du statut des cartes client
+
+- Ajoute les colonnes facultatives `birth_date` et `email` aux clients.
+- Ajoute la RPC sécurisée `merchant_set_loyalty_card_status` pour bloquer ou débloquer une carte depuis le contexte du commerçant authentifié.
+- Un blocage conserve le client, le solde de points/tampons et l'historique. Les RPC d'ajout de points, de tampons et d'échange de récompense refusent déjà les cartes dont le statut n'est pas `active`.
+- L'interface Clients affiche le statut et permet de bloquer ou débloquer une carte avec confirmation. Ne jamais modifier le statut directement depuis le navigateur.
 
 ## Important : pas encore prêt pour les données réelles
 
