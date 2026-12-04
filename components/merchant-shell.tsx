@@ -64,7 +64,7 @@ export function MerchantShell({ children, locale }: MerchantShellProps) {
         <div className="flex h-16 items-center justify-between border-b border-border px-5">
           <a
             aria-label="Fidigo"
-            className="inline-flex items-center rounded-xl border border-slate-100 bg-white px-2.5 py-1.5 shadow-sm"
+            className="flex items-center"
             href="#overview"
             onClick={closeNavigation}
           >
@@ -160,7 +160,7 @@ export function MerchantShell({ children, locale }: MerchantShellProps) {
               {t.merchantSpace} <span aria-hidden="true" className="px-1">/</span>{" "}
               <span className="font-medium text-foreground">{t.overview}</span>
             </p>
-            <span className="inline-flex items-center rounded-lg border border-slate-100 bg-white px-2 py-1 shadow-sm sm:hidden"><Image src="/logo.svg" alt="Fidigo" width={120} height={39} className="h-6 w-auto object-contain" /></span>
+            <Image src="/logo.svg" alt="Fidigo" width={120} height={39} className="h-6 w-auto object-contain sm:hidden" />
           </div>
           <div className="flex items-center gap-2">
             <LanguageSwitcher locale={locale} />
