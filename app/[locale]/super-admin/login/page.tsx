@@ -36,7 +36,7 @@ async function SuperAdminLoginContent({ params }: SuperAdminLoginPageProps) {
       lang={locale}
     >
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between">
-        <a aria-label={t.brandLabel} className="inline-flex items-center rounded-xl border border-slate-100 bg-white px-3 py-2 shadow-sm" href={`/${locale}/super-admin/login`}>
+        <a aria-label={t.brandLabel} className="flex items-center" href={`/${locale}/super-admin/login`}>
           <Image src="/logo.svg" alt="Fidigo" width={180} height={59} priority className="h-9 w-auto object-contain" />
         </a>
         <LanguageSwitcher locale={locale} labels={{ french: t.frenchLanguage, tunisianArabic: t.arabicLanguage }} />
