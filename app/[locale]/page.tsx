@@ -1,7 +1,8 @@
 import { Suspense } from "react";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { DashboardPage } from "@/features/dashboard";
 import { isLocale, locales } from "@/lib/i18n/config";
+import { createClient } from "@/lib/supabase/server";
 
 type LocaleHomePageProps = {
   params: Promise<{ locale: string }>;
@@ -16,6 +17,13 @@ async function LocaleHomePageContent({ params }: LocaleHomePageProps) {
 
   if (!isLocale(locale)) {
     notFound();
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.getClaims();
+
+  if (error || !data?.claims?.sub) {
+    redirect(`/${locale}/login`);
   }
 
   return <DashboardPage locale={locale} />;
