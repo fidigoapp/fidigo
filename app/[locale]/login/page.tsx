@@ -47,7 +47,7 @@ async function LoginPageContent({ params }: LoginPageProps) {
           <p className="max-w-md text-center text-xs leading-5 text-secondary-text">{t.loginSecurityNote}</p>
         </div>
       </section>
-      <footer className="text-center text-xs text-secondary-text">© {new Date().getFullYear()} Fidigo</footer>
+      <footer className="text-center text-xs text-secondary-text">© 2026 Fidigo</footer>
     </main>
   );
 }
