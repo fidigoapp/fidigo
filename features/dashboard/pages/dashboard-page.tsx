@@ -33,7 +33,7 @@ export function DashboardPage({ locale, data }: DashboardPageProps) {
     : [];
 
   return (
-    <MerchantShell locale={locale}>
+    <MerchantShell locale={locale} merchantName={data?.tenantName} accountName={data?.accountName}>
       <div className="space-y-7" id="overview">
         <PageHeader
           description={data ? t.dashboardDescription : t.merchantDashboardUnavailableDescription}
@@ -132,7 +132,7 @@ export function DashboardPage({ locale, data }: DashboardPageProps) {
                         {data.programType === "points" ? t.pointsProgram : data.programType === "stamps" ? t.stampsProgram : t.noActiveProgram}
                       </p>
                     </div>
-                    {data.programType ? <Badge variant="success">{t.active}</Badge> : <Badge variant="secondary">{t.noActiveProgram}</Badge>}
+                    {data.programType ? <Badge variant="success">{t.active}</Badge> : <Badge variant="outline">{t.noActiveProgram}</Badge>}
                   </div>
                   {data.programDescription ? (
                     <p className="text-sm text-secondary-text">{data.programDescription}</p>
