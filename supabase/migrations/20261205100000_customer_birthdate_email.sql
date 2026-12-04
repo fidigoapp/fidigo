@@ -73,7 +73,6 @@ begin
 end;
 $customer$;
 
-revoke all on function public.merchant_create_customer(text, text) from public, anon, authenticated;
 revoke all on function public.merchant_create_customer(text, text, date, text) from public, anon;
 grant execute on function public.merchant_create_customer(text, text, date, text) to authenticated;
 
