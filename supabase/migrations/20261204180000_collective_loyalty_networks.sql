@@ -15,6 +15,45 @@ alter table public.loyalty_programs
 create unique index if not exists loyalty_programs_tenant_name_uidx
   on public.loyalty_programs (tenant_id, lower(name));
 
+-- Existing merchant rewards are associated with the merchant's current program
+-- when that association is unambiguous. The column remains nullable for legacy
+-- records that need manual review; new server actions should always set it.
+alter table public.rewards
+  add column if not exists loyalty_program_id uuid;
+
+update public.rewards r
+set loyalty_program_id = (
+  select lp.id
+  from public.loyalty_programs lp
+  where lp.tenant_id = r.tenant_id
+)
+where r.loyalty_program_id is null
+  and (
+    select count(*)
+    from public.loyalty_programs lp
+    where lp.tenant_id = r.tenant_id
+  ) = 1;
+
+do $
+begin
+  if not exists (
+    select 1
+    from pg_constraint
+    where conname = 'rewards_tenant_program_fkey'
+      and conrelid = 'public.rewards'::regclass
+  ) then
+    alter table public.rewards
+      add constraint rewards_tenant_program_fkey
+      foreign key (tenant_id, loyalty_program_id)
+      references public.loyalty_programs (tenant_id, id)
+      on delete restrict;
+  end if;
+end;
+$;
+
+create index if not exists rewards_tenant_program_idx
+  on public.rewards (tenant_id, loyalty_program_id);
+
 -- 2) Shared loyalty networks. Networks are created and managed by Fidigo only.
 create table if not exists public.loyalty_networks (
   id uuid primary key default gen_random_uuid(),
