@@ -1,6 +1,5 @@
 import { CreditCard, Gift, History, UsersRound } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { MerchantShell } from "@/components/merchant-shell";
 import { PageHeader } from "@/components/ui/page-header";
 import {
   Table,
@@ -32,7 +31,6 @@ export function DashboardPage({ locale, data }: DashboardPageProps) {
     : [];
 
   return (
-    <MerchantShell locale={locale} merchantName={data?.tenantName} accountName={data?.accountName}>
       <div className="space-y-7" id="overview">
         <PageHeader
           description={data ? t.dashboardDescription : t.merchantDashboardUnavailableDescription}
@@ -119,6 +117,5 @@ export function DashboardPage({ locale, data }: DashboardPageProps) {
           </>
         )}
       </div>
-    </MerchantShell>
   );
 }
