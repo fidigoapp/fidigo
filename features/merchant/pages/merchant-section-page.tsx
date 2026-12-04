@@ -4,7 +4,6 @@ import { MerchantCustomers } from "@/features/customers/components/merchant-cust
 import { MerchantHistory } from "@/features/transactions/components/merchant-history";
 import { MerchantRewards } from "@/features/rewards/components/merchant-rewards";
 import { MerchantSettings } from "@/features/settings/components/merchant-settings";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { Locale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import type { MerchantCustomerPage, MerchantDashboardData, MerchantHistoryPage } from "@/features/dashboard/data/get-merchant-dashboard-data";
