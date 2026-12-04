@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { createCustomerAction } from "@/features/customers/actions/create-customer";
+import { createRewardAction } from "@/features/rewards/actions/create-reward";
 import {
   addPointsAction,
   addStampAction,
@@ -189,7 +190,28 @@ export function MerchantCustomers({
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [feedback, setFeedback] = useState("");
+  const [rewardName, setRewardName] = useState("");
+  const [rewardDescription, setRewardDescription] = useState("");
+  const [rewardCost, setRewardCost] = useState("10");
+  const [rewardFeedback, setRewardFeedback] = useState("");
   const isFrench = locale === "fr";
+
+  function handleCreateReward(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    startTransition(async () => {
+      const result = await createRewardAction({
+        name: rewardName,
+        description: rewardDescription,
+        cost: Number(rewardCost),
+      });
+      setRewardFeedback(result.message);
+      if (result.success) {
+        setRewardName("");
+        setRewardDescription("");
+        router.refresh();
+      }
+    });
+  }
 
   function handleCreateCustomer(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -249,6 +271,44 @@ export function MerchantCustomers({
           {feedback ? <p aria-live="polite" className="mt-3 text-sm text-secondary-text">{feedback}</p> : null}
         </CardContent>
       </Card>
+
+      {programType ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Gift aria-hidden="true" className="size-4" />
+              {isFrench ? "Créer une récompense" : "إنشاء مكافأة"}
+            </CardTitle>
+            <CardDescription>
+              {isFrench
+                ? `Définissez le coût en ${programType === "points" ? "points" : "tampons"} pour votre programme.`
+                : `حدّد الكلفة بـ${programType === "points" ? "النقاط" : "الطوابع"} لبرنامج الوفاء.`}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleCreateReward} className="grid gap-3 sm:grid-cols-[1fr_1fr_140px_auto]">
+              <label className="text-xs font-medium">
+                {isFrench ? "Nom de la récompense" : "اسم المكافأة"}
+                <Input className="mt-1" value={rewardName} onChange={(event) => setRewardName(event.target.value)} maxLength={120} required placeholder={isFrench ? "Ex. Café offert" : "مثال: قهوة ببلاش"} />
+              </label>
+              <label className="text-xs font-medium">
+                {isFrench ? "Description (facultatif)" : "الوصف (اختياري)"}
+                <Input className="mt-1" value={rewardDescription} onChange={(event) => setRewardDescription(event.target.value)} maxLength={240} placeholder={isFrench ? "Détail de la récompense" : "تفاصيل المكافأة"} />
+              </label>
+              <label className="text-xs font-medium">
+                {isFrench ? "Coût" : "الكلفة"}
+                <Input className="mt-1" type="number" min="1" max="1000000" step="1" value={rewardCost} onChange={(event) => setRewardCost(event.target.value)} required />
+              </label>
+              <div className="flex items-end">
+                <Button className="w-full sm:w-auto" type="submit" disabled={isPending || !Number.isSafeInteger(Number(rewardCost)) || Number(rewardCost) < 1}>
+                  {isFrench ? "Créer" : "إنشاء"}
+                </Button>
+              </div>
+            </form>
+            {rewardFeedback ? <p aria-live="polite" className="mt-3 text-sm text-secondary-text">{rewardFeedback}</p> : null}
+          </CardContent>
+        </Card>
+      ) : null}
 
       {customers.length === 0 ? (
         <Card>
