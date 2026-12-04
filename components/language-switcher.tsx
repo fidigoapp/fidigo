@@ -6,15 +6,16 @@ import type { Locale } from "@/lib/i18n/config";
 
 type LanguageSwitcherProps = {
   locale: Locale;
+  labels?: { french: string; tunisianArabic: string };
 };
 
-export function LanguageSwitcher({ locale }: LanguageSwitcherProps) {
+export function LanguageSwitcher({ locale, labels }: LanguageSwitcherProps) {
   const pathname = usePathname();
   const otherLocale = locale === "fr" ? "ar-TN" : "fr";
   const segments = pathname.split("/");
   segments[1] = otherLocale;
   const href = segments.join("/") || `/${otherLocale}`;
-  const label = locale === "fr" ? "العربية التونسية" : "Français";
+  const label = locale === "fr" ? (labels?.tunisianArabic ?? "العربية التونسية") : (labels?.french ?? "Français");
 
   return (
     <Link
