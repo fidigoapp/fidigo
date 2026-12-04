@@ -5,3 +5,6 @@ export type AuthenticatedUser = {
   userId: string;
   phone: string;
 };
+
+export { PhoneOtpForm } from "./components/phone-otp-form";
+export { SignOutButton } from "./components/sign-out-button";
