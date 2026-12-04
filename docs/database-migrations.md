@@ -12,7 +12,7 @@ Dans Supabase Dashboard > SQL Editor :
 4. Vérifier que RLS est activé sur chacune de ces tables.
 5. Tester avec deux comptes commerçants distincts : aucun ne doit pouvoir lire les données de l'autre commerce.
 
-Pour la branche Super Admin, appliquer également `20261204160000_platform_admins.sql` avant d'utiliser l'espace Super Admin. Les deux scripts sont indépendants, mais doivent tous les deux être appliqués sur le même projet Supabase.
+La branche `feat/merchant-phone-otp` contient la migration de base multi-commerce. La migration dédiée aux Super Admins est ajoutée dans la branche `feat/super-admin-portal`.
 
 ## Ce que fournit la migration tenant core
 
