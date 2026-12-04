@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import {
   Instrument_Sans,
+  Noto_Sans_Arabic,
   Red_Hat_Mono,
   Wix_Madefor_Display,
 } from "next/font/google";
@@ -14,6 +15,11 @@ const instrumentSans = Instrument_Sans({
 const wixMadeforDisplay = Wix_Madefor_Display({
   variable: "--font-wix-madefor-display",
   subsets: ["latin"],
+});
+
+const notoSansArabic = Noto_Sans_Arabic({
+  variable: "--font-noto-sans-arabic",
+  subsets: ["arabic", "latin"],
 });
 
 const redHatMono = Red_Hat_Mono({
@@ -30,7 +36,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="fr"
-      className={`${instrumentSans.variable} ${wixMadeforDisplay.variable} ${redHatMono.variable} h-full antialiased`}
+      dir="ltr"
+      className={`${instrumentSans.variable} ${wixMadeforDisplay.variable} ${notoSansArabic.variable} ${redHatMono.variable} h-full antialiased`}
     >
       <body className="min-h-full">{children}</body>
     </html>
