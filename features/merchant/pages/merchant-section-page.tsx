@@ -31,7 +31,7 @@ export function MerchantSectionPage({ locale, data, section }: {
       {!data ? (
         <Card><CardHeader><CardTitle>{t.merchantDashboardUnavailable}</CardTitle><CardDescription>{t.merchantDashboardUnavailableDescription}</CardDescription></CardHeader></Card>
       ) : section === "customers" ? (
-        <MerchantCustomers locale={locale} programType={data.programType} stampsTarget={data.stampsTarget} customers={data.customersList} rewards={data.rewardsList} showRewardCreation={false} />
+        <MerchantCustomers locale={locale} programType={data.programType} stampsTarget={data.stampsTarget} customers={data.customersList} rewards={data.rewardsList.filter(reward => reward.isActive)} showRewardCreation={false} />
       ) : section === "rewards" ? (
         <MerchantRewards locale={locale} programType={data.programType} rewards={data.rewardsList} />
       ) : section === "history" ? (
