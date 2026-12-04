@@ -77,6 +77,9 @@ export const adminDictionaries = {
     createdAtLabel: "Date d'inscription",
     merchantWorkspaceUnavailable: "Accès à l'espace commerçant non disponible",
     detailSecurityNote: "Les coordonnées et les informations d'abonnement ne sont pas présentes dans le schéma actuel de la base.",
+    activateMerchant: "Activer le commerce",
+    suspendMerchant: "Suspendre le commerce",
+    updatingMerchantStatus: "Mise à jour…",
     selectMerchant: "Sélectionnez un commerce pour voir ses détails",
 
     createMerchantTitle: "Créer un commerce",
@@ -176,6 +179,9 @@ export const adminDictionaries = {
     createdAtLabel: "تاريخ التسجيل",
     merchantWorkspaceUnavailable: "الدخول لفضاء التاجر غير متاح",
     detailSecurityNote: "معلومات الاتصال والاشتراك موش موجودة في هيكل قاعدة البيانات الحالي.",
+    activateMerchant: "تفعيل المحل",
+    suspendMerchant: "تعليق المحل",
+    updatingMerchantStatus: "جاري التحديث…",
     selectMerchant: "اختار محل باش تشوف التفاصيل",
 
     createMerchantTitle: "إنشاء محل",

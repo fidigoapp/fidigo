@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createMerchantAction, type CreateMerchantState } from "@/features/super-admin/actions/create-merchant";
+import { updateMerchantStatusAction, type UpdateMerchantStatusState } from "@/features/super-admin/actions/update-merchant-status";
 import { Search, Store, ShieldCheck, Clock3, Ban, ChevronDown, X, Users, ExternalLink } from "lucide-react";
 import type { Locale } from "@/lib/i18n/config";
 import { getAdminDictionary } from "@/lib/i18n/admin-dictionaries";
@@ -29,12 +30,17 @@ export function MerchantsManagement({ merchants, locale }: { merchants: AdminMer
   const initialCreateState: CreateMerchantState = { success: false, message: "" };
   const [createState, createAction, isCreating] = useActionState(createMerchantAction, initialCreateState);
   const [refreshPending, startRefresh] = useTransition();
+  const initialStatusState: UpdateMerchantStatusState = { success: false, message: "" };
+  const [statusState, statusAction, isUpdatingStatus] = useActionState(updateMerchantStatusAction, initialStatusState);
   useEffect(() => {
     if (createState.success) {
       startRefresh(() => router.refresh());
       setDialogOpen(false);
     }
   }, [createState.success, router]);
+  useEffect(() => {
+    if (statusState.success) startRefresh(() => router.refresh());
+  }, [statusState.success, router]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [programFilter, setProgramFilter] = useState("all");
@@ -204,6 +210,14 @@ export function MerchantsManagement({ merchants, locale }: { merchants: AdminMer
                 <ExternalLink className="size-4" /> {t.merchantWorkspaceUnavailable}
               </div>
               <p className="mt-3 text-xs leading-5 text-slate-500">{t.detailSecurityNote}</p>
+              <form action={statusAction} className="mt-5 border-t border-slate-100 pt-5">
+                <input type="hidden" name="tenantId" value={selected.id} />
+                <input type="hidden" name="status" value={selected.status === "active" ? "suspended" : "active"} />
+                <button type="submit" disabled={isUpdatingStatus || refreshPending} className={selected.status === "active" ? "w-full rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700 transition hover:bg-red-100 disabled:opacity-50" : "w-full rounded-lg bg-emerald-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"}>
+                  {isUpdatingStatus ? t.updatingMerchantStatus : selected.status === "active" ? t.suspendMerchant : t.activateMerchant}
+                </button>
+                {statusState.message ? <p role="status" className={`mt-3 rounded-lg p-3 text-sm ${statusState.success ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-800"}`}>{statusState.message}</p> : null}
+              </form>
             </>
           ) : (
             <div className="flex min-h-56 flex-col items-center justify-center text-center text-slate-500">
