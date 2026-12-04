@@ -18,7 +18,7 @@ Un utilisateur peut être membre d'un commerce. Les données métier sont rattac
 | `loyalty_programs` | Programmes de fidélité individuels du commerce | nom, type (`points` ou `stamps`), règle de points, objectif de tampons |
 | `customers` | Clients enregistrés chez un commerce | nom, téléphone, commerce |
 | `loyalty_cards` | Carte de fidélité d'un client dans un commerce | client, programme, QR token, soldes points/tampons, statut |
-| `rewards` | Cadeaux ou avantages proposés par un commerce | nom, description, coût en points et/ou tampons, actif/inactif |
+| `rewards` | Cadeaux ou avantages proposés par un commerce | programme individuel associé, nom, coût en points et/ou tampons, actif/inactif |
 | `loyalty_transactions` | Historique des opérations sur une carte | carte, récompense éventuelle, type, variation de points/tampons, date |
 | `platform_admins` | Liste des administrateurs de la plateforme Fidigo | utilisateur autorisé, nom affiché, actif/inactif |
 | `platform_admin_audit_logs` | Journal prévu pour tracer les actions d'administration | auteur, action, cible, métadonnées, date |
@@ -63,7 +63,7 @@ erDiagram
 **À retenir :**
 - `auth.users` est la table d'authentification gérée par Supabase. Elle n'est pas créée par les migrations Fidigo.
 - Un commerce peut avoir plusieurs membres et plusieurs programmes individuels.
-- Un commerce peut avoir plusieurs clients et plusieurs récompenses.
+- Un commerce peut avoir plusieurs clients et plusieurs récompenses. Chaque nouvelle récompense doit être associée à son programme individuel.
 - Une carte appartient à un client et à un programme du même commerce.
 - Une transaction appartient à une carte du même commerce. Elle peut aussi référencer une récompense.
 - Les administrateurs de Fidigo sont gérés séparément des membres des commerces.
