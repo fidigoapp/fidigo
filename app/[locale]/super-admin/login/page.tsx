@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { LanguageSwitcher } from "@/components/language-switcher";
-import { PhoneOtpForm } from "@/features/auth/components/phone-otp-form";
+import { SuperAdminPasswordForm } from "@/features/auth/components/super-admin-password-form";
 import { getDirection, isLocale, locales } from "@/lib/i18n/config";
 import { createClient } from "@/lib/supabase/server";
 import { isPlatformAdmin } from "@/lib/auth/platform-admin";
@@ -21,8 +21,8 @@ async function SuperAdminLoginContent({ params }: SuperAdminLoginPageProps) {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
 
-  if (data?.claims?.sub) {
-    if (await isPlatformAdmin()) redirect(`/${locale}/super-admin`);
+  if (data?.claims?.sub && (await isPlatformAdmin())) {
+    redirect(`/${locale}/super-admin`);
   }
 
   const isArabic = locale === "ar-TN";
@@ -55,11 +55,11 @@ async function SuperAdminLoginContent({ params }: SuperAdminLoginPageProps) {
                 : "Espace privé réservé aux administrateurs autorisés. Aucun compte ne peut être créé depuis cette page."}
             </p>
           </div>
-          <PhoneOtpForm locale={locale} audience="platform-admin" />
+          <SuperAdminPasswordForm locale={locale} />
           <p className="max-w-md text-center text-xs leading-5 text-secondary-text">
             {isArabic
-              ? "الدخول يتطلب رقم هاتف موجود مسبقاً في قائمة المسؤولين."
-              : "Le numéro doit déjà être enregistré dans la liste des Super Admins."}
+              ? "الحسابات يضيفها مسؤول موثوق من لوحة Supabase."
+              : "Les comptes sont créés manuellement par un administrateur de confiance dans Supabase."}
           </p>
         </div>
       </section>
