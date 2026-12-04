@@ -38,7 +38,7 @@ async function SuperAdminLoginContent({ params }: SuperAdminLoginPageProps) {
           <span className="grid size-9 place-items-center rounded-xl bg-primary text-base font-bold text-primary-foreground">f</span>
           <span className="font-heading text-2xl font-semibold tracking-tight text-primary">fidigo</span>
         </a>
-        <LanguageSwitcher locale={locale} />
+        <LanguageSwitcher locale={locale} labels={{ french: t.frenchLanguage, tunisianArabic: t.arabicLanguage }} />
       </header>
       <section className="flex flex-1 items-center justify-center py-12">
         <div className="flex w-full flex-col items-center gap-5">
