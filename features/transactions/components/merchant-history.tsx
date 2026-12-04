@@ -49,25 +49,25 @@ export function MerchantHistory({ locale, pageData, filters }: {
   const totalPages = Math.max(1, Math.ceil(pageData.total / pageData.pageSize));
 
   return (
-    <div className="space-y-4">
+    <div className="mx-auto w-full max-w-7xl space-y-5">
       <Card>
         <CardContent className="p-4">
-          <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(180px,1fr)_180px_150px_150px_auto]">
-            <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={fr ? "Client : nom ou téléphone" : "الحريف: الاسم أو الهاتف"} aria-label={fr ? "Rechercher un client" : "لوّج على حريف"} />
-            <select value={type} onChange={(event) => setType(event.target.value)} aria-label={fr ? "Type d'opération" : "نوع العملية"} className="h-10 rounded-md border border-input bg-background px-3 text-sm">
+          <form onSubmit={submit} className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-12 xl:items-end">
+            <Input className="xl:col-span-4" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={fr ? "Client : nom ou téléphone" : "الحريف: الاسم أو الهاتف"} aria-label={fr ? "Rechercher un client" : "لوّج على حريف"} />
+            <select value={type} onChange={(event) => setType(event.target.value)} aria-label={fr ? "Type d'opération" : "نوع العملية"} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm xl:col-span-3">
               <option value="">{fr ? "Toutes les opérations" : "كل العمليات"}</option>
               <option value="earn_points">{fr ? "Points crédités" : "نقاط مضافة"}</option>
               <option value="earn_stamp">{fr ? "Tampons ajoutés" : "طوابع مضافة"}</option>
               <option value="redeem">{fr ? "Récompenses utilisées" : "مكافآت مستعملة"}</option>
               <option value="adjustment">{fr ? "Ajustements" : "تعديلات"}</option>
             </select>
-            <label className="text-xs text-muted-foreground">{fr ? "Du" : "من"}
+            <label className="min-w-0 text-xs text-muted-foreground xl:col-span-2">{fr ? "Du" : "من"}
               <Input className="mt-1" type="date" value={from} max={to || undefined} onChange={(event) => setFrom(event.target.value)} />
             </label>
-            <label className="text-xs text-muted-foreground">{fr ? "Au" : "إلى"}
+            <label className="min-w-0 text-xs text-muted-foreground xl:col-span-2">{fr ? "Au" : "إلى"}
               <Input className="mt-1" type="date" value={to} min={from || undefined} onChange={(event) => setTo(event.target.value)} />
             </label>
-            <Button type="submit" className="self-end">{fr ? "Filtrer" : "تصفية"}</Button>
+            <Button type="submit" className="w-full self-end xl:col-span-1">{fr ? "Filtrer" : "تصفية"}</Button>
           </form>
         </CardContent>
       </Card>
@@ -78,7 +78,7 @@ export function MerchantHistory({ locale, pageData, filters }: {
             <p className="p-8 text-center text-sm text-secondary-text">{fr ? "Aucune opération ne correspond à ces filtres." : "ما فماش عمليات مطابقة للتصفية."}</p>
           ) : (
             <Table>
-              <TableHeader><TableRow><TableHead>{fr ? "Client" : "الحريف"}</TableHead><TableHead>{fr ? "Opération" : "العملية"}</TableHead><TableHead>{fr ? "Date" : "التاريخ"}</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>{fr ? "Client" : "الحريف"}</TableHead><TableHead className="w-[33%]">{fr ? "Opération" : "العملية"}</TableHead><TableHead className="w-[33%]">{fr ? "Date" : "التاريخ"}</TableHead></TableRow></TableHeader>
               <TableBody>
                 {pageData.items.map((item) => (
                   <TableRow key={item.id}>
