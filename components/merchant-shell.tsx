@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import Image from "next/image";
+import Link from "next/link";
 import {
   Bell,
   BadgeCheck,
@@ -75,14 +76,14 @@ export function MerchantShell({ children, locale, merchantName, accountName }: M
         )}
       >
         <div className="flex h-16 items-center justify-between border-b border-border px-5">
-          <a
+          <Link
             aria-label="Fidigo"
             className="flex items-center"
             href={basePath}
             onClick={closeNavigation}
           >
             <Image src="/logo.svg" alt="Fidigo" width={160} height={52} priority className="h-8 w-auto object-contain" />
-          </a>
+          </Link>
           <Button
             aria-label={t.closeMenu}
             className="md:hidden"
@@ -108,7 +109,7 @@ export function MerchantShell({ children, locale, merchantName, accountName }: M
         <nav className="flex-1 space-y-1 p-3">
           <p className="px-3 pb-2 pt-3 text-xs font-medium text-secondary-text">{t.merchantSpace}</p>
           {navigation.map(({ label, href, icon: Icon }) => (
-            <a
+            <Link
               aria-current={pathname === href || (href !== basePath && pathname.startsWith(href + "/")) ? "page" : undefined}
               className={cn(
                 "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
@@ -119,20 +120,28 @@ export function MerchantShell({ children, locale, merchantName, accountName }: M
               href={href}
               key={label}
               onClick={closeNavigation}
+              prefetch
             >
               <Icon aria-hidden="true" className="size-[18px]" />
               {label}
-            </a>
+            </Link>
           ))}
           <div className="my-4 border-t border-border" />
-          <a
-            className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-secondary-text transition-colors hover:bg-muted hover:text-foreground"
+          <Link
+            aria-current={pathname === basePath + "/settings" ? "page" : undefined}
+            className={cn(
+              "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+              pathname === basePath + "/settings"
+                ? "bg-primary text-primary-foreground shadow-sm"
+                : "text-secondary-text hover:bg-muted hover:text-foreground",
+            )}
             href={basePath + "/settings"}
             onClick={closeNavigation}
+            prefetch
           >
             <Settings aria-hidden="true" className="size-[18px]" />
             {t.settings}
-          </a>
+          </Link>
         </nav>
 
         <div className="border-t border-border p-4">
@@ -171,7 +180,7 @@ export function MerchantShell({ children, locale, merchantName, accountName }: M
             </Button>
             <p className="hidden text-sm text-secondary-text sm:block">
               {t.merchantSpace} <span aria-hidden="true" className="px-1">/</span>{" "}
-              <span className="font-medium text-foreground">{navigation.find((item) => item.href === pathname)?.label ?? t.overview}</span>
+              <span className="font-medium text-foreground">{navigation.find((item) => item.href === pathname)?.label ?? (pathname === basePath + "/settings" ? t.settings : t.overview)}</span>
             </p>
             <Image src="/logo.svg" alt="Fidigo" width={120} height={39} className="h-6 w-auto object-contain sm:hidden" />
           </div>
