@@ -39,9 +39,9 @@ export function DashboardPage({ locale }: DashboardPageProps) {
   const t = getDictionary(locale);
 
   const metrics = [
-    { label: t.activeMembers, value: "12 840", change: "+12,8 %", direction: "up", icon: UsersRound },
-    { label: t.visitsThisMonth, value: "8 246", change: "+8,2 %", direction: "up", icon: ArrowUpRight },
-    { label: t.rewardsRedeemed, value: "1 248", change: "+4,6 %", direction: "up", icon: Plus },
+    { label: t.activeMembers, value: "12 840", currency: undefined, change: "+12,8 %", direction: "up", icon: UsersRound },
+    { label: t.visitsThisMonth, value: "8 246", currency: undefined, change: "+8,2 %", direction: "up", icon: ArrowUpRight },
+    { label: t.rewardsRedeemed, value: "1 248", currency: undefined, change: "+4,6 %", direction: "up", icon: Plus },
     { label: t.revenue, value: "48 260", currency: "TND", change: "-2,1 %", direction: "down", icon: ArrowDownRight },
   ] as const;
 
