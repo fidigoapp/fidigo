@@ -11,9 +11,10 @@ Dans Supabase Dashboard > SQL Editor, sur un projet de développement :
 3. Exécuter `supabase/migrations/20261204180000_collective_loyalty_networks.sql`.
 4. Exécuter `supabase/migrations/20261204220000_platform_admin_merchant_management.sql`.
 5. Exécuter `supabase/migrations/20261204230000_platform_admin_merchant_status.sql`.
-6. Vérifier la présence des tables individuelles, des tables Super Admin et des tables collectives décrites dans `supabase/README.md`.
-7. Vérifier que RLS est activé sur chacune de ces tables.
-8. Tester avec deux comptes commerçants distincts : aucun ne doit pouvoir lire les données de l'autre commerce. Vérifier également qu'un commerce non partenaire ne peut pas consulter le catalogue d'un réseau auquel il n'appartient pas.
+6. Exécuter `supabase/migrations/20261205090000_secure_loyalty_operations.sql`.
+7. Vérifier la présence des tables individuelles, des tables Super Admin et des tables collectives décrites dans `supabase/README.md`.
+8. Vérifier que RLS est activé sur chacune de ces tables.
+9. Tester avec deux comptes commerçants distincts : aucun ne doit pouvoir lire les données de l'autre commerce. Vérifier également qu'un commerce non partenaire ne peut pas consulter le catalogue d'un réseau auquel il n'appartient pas.
 
 Les cinq migrations doivent être appliquées dans l'ordre indiqué ci-dessus sur le même projet Supabase. La migration tenant core constitue la base multi-commerce ; les migrations Super Admin, réseau collectif et gestion des commerçants s'appuient sur cette architecture.
 
@@ -56,6 +57,16 @@ La connexion Super Admin utilise un compte Supabase Auth provisionné manuelleme
 - Permet aux Super Admins d'activer ou de suspendre un commerce via la fonction contrôlée `admin_set_merchant_status`.
 - Chaque changement de statut est ajouté au journal `platform_admin_audit_logs`.
 - Renforce `is_active_tenant_member` : un membre ne peut accéder aux données de son commerce que si le commerce est lui-même actif. La suspension bloque ainsi l'accès aux données tenant-scoped sans supprimer les clients, cartes ou historiques.
+
+## Ce que fournit la migration des opérations de fidélité
+
+- Ajoute trois RPC réservées aux utilisateurs authentifiés : créditer des points, ajouter un tampon et échanger une récompense.
+- Chaque opération retrouve le commerce à partir de la carte et de l'utilisateur connecté ; aucun identifiant de commerce fourni par le navigateur n'est considéré comme une autorisation.
+- Vérifie que le commerce est actif, que le membre est actif, que la carte et le programme sont actifs et que la récompense appartient au même commerce et au même programme.
+- Verrouille la carte pendant l'opération pour éviter les courses concurrentes ; le solde et le journal des transactions sont modifiés dans la même transaction SQL.
+- Refuse les montants invalides et les échanges lorsque le solde est insuffisant. Les soldes ne sont jamais modifiables directement par le navigateur.
+
+Les Server Actions de l'application doivent appeler ces RPC avec la session Supabase de l'utilisateur. Ne jamais utiliser la clé `service_role` pour ces opérations.
 
 ## Important : pas encore prêt pour les données réelles
 
