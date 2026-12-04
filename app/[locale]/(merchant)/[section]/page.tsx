@@ -61,6 +61,7 @@ async function SectionContent({ params, searchParams }: Props) {
       data={result.status === "ready" ? result.data : null}
       customersPage={customersPage}
       customerSearch={valueOf(query, "clientSearch")}
+      customerStatus={valueOf(query, "clientStatus") || "all"}
       historyPage={historyPage}
       historyFilters={{
         search: valueOf(query, "historySearch"),
