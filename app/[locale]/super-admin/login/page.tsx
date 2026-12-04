@@ -23,7 +23,6 @@ async function SuperAdminLoginContent({ params }: SuperAdminLoginPageProps) {
 
   if (data?.claims?.sub) {
     if (await isPlatformAdmin()) redirect(`/${locale}/super-admin`);
-    await supabase.auth.signOut();
   }
 
   const isArabic = locale === "ar-TN";
