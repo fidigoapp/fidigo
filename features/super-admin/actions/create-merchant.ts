@@ -20,7 +20,6 @@ function normalizeTunisianPhone(value: string): string | null {
 function makeSlug(value: string): string {
   return value
     .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[\\u0300-\\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
