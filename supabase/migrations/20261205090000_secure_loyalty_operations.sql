@@ -7,19 +7,16 @@ begin;
 
 -- The core schema creates one loyalty program per tenant. Link each reward to
 -- that program before enforcing the relationship used by reward redemption.
-alter table public.rewards
-  add column if not exists loyalty_program_id uuid;
+alter table public.rewards add column if not exists loyalty_program_id uuid;
 
 update public.rewards r
 set loyalty_program_id = lp.id
 from public.loyalty_programs lp
-where lp.tenant_id = r.tenant_id
-  and r.loyalty_program_id is null;
+where lp.tenant_id = r.tenant_id and r.loyalty_program_id is null;
 
-alter table public.rewards
-  alter column loyalty_program_id set not null;
+alter table public.rewards alter column loyalty_program_id set not null;
 
-do $
+do $migration$
 begin
   if not exists (
     select 1 from pg_constraint
@@ -33,10 +30,10 @@ begin
       on delete restrict;
   end if;
 end;
-$;
+$migration$;
 
--- Create a customer and their loyalty card using the authenticated merchant's
--- active tenant and program. The browser never supplies tenant_id or program_id.
+-- Create the customer and loyalty card from the authenticated merchant context.
+-- The browser never supplies a tenant or program identifier.
 create or replace function public.merchant_create_customer(
   p_full_name text,
   p_phone text
@@ -45,7 +42,7 @@ returns uuid
 language plpgsql
 security definer
 set search_path = public, pg_temp
-as $
+as $customer$
 declare
   v_user_id uuid := auth.uid();
   v_tenant_id uuid;
@@ -57,13 +54,44 @@ begin
   if v_user_id is null then
     raise exception 'Authentication required' using errcode = '42501';
   end if;
-
   if p_full_name is null or char_length(trim(p_full_name)) not between 1 and 120 then
     raise exception 'Invalid customer name' using errcode = '22023';
   end if;
+  if left(trim(coalesce(p_phone, '')), 4) = '+216' then
+    v_phone := substring(trim(p_phone) from 5);
+  else
+    v_phone := trim(coalesce(p_phone, ''));
+  end if;
+  if v_phone !~ '^[0-9]{8}$' then
+    raise exception 'Invalid Tunisian phone number' using errcode = '22023';
+  end if;
 
-  v_phone := regexp_replace(trim(coalesce(p_phone, '')), '^\\+216', '');
-  if v_phone !~ '^[0-9]{8}
+  select tm.tenant_id, lp.id
+    into v_tenant_id, v_program_id
+  from public.tenant_members tm
+  join public.tenants t on t.id = tm.tenant_id and t.status = 'active'
+  join public.loyalty_programs lp on lp.tenant_id = tm.tenant_id and lp.is_active
+  where tm.user_id = v_user_id and tm.status = 'active'
+  order by tm.created_at desc
+  limit 1;
+  if not found then
+    raise exception 'No active merchant program found' using errcode = '42501';
+  end if;
+
+  insert into public.customers (tenant_id, full_name, phone, created_by_user_id)
+  values (v_tenant_id, trim(p_full_name), v_phone, v_user_id)
+  returning id into v_customer_id;
+
+  insert into public.loyalty_cards (tenant_id, customer_id, loyalty_program_id)
+  values (v_tenant_id, v_customer_id, v_program_id)
+  returning id into v_card_id;
+  return v_card_id;
+end;
+$customer$;
+
+revoke all on function public.merchant_create_customer(text, text) from public, anon;
+grant execute on function public.merchant_create_customer(text, text) to authenticated;
+
 create or replace function public.merchant_add_points(
   p_loyalty_card_id uuid,
   p_points integer,
