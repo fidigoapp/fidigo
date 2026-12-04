@@ -15,6 +15,8 @@ export type MerchantDashboardActivity = {
 export type MerchantDashboardData = {
   tenantName: string;
   accountName: string | null;
+  accountEmail: string | null;
+  accountPhone: string | null;
   programName: string | null;
   programType: "points" | "stamps" | null;
   programDescription: string | null;
@@ -202,6 +204,8 @@ export async function getMerchantDashboardData(
     data: {
       tenantName: tenant.name,
       accountName: profileResult.data?.display_name ?? null,
+      accountEmail: typeof authData.claims.email === "string" ? authData.claims.email : null,
+      accountPhone: typeof authData.claims.phone === "string" ? authData.claims.phone : null,
       programName: programResult.data?.name ?? null,
       programType: programResult.data?.program_type ?? null,
       programDescription: programResult.data?.reward_description ?? null,
