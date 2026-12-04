@@ -32,7 +32,7 @@ async function SuperAdminContent({ params }: SuperAdminPageProps) {
   return (
     <main className="min-h-screen bg-background" dir={locale === "ar-TN" ? "rtl" : "ltr"} lang={locale}>
       <header className="flex h-16 items-center justify-between border-b border-border bg-card px-4 sm:px-8">
-        <a className="inline-flex items-center gap-2 rounded-xl border border-slate-100 bg-white px-2.5 py-1.5 shadow-sm" href={`/${locale}/super-admin`}>
+        <a className="flex items-center gap-2" href={`/${locale}/super-admin`}>
           <Image src="/logo.svg" alt="Fidigo" width={150} height={49} priority className="h-7 w-auto object-contain" />
           <span className="rounded-md bg-primary-container px-2 py-1 text-xs font-semibold text-primary">{t.superAdminBadge}</span>
         </a>
