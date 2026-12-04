@@ -390,7 +390,7 @@ export async function getMerchantHistoryPage(
 
   if (matchingCardIds) query = query.in("loyalty_card_id", matchingCardIds);
   if (filters.type && ["earn_points", "earn_stamp", "redeem", "adjustment"].includes(filters.type)) {
-    query = query.eq("transaction_type", filters.type);
+    query = query.eq("transaction_type", filters.type as TransactionRow["transaction_type"]);
   }
   if (filters.from && /^\\d{4}-\\d{2}-\\d{2}$/.test(filters.from)) {
     query = query.gte("created_at", `${filters.from}T00:00:00.000Z`);
