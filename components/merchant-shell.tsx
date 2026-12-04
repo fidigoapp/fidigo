@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { SignOutButton } from "@/features/auth/components/sign-out-button";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import type { Locale } from "@/lib/i18n/config";
 import { cn } from "cn";
@@ -167,6 +168,7 @@ export function MerchantShell({ children, locale }: MerchantShellProps) {
               <Bell aria-hidden="true" />
               <span className="absolute end-2 top-2 size-2 rounded-full bg-accent" />
             </Button>
+            <SignOutButton locale={locale} />
             <span className="hidden h-8 border-s border-border sm:block" />
             <span className="hidden text-sm font-medium sm:block">Amel Mansour</span>
             <span className="grid size-8 place-items-center rounded-full bg-primary-container text-xs font-semibold text-primary sm:hidden">AM</span>
