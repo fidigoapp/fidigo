@@ -30,6 +30,7 @@ type MerchantShellProps = {
 
 export function MerchantShell({ children, locale, merchantName, accountName }: MerchantShellProps) {
   const [isNavigationOpen, setIsNavigationOpen] = useState(false);
+  const [activeHref, setActiveHref] = useState("#overview");
   const t = getDictionary(locale);
   const merchantLabel = merchantName?.trim() || t.merchantSpace;
   const accountLabel = accountName?.trim() || t.merchantAccount;
@@ -102,16 +103,19 @@ export function MerchantShell({ children, locale, merchantName, accountName }: M
           <p className="px-3 pb-2 pt-3 text-xs font-medium text-secondary-text">{t.merchantSpace}</p>
           {navigation.map(({ label, href, icon: Icon }, index) => (
             <a
-              aria-current={index === 0 ? "page" : undefined}
+              aria-current={activeHref === href ? "page" : undefined}
               className={cn(
-                "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                index === 0
-                  ? "bg-primary-container text-primary"
+                "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+                activeHref === href
+                  ? "bg-primary text-primary-foreground shadow-sm"
                   : "text-secondary-text hover:bg-muted hover:text-foreground",
               )}
               href={href}
               key={label}
-              onClick={closeNavigation}
+              onClick={() => {
+                setActiveHref(href);
+                closeNavigation();
+              }}
             >
               <Icon aria-hidden="true" className="size-[18px]" />
               {label}
