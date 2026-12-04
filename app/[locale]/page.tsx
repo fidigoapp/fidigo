@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { DashboardPage } from "@/features/dashboard";
 import { isLocale, locales } from "@/lib/i18n/config";
 import { createClient } from "@/lib/supabase/server";
+import { isPlatformAdmin } from "@/lib/auth/platform-admin";
 
 type LocaleHomePageProps = {
   params: Promise<{ locale: string }>;
@@ -24,6 +25,10 @@ async function LocaleHomePageContent({ params }: LocaleHomePageProps) {
 
   if (error || !data?.claims?.sub) {
     redirect(`/${locale}/login`);
+  }
+
+  if (await isPlatformAdmin()) {
+    redirect(`/${locale}/super-admin`);
   }
 
   return <DashboardPage locale={locale} />;
