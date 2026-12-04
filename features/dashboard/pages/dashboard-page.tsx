@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { MerchantShell } from "@/components/merchant-shell";
 import { MerchantCustomers } from "@/features/customers/components/merchant-customers";
+import { MerchantSettings } from "@/features/settings/components/merchant-settings";
 import { PageHeader } from "@/components/ui/page-header";
 import {
   Table,
@@ -177,6 +178,17 @@ export function DashboardPage({ locale, data }: DashboardPageProps) {
                 </CardContent>
               </Card>
             </section>
+
+            <MerchantSettings
+              locale={locale}
+              tenantName={data.tenantName}
+              accountName={data.accountName}
+              accountEmail={data.accountEmail}
+              accountPhone={data.accountPhone}
+              programName={data.programName}
+              programType={data.programType}
+              stampsTarget={data.stampsTarget}
+            />
           </>
         )}
       </div>
