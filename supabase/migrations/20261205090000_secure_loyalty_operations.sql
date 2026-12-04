@@ -57,10 +57,9 @@ begin
   if p_full_name is null or char_length(trim(p_full_name)) not between 1 and 120 then
     raise exception 'Invalid customer name' using errcode = '22023';
   end if;
-  if left(trim(coalesce(p_phone, '')), 4) = '+216' then
-    v_phone := substring(trim(p_phone) from 5);
-  else
-    v_phone := trim(coalesce(p_phone, ''));
+  v_phone := regexp_replace(trim(coalesce(p_phone, '')), '[[:space:]-]', '', 'g');
+  if left(v_phone, 4) = '+216' then
+    v_phone := substring(v_phone from 5);
   end if;
   if v_phone !~ '^[0-9]{8}$' then
     raise exception 'Invalid Tunisian phone number' using errcode = '22023';
