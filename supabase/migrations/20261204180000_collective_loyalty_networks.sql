@@ -34,7 +34,7 @@ where r.loyalty_program_id is null
     where lp.tenant_id = r.tenant_id
   ) = 1;
 
-do $
+do $$
 begin
   if not exists (
     select 1
@@ -49,7 +49,7 @@ begin
       on delete restrict;
   end if;
 end;
-$;
+$$;
 
 create index if not exists rewards_tenant_program_idx
   on public.rewards (tenant_id, loyalty_program_id);
