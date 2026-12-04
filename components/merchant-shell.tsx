@@ -40,7 +40,8 @@ export function MerchantShell({ children, locale, merchantName, accountName }: M
   const navigation = [
     { label: t.overview, href: "#overview", icon: LayoutDashboard },
     { label: t.customers, href: "#customers", icon: UsersRound },
-    { label: t.rewards, href: "#rewards", icon: Gift },\n    { label: t.program, href: "#program", icon: BadgeCheck },
+    { label: t.rewards, href: "#rewards", icon: Gift },
+    { label: t.program, href: "#program", icon: BadgeCheck },
     { label: t.transactions, href: "#transactions", icon: History },
   ];
 
