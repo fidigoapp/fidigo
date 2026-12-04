@@ -11,7 +11,7 @@ export type CreateMerchantState = {
 };
 
 function normalizeTunisianPhone(value: string): string | null {
-  const digits = value.replace(/\\D/g, "");
+  const digits = value.replace(/\D/g, "");
   if (digits.length === 8) return `+216${digits}`;
   if (digits.length === 11 && digits.startsWith("216")) return `+${digits}`;
   return null;
@@ -19,7 +19,7 @@ function normalizeTunisianPhone(value: string): string | null {
 
 function makeSlug(value: string): string {
   return value
-    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/[\\u0300-\\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
