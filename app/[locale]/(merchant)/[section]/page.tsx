@@ -42,7 +42,7 @@ async function SectionContent({ params, searchParams }: Props) {
   const [result, customersPage, historyPage] = await Promise.all([
     getMerchantDashboardData(locale),
     section === "customers"
-      ? getMerchantCustomersPage(pageOf(valueOf(query, "clientPage")), valueOf(query, "clientSearch"))
+      ? getMerchantCustomersPage(pageOf(valueOf(query, "clientPage")), valueOf(query, "clientSearch"), valueOf(query, "clientStatus") || "all")
       : Promise.resolve(null),
     section === "history"
       ? getMerchantHistoryPage(pageOf(valueOf(query, "historyPage")), {
