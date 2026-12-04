@@ -16,6 +16,19 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
+## Supabase
+
+Copy `.env.example` to `.env.local` and fill in the project URL and public anon
+key. Never put a `service_role` key in a `NEXT_PUBLIC_` variable. The browser
+client is available from `lib/supabase/client.ts`; create a new server client
+per request using `lib/supabase/server.ts`.
+
+Server Components can read cookies but cannot write them during rendering.
+Cookie writes from Supabase must run in a Server Action or Route Handler. Before
+adding authenticated routes, implement session refresh in an appropriate
+request/response context and ensure responses setting auth cookies cannot be
+cached by a CDN or reverse proxy. No session-refresh proxy is configured yet.
+
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.

@@ -1,26 +1,153 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-instrument-sans);
+  --font-mono: var(--font-red-hat-mono);
+  --font-heading: var(--font-wix-madefor-display);
+  --color-primary-container: var(--primary-container);
+  --color-accent-container: var(--accent-container);
+  --color-secondary-text: var(--secondary-text);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-error: var(--error);
+  --color-active-border: var(--active-border);
+  --color-super-admin-navy: var(--super-admin-navy);
+  --color-super-admin-gold: var(--super-admin-gold);
+  --color-super-admin-gold-container: var(--super-admin-gold-container);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+:root {
+  color-scheme: light;
+  --background: #f8fafc;
+  --foreground: #0b1c30;
+  --card: #ffffff;
+  --card-foreground: #0b1c30;
+  --popover: #ffffff;
+  --popover-foreground: #0b1c30;
+  --primary: #172554;
+  --primary-foreground: #ffffff;
+  --primary-container: #eff0ff;
+  --secondary: #eff0ff;
+  --secondary-foreground: #172554;
+  --secondary-text: #505f76;
+  --muted: #eaf1ff;
+  --muted-foreground: #505f76;
+  --accent: #2563eb;
+  --accent-foreground: #ffffff;
+  --accent-container: #eef0ff;
+  --destructive: #ba1a1a;
+  --success: #006e2d;
+  --warning: #904d00;
+  --error: #ba1a1a;
+  --border: #e2e1ec;
+  --input: #e2e1ec;
+  --active-border: #8292aa;
+  --ring: #8292aa;
+  --chart-1: #2563eb;
+  --chart-2: #172554;
+  --chart-3: #8292aa;
+  --chart-4: #006e2d;
+  --chart-5: #904d00;
+  --radius: 0.75rem;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #0b1c30;
+  --sidebar-primary: #172554;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #eff0ff;
+  --sidebar-accent-foreground: #172554;
+  --sidebar-border: #e2e1ec;
+  --sidebar-ring: #8292aa;
+  --super-admin-navy: #14213d;
+  --super-admin-gold: #d6b56d;
+  --super-admin-gold-container: #fbf5e6;
+}
+
+.dark {
+  color-scheme: light;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    @apply font-sans;
+  }
+
+  html:where([lang="ar"], [dir="rtl"]) {
+    direction: rtl;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    min-width: 20rem;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-wix-madefor-display), sans-serif;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+.customer-page {
+  width: min(100%, 430px);
+  margin-inline: auto;
+}
+
+.loyalty-card {
+  border-radius: 16px;
 }

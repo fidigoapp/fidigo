@@ -1,0 +1,196 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import {
+  Bell,
+  ChevronDown,
+  CircleHelp,
+  Gift,
+  LayoutDashboard,
+  Menu,
+  Settings,
+  UsersRound,
+  X,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "cn";
+
+const navigation = [
+  { label: "Vue d’ensemble", href: "#overview", icon: LayoutDashboard },
+  { label: "Membres", href: "#members", icon: UsersRound },
+  { label: "Récompenses", href: "#rewards", icon: Gift },
+] as const;
+
+type MerchantShellProps = {
+  children: ReactNode;
+};
+
+function MerchantShell({ children }: MerchantShellProps) {
+  const [isNavigationOpen, setIsNavigationOpen] = useState(false);
+
+  function closeNavigation() {
+    setIsNavigationOpen(false);
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      {isNavigationOpen ? (
+        <button
+          aria-label="Fermer le menu"
+          className="fixed inset-0 z-30 bg-primary/30 md:hidden"
+          onClick={closeNavigation}
+          type="button"
+        />
+      ) : null}
+
+      <aside
+        aria-label="Navigation principale"
+        id="merchant-navigation"
+        className={cn(
+          "fixed inset-y-0 start-0 z-40 w-64 flex-col border-e border-border bg-card transition-transform md:translate-x-0",
+          isNavigationOpen
+            ? "flex translate-x-0"
+            : "hidden -translate-x-full md:flex rtl:translate-x-full",
+        )}
+      >
+        <div className="flex h-16 items-center justify-between border-b border-border px-5">
+          <a
+            aria-label="Fidigo, accueil"
+            className="flex items-center gap-2"
+            href="#overview"
+            onClick={closeNavigation}
+          >
+            <span className="grid size-8 place-items-center rounded-lg bg-primary text-sm font-bold text-primary-foreground">
+              f
+            </span>
+            <span className="font-heading text-xl font-semibold tracking-tight text-primary">
+              fidigo
+            </span>
+          </a>
+          <Button
+            aria-label="Fermer le menu"
+            className="md:hidden"
+            onClick={closeNavigation}
+            size="icon"
+            variant="ghost"
+          >
+            <X aria-hidden="true" />
+          </Button>
+        </div>
+
+        <div className="border-b border-border p-4">
+          <button
+            className="flex w-full items-center gap-3 rounded-[8px] border border-border p-3 text-start transition-colors hover:bg-muted"
+            type="button"
+          >
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent-container text-sm font-semibold text-primary">
+              C
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-semibold">Café Central</span>
+              <span className="block truncate text-xs text-secondary-text">Espace marchand</span>
+            </span>
+            <ChevronDown aria-hidden="true" className="size-4 text-secondary-text" />
+          </button>
+        </div>
+
+        <nav className="flex-1 space-y-1 p-3">
+          <p className="px-3 pb-2 pt-3 text-xs font-medium text-secondary-text">
+            Espace marchand
+          </p>
+          {navigation.map(({ label, href, icon: Icon }, index) => (
+            <a
+              aria-current={index === 0 ? "page" : undefined}
+              className={cn(
+                "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                index === 0
+                  ? "bg-primary-container text-primary"
+                  : "text-secondary-text hover:bg-muted hover:text-foreground",
+              )}
+              href={href}
+              key={label}
+              onClick={closeNavigation}
+            >
+              <Icon aria-hidden="true" className="size-[18px]" />
+              {label}
+            </a>
+          ))}
+          <div className="my-4 border-t border-border" />
+          <a
+            className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-secondary-text transition-colors hover:bg-muted hover:text-foreground"
+            href="#settings"
+            onClick={closeNavigation}
+          >
+            <Settings aria-hidden="true" className="size-[18px]" />
+            Paramètres
+          </a>
+        </nav>
+
+        <div className="border-t border-border p-4">
+          <a
+            className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-secondary-text transition-colors hover:bg-muted hover:text-foreground"
+            href="#help"
+            onClick={closeNavigation}
+          >
+            <CircleHelp aria-hidden="true" className="size-[18px]" />
+            Centre d’aide
+          </a>
+          <div className="mt-4 flex items-center gap-3 rounded-lg bg-muted p-3">
+            <span className="grid size-9 place-items-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
+              AM
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-semibold">Amel Mansour</span>
+              <span className="block truncate text-xs text-secondary-text">Administratrice</span>
+            </span>
+            <ChevronDown aria-hidden="true" className="size-4 text-secondary-text" />
+          </div>
+        </div>
+      </aside>
+
+      <div className="md:ps-64">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-border bg-card px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-3">
+            <Button
+              aria-controls="merchant-navigation"
+              aria-expanded={isNavigationOpen}
+              aria-label={isNavigationOpen ? "Fermer le menu" : "Ouvrir le menu"}
+              className="md:hidden"
+              onClick={() => setIsNavigationOpen(!isNavigationOpen)}
+              size="icon"
+              variant="ghost"
+            >
+              <Menu aria-hidden="true" />
+            </Button>
+            <p className="hidden text-sm text-secondary-text sm:block">
+              Espace marchand <span aria-hidden="true" className="px-1">/</span>{" "}
+              <span className="font-medium text-foreground">Vue d’ensemble</span>
+            </p>
+            <p className="text-sm font-medium text-foreground sm:hidden">Fidigo</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              aria-label="Notifications"
+              className="relative"
+              size="icon"
+              variant="ghost"
+            >
+              <Bell aria-hidden="true" />
+              <span className="absolute end-2 top-2 size-2 rounded-full bg-accent" />
+            </Button>
+            <span className="hidden h-8 border-s border-border sm:block" />
+            <span className="hidden text-sm font-medium sm:block">Amel Mansour</span>
+            <span className="grid size-8 place-items-center rounded-full bg-primary-container text-xs font-semibold text-primary sm:hidden">
+              AM
+            </span>
+          </div>
+        </header>
+        <main className="me-auto ms-auto w-full max-w-[1280px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}
+
+export { MerchantShell };
