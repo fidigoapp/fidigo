@@ -1,4 +1,4 @@
-import { Building2, Globe2, Mail, Phone, UserRound } from "lucide-react";
+import { Building2, Globe2, Mail, Phone, UserRound, type LucideIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { Locale } from "@/lib/i18n/config";
@@ -14,7 +14,7 @@ type MerchantSettingsProps = {
   stampsTarget: number;
 };
 
-function Detail({ icon: Icon, label, value }: { icon: typeof Building2; label: string; value: string }) {
+function Detail({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
   return (
     <div className="flex min-w-0 items-start gap-3 rounded-xl border border-border bg-background p-4">
       <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary-container text-primary">
