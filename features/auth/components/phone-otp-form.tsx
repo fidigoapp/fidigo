@@ -12,6 +12,7 @@ import { getDictionary } from "@/lib/i18n/dictionaries";
 
 type PhoneOtpFormProps = {
   locale: Locale;
+  audience?: "merchant" | "platform-admin";
 };
 
 type FormStep = "phone" | "otp";
@@ -23,8 +24,16 @@ function toTunisianPhone(value: string): string | null {
   return null;
 }
 
-export function PhoneOtpForm({ locale }: PhoneOtpFormProps) {
+export function PhoneOtpForm({ locale, audience = "merchant" }: PhoneOtpFormProps) {
   const t = getDictionary(locale);
+  const isPlatformAdmin = audience === "platform-admin";
+  const shouldCreateUser = !isPlatformAdmin;
+  const destination = isPlatformAdmin ? `/${locale}/super-admin` : `/${locale}`;
+  const copy = isPlatformAdmin
+    ? locale === "ar-TN"
+      ? { title: "دخول Super Admin", description: "الدخول مخصّص للمسؤولين المصرّح لهم فقط.", otpTitle: "ثبّت هويتك", otpDescription: "اكتب الكود اللي وصلك في SMS.", phoneLabel: "رقم هاتف المسؤول", send: "ابعث كود الدخول", sending: "قاعدين نبعثوا في الكود…", verify: "تثبّت وادخل", verifying: "قاعدين نتثبّتوا…" }
+      : { title: "Connexion Super Admin", description: "Accès réservé aux administrateurs de la plateforme déjà autorisés.", otpTitle: "Vérifiez votre identité", otpDescription: "Saisissez le code à 6 chiffres reçu par SMS.", phoneLabel: "Téléphone administrateur", send: "Recevoir le code sécurisé", sending: "Envoi du code…", verify: "Vérifier et accéder", verifying: "Vérification…" }
+    : null;
   const router = useRouter();
   const [step, setStep] = useState<FormStep>("phone");
   const [phoneInput, setPhoneInput] = useState("");
@@ -48,7 +57,7 @@ export function PhoneOtpForm({ locale }: PhoneOtpFormProps) {
       const supabase = createClient();
       const { error } = await supabase.auth.signInWithOtp({
         phone: normalizedPhone,
-        options: { shouldCreateUser: true },
+        options: { shouldCreateUser },
       });
 
       if (error) {
@@ -72,7 +81,7 @@ export function PhoneOtpForm({ locale }: PhoneOtpFormProps) {
       const supabase = createClient();
       const { error } = await supabase.auth.signInWithOtp({
         phone,
-        options: { shouldCreateUser: true },
+        options: { shouldCreateUser },
       });
       setMessage(error ? t.otpSendError : t.codeResent);
     } catch {
@@ -105,7 +114,7 @@ export function PhoneOtpForm({ locale }: PhoneOtpFormProps) {
         return;
       }
 
-      router.replace(`/${locale}`);
+      router.replace(destination);
       router.refresh();
     } catch {
       setMessage(t.authUnavailable);
@@ -121,9 +130,9 @@ export function PhoneOtpForm({ locale }: PhoneOtpFormProps) {
           <ShieldCheck aria-hidden="true" className="size-6" />
         </span>
         <div className="space-y-1">
-          <CardTitle className="text-2xl">{step === "phone" ? t.loginTitle : t.otpTitle}</CardTitle>
+          <CardTitle className="text-2xl">{step === "phone" ? (copy?.title ?? t.loginTitle) : (copy?.otpTitle ?? t.otpTitle)}</CardTitle>
           <CardDescription>
-            {step === "phone" ? t.loginDescription : t.otpDescription}
+            {step === "phone" ? (copy?.description ?? t.loginDescription) : (copy?.otpDescription ?? t.otpDescription)}
           </CardDescription>
         </div>
       </CardHeader>
@@ -131,7 +140,7 @@ export function PhoneOtpForm({ locale }: PhoneOtpFormProps) {
         {step === "phone" ? (
           <form className="space-y-4" onSubmit={requestCode}>
             <div className="space-y-2">
-              <label className="text-sm font-medium" htmlFor="merchant-phone">{t.phoneLabel}</label>
+              <label className="text-sm font-medium" htmlFor="phone-input">{copy?.phoneLabel ?? t.phoneLabel}</label>
               <div className="flex gap-2" dir="ltr">
                 <span className="inline-flex h-10 shrink-0 items-center rounded-lg border border-input bg-muted px-3 text-sm font-medium text-secondary-text">+216</span>
                 <Input
@@ -139,7 +148,7 @@ export function PhoneOtpForm({ locale }: PhoneOtpFormProps) {
                   autoFocus
                   className="min-w-0"
                   dir="ltr"
-                  id="merchant-phone"
+                  id="phone-input"
                   inputMode="tel"
                   maxLength={14}
                   onChange={(event) => setPhoneInput(event.target.value)}
@@ -153,7 +162,7 @@ export function PhoneOtpForm({ locale }: PhoneOtpFormProps) {
             {message ? <p aria-live="polite" className="text-sm text-error">{message}</p> : null}
             <Button className="w-full" disabled={isPending} type="submit">
               {isPending ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : null}
-              {isPending ? t.sendingCode : t.sendCode}
+              {isPending ? (copy?.sending ?? t.sendingCode) : (copy?.send ?? t.sendCode)}
             </Button>
           </form>
         ) : (
@@ -164,7 +173,7 @@ export function PhoneOtpForm({ locale }: PhoneOtpFormProps) {
                 autoComplete="one-time-code"
                 autoFocus
                 dir="ltr"
-                id="merchant-otp"
+                id="phone-otp"
                 inputMode="numeric"
                 maxLength={6}
                 onChange={(event) => setToken(event.target.value.replace(/\D/g, "").slice(0, 6))}
@@ -177,7 +186,7 @@ export function PhoneOtpForm({ locale }: PhoneOtpFormProps) {
             {message ? <p aria-live="polite" className="text-sm text-error">{message}</p> : null}
             <Button className="w-full" disabled={isPending || token.length !== 6} type="submit">
               {isPending ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : null}
-              {isPending ? t.verifyingCode : t.verifyAndContinue}
+              {isPending ? (copy?.verifying ?? t.verifyingCode) : (copy?.verify ?? t.verifyAndContinue)}
             </Button>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Button

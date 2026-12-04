@@ -4,28 +4,48 @@ Les migrations SQL du projet sont conservées dans `supabase/migrations/` et doi
 
 ## Première installation
 
-Dans Supabase Dashboard > SQL Editor :
+Dans Supabase Dashboard > SQL Editor, sur un projet de développement :
 
-1. Ouvrir `supabase/migrations/20261204170000_fidigo_tenant_core.sql`.
-2. Exécuter le script sur le projet Supabase de développement.
-3. Vérifier la présence des tables `profiles`, `tenants`, `tenant_members`, `loyalty_programs`, `customers`, `loyalty_cards`, `rewards` et `loyalty_transactions`.
-4. Vérifier que RLS est activé sur chacune de ces tables.
-5. Tester avec deux comptes commerçants distincts : aucun ne doit pouvoir lire les données de l'autre commerce.
+1. Exécuter `supabase/migrations/20261204160000_platform_admins.sql`.
+2. Exécuter `supabase/migrations/20261204170000_fidigo_tenant_core.sql`.
+3. Exécuter `supabase/migrations/20261204180000_collective_loyalty_networks.sql`.
+4. Vérifier la présence des tables individuelles, des tables Super Admin et des tables collectives décrites dans `supabase/README.md`.
+5. Vérifier que RLS est activé sur chacune de ces tables.
+6. Tester avec deux comptes commerçants distincts : aucun ne doit pouvoir lire les données de l'autre commerce. Vérifier également qu'un commerce non partenaire ne peut pas consulter le catalogue d'un réseau auquel il n'appartient pas.
 
-La branche `feat/merchant-phone-otp` contient la migration de base multi-commerce. La migration dédiée aux Super Admins est ajoutée dans la branche `feat/super-admin-portal`.
+Les trois migrations doivent être appliquées dans l'ordre indiqué ci-dessus sur le même projet Supabase. La migration tenant core constitue la base multi-commerce ; les migrations Super Admin et réseau collectif s'appuient sur cette architecture.
 
 ## Ce que fournit la migration tenant core
 
 - Un profil lié à chaque utilisateur Supabase Auth via trigger.
 - Les commerces et leurs membres avec rôles `owner`, `manager`, `staff`.
-- Un programme de fidélité par commerce (points ou tampons).
+- Un programme de fidélité initial par commerce (points ou tampons).
 - Les clients, cartes QR, récompenses et transactions.
 - Une fonction `create_merchant_tenant` qui rattache le commerce au compte actuellement authentifié. Le navigateur ne choisit pas le propriétaire.
 - RLS pour isoler les lectures par commerce.
 - Aucun droit direct d'écriture sur les tables métier depuis le navigateur : les mutations doivent passer par des opérations serveur validées et atomiques.
 
+## Ce que fournit la migration Super Admin
+
+- Une liste d'autorisation `platform_admins` pour les administrateurs de la plateforme.
+- Une fonction de vérification côté base, avec des droits RLS dédiés.
+- Une table d'audit destinée aux événements d'administration.
+
+La connexion Super Admin utilise un compte Supabase Auth provisionné manuellement ; aucune inscription publique n'est prévue.
+
+## Ce que fournit la migration collective
+
+- Autorise plusieurs programmes individuels par commerce, sans supprimer les cartes existantes.
+- Ajoute les réseaux collectifs administrés par Fidigo et leurs commerces partenaires.
+- Ajoute les adhérents collectifs, les liens facultatifs vers les fiches client locales, les portefeuilles, les récompenses et le journal des opérations.
+- Prépare des clés d'idempotence pour empêcher qu'une même opération collective soit enregistrée deux fois.
+- N'expose pas les soldes, les adhérents et les historiques collectifs aux autres commerçants via une lecture directe.
+- Ne donne pas aux commerçants le droit de créer eux-mêmes un réseau.
+
 ## Important : pas encore prêt pour les données réelles
 
-Cette migration est une fondation de schéma et de lecture isolée. Les opérations sécurisées d'ajout de points/tampons, de création de clients, de création/utilisation de récompenses et d'inscription client par QR doivent encore être développées sous forme de fonctions/RPC ou Server Actions contrôlées, puis testées.
+Ces migrations constituent une fondation de schéma et de lecture isolée. Les opérations sécurisées d'ajout de points/tampons individuels, de création de clients, de création/utilisation de récompenses, d'inscription à un réseau, d'association d'un client local à un membre collectif, de crédit/débit du portefeuille collectif et d'échange de récompenses doivent encore être développées sous forme de fonctions/RPC ou Server Actions contrôlées, puis testées.
 
-Le commit dans GitHub ne lance pas la migration. Il faut l'exécuter explicitement dans le projet Supabase voulu. Ne jamais coller une clé `service_role` dans le navigateur ou dans une variable `NEXT_PUBLIC_*`.
+Pour la migration tenant core, vérifier en particulier que les lectures sont isolées entre deux commerces et que les écritures métier ne peuvent pas contourner les opérations serveur. Ne pas utiliser les données réelles avant que ces contrôles soient terminés.
+
+Le commit dans GitHub ne lance pas les migrations. Il faut les exécuter explicitement dans le projet Supabase voulu. Ne jamais coller une clé `service_role` dans le navigateur ou dans une variable `NEXT_PUBLIC_*`.

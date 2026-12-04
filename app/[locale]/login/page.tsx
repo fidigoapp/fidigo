@@ -5,6 +5,7 @@ import { LanguageSwitcher } from "@/components/language-switcher";
 import { getDirection, isLocale, locales } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { createClient } from "@/lib/supabase/server";
+import { isPlatformAdmin } from "@/lib/auth/platform-admin";
 
 type LoginPageProps = {
   params: Promise<{ locale: string }>;
@@ -20,7 +21,9 @@ async function LoginPageContent({ params }: LoginPageProps) {
 
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
-  if (data?.claims?.sub) redirect(`/${localeParam}`);
+  if (data?.claims?.sub) {
+    redirect((await isPlatformAdmin()) ? `/${localeParam}/super-admin` : `/${localeParam}`);
+  }
 
   const t = getDictionary(localeParam);
 
