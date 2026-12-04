@@ -21,7 +21,7 @@ begin
     raise exception 'Authentication required' using errcode = '42501';
   end if;
 
-  if p_loyalty_card_id is null or p_status not in ('active', 'blocked') then
+  if p_loyalty_card_id is null or p_status is null or p_status not in ('active', 'blocked') then
     raise exception 'Invalid loyalty card status request' using errcode = '22023';
   end if;
 
