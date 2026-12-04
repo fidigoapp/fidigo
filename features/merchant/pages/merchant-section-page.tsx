@@ -1,6 +1,5 @@
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { MerchantShell } from "@/components/merchant-shell";
 import { MerchantCustomers } from "@/features/customers/components/merchant-customers";
 import { MerchantRewards } from "@/features/rewards/components/merchant-rewards";
 import { MerchantSettings } from "@/features/settings/components/merchant-settings";
@@ -28,7 +27,6 @@ export function MerchantSectionPage({ locale, data, section }: {
   })[section];
 
   return (
-    <MerchantShell locale={locale} merchantName={data?.tenantName} accountName={data?.accountName}>
       {!data ? (
         <Card><CardHeader><CardTitle>{t.merchantDashboardUnavailable}</CardTitle><CardDescription>{t.merchantDashboardUnavailableDescription}</CardDescription></CardHeader></Card>
       ) : section === "customers" ? (
@@ -59,6 +57,5 @@ export function MerchantSectionPage({ locale, data, section }: {
           <Card><CardHeader><CardTitle>{fr ? "Scanner les cartes clients" : "امسح بطاقات الحرفاء"}</CardTitle><CardDescription>{fr ? "La page est séparée et prête à accueillir le scanner. La lecture caméra n’est pas encore branchée." : "الصفحة مستقلة، أما الكاميرا مازالت موش مربوطة."}</CardDescription></CardHeader></Card>
         </section>
       )}
-    </MerchantShell>
   );
 }
