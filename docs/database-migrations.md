@@ -9,11 +9,12 @@ Dans Supabase Dashboard > SQL Editor, sur un projet de développement :
 1. Exécuter `supabase/migrations/20261204160000_platform_admins.sql`.
 2. Exécuter `supabase/migrations/20261204170000_fidigo_tenant_core.sql`.
 3. Exécuter `supabase/migrations/20261204180000_collective_loyalty_networks.sql`.
-4. Vérifier la présence des tables individuelles, des tables Super Admin et des tables collectives décrites dans `supabase/README.md`.
+4. Exécuter `supabase/migrations/20261204220000_platform_admin_merchant_management.sql`.
+5. Vérifier la présence des tables individuelles, des tables Super Admin et des tables collectives décrites dans `supabase/README.md`.
 5. Vérifier que RLS est activé sur chacune de ces tables.
 6. Tester avec deux comptes commerçants distincts : aucun ne doit pouvoir lire les données de l'autre commerce. Vérifier également qu'un commerce non partenaire ne peut pas consulter le catalogue d'un réseau auquel il n'appartient pas.
 
-Les trois migrations doivent être appliquées dans l'ordre indiqué ci-dessus sur le même projet Supabase. La migration tenant core constitue la base multi-commerce ; les migrations Super Admin et réseau collectif s'appuient sur cette architecture.
+Les quatre migrations doivent être appliquées dans l'ordre indiqué ci-dessus sur le même projet Supabase. La migration tenant core constitue la base multi-commerce ; les migrations Super Admin, réseau collectif et gestion des commerçants s'appuient sur cette architecture.
 
 ## Ce que fournit la migration tenant core
 
@@ -41,6 +42,13 @@ La connexion Super Admin utilise un compte Supabase Auth provisionné manuelleme
 - Prépare des clés d'idempotence pour empêcher qu'une même opération collective soit enregistrée deux fois.
 - N'expose pas les soldes, les adhérents et les historiques collectifs aux autres commerçants via une lecture directe.
 - Ne donne pas aux commerçants le droit de créer eux-mêmes un réseau.
+
+## Ce que fournit la migration de gestion des commerçants
+
+- Autorise les Super Admins à lire, via RLS, les commerces et les données associées nécessaires à leur inspection (gérants, programmes, clients, cartes, récompenses et transactions).
+- Ajoute la fonction sécurisée `admin_create_merchant`, qui crée atomiquement le commerce, son propriétaire, son programme de fidélité et une entrée d'audit.
+- La fonction exige un utilisateur propriétaire déjà créé dans Supabase Auth. La création du compte Auth doit être effectuée par une action serveur de confiance ; cette migration ne crée pas de compte Auth et n'ajoute aucun champ téléphone, adresse ou abonnement.
+- Les nouveaux commerces sont créés avec le statut `pending`. L'appel RPC est réservé aux utilisateurs présents et actifs dans `platform_admins`.
 
 ## Important : pas encore prêt pour les données réelles
 
