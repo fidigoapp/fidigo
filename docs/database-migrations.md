@@ -46,7 +46,7 @@ Les migrations utilisent des tables, fonctions, contraintes et politiques RLS qu
 | 15 | `20261205180000_subscription_payments.sql` | Factures internes, paiements partiels/complets et annulation auditée |
 | 16 | `20261205190000_fix_admin_workspace_tenant_ambiguity.sql` | Correction des fonctions d'accès temporaire Super Admin |
 | 17* | `20261205200000_subscription_start_dates_and_access_gate.sql` | Date de début d'abonnement et contrôle d'accès sans offre active (branche PR19) |
-| 18* | `20261205210000_automatic_subscription_invoice_generation.sql` | Première facture à l'affectation, génération récurrente mensuelle/annuelle par pg_cron et échéance à J+15 (branche PR19) |
+| 18* | `20261205210000_automatic_subscription_invoice_generation.sql` | Première facture à l'affectation, génération récurrente mensuelle/annuelle par pg_cron et échéance à J+15 (branche PR19) |\n| 19* | `20261205220000_merchant_contact_phone.sql` | Téléphone de contact du commerce pour le suivi des impayés (branche PR19) |\n| 20* | `20261205230000_commercial_contracts_and_audit.sql` | Tarif contractuel figé, historique des abonnements et journal unifié des opérations commerciales/financières (branche PR19) |
 
 ---
 
@@ -418,3 +418,32 @@ Cette migration dépend de la migration 17 et automatise les échéances :
 La fonction planifiée est inaccessible aux rôles `anon` et `authenticated`. Le job Cron l'exécute côté base. Les montants sont calculés depuis l'offre active côté PostgreSQL. La génération de factures ne prélève aucun paiement et ne suspend pas le commerce.
 
 **Déploiement :** appliquer après la migration 17, puis vérifier dans Supabase Cron que `fidigo-generate-subscription-invoices-daily` est actif. Tester d'abord dans un projet de développement. Une migration présente dans GitHub ne prouve ni son exécution ni le fonctionnement du job.
+
+
+## 21. Contrats commerciaux, historique et journal des opérations
+
+**Fichier :** `20261205230000_commercial_contracts_and_audit.sql` (branche PR19, après la migration 19).
+
+Cette migration renforce trois fondations :
+
+### Tarif contractuel figé
+- `tenant_subscriptions.contract_offer_name`, `contract_amount` et `contract_discount_percent` conservent le nom et le tarif convenus lors de l'affectation.
+- Les nouvelles factures automatiques utilisent cet instantané contractuel et non le tarif courant du catalogue.
+- Une modification du prix public d'une offre ne modifie donc pas silencieusement le prix des abonnements déjà affectés.
+- Les factures historiques ne sont pas recalculées ni modifiées par cette migration.
+- Les contrats existants sont initialisés à partir de l'offre actuellement affectée lorsque ses données sont disponibles. Les contrats sans offre correspondante doivent être contrôlés avant la mise en service.
+
+### Historique des abonnements
+- `tenant_subscription_history` conserve les instantanés avant/après d'une affectation ou d'un changement d'offre.
+- L'historique identifie le commerce, l'abonnement, le type d'événement, l'administrateur et la date.
+- Une répétition exacte d'une affectation déjà facturée est traitée comme une opération idempotente et ne crée pas une nouvelle facture.
+
+### Journal commercial unifié
+- `commercial_operation_logs` conserve le résultat (`ok`, `ko`, `review`, `system_error`), l'action, le commerce, l'administrateur, le motif, le message, les détails et une référence de corrélation.
+- Les créations et mises à jour de factures et de paiements sont journalisées automatiquement par des triggers SQL.
+- `admin_log_commercial_operation(...)` permet au serveur d'enregistrer un refus ou une erreur après l'échec de la transaction métier. Il est réservé aux Super Admins.
+- Les journaux sont consultables par les Super Admins via RLS ; aucune écriture directe depuis le navigateur n'est autorisée.
+
+**Limite de cette étape :** cette migration crée les fondations et journalise les événements financiers persistés ainsi que les changements d'abonnement. Les actions serveur doivent encore appeler explicitement `admin_log_commercial_operation(...)` pour rendre persistants les refus de validation et les erreurs qui surviennent avant une écriture SQL. L'écran de consultation du journal et le suivi des exécutions Cron restent à livrer.
+
+**Ordre :** appliquer après les migrations 17, 18 et 19, uniquement après intégration de la PR #19 et vérification de l'état réel de la base. Ne pas rejouer une migration déjà exécutée.
