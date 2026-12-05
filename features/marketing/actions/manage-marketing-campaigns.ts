@@ -8,6 +8,7 @@ export async function createMarketingCampaignAction(formData: FormData) {
   const message = String(formData.get("message") ?? "").trim();
   const targetUrl = String(formData.get("target_url") ?? "").trim();
   const scheduleValue = String(formData.get("scheduled_at") ?? "").trim();
+  const timezoneOffset = Number(formData.get("timezone_offset") ?? 0);
   const programIds = formData.getAll("program_ids").map(String).filter((value) => /^[0-9a-f-]{36}$/i.test(value));
 
   if (title.length < 2 || title.length > 80 || message.length < 2 || message.length > 240) {
@@ -16,7 +17,11 @@ export async function createMarketingCampaignAction(formData: FormData) {
   if (targetUrl && (!targetUrl.startsWith("https://") || targetUrl.length > 2048)) {
     throw new Error("Le lien de destination doit être une URL HTTPS valide.");
   }
-  const scheduledAt = scheduleValue ? new Date(scheduleValue) : null;
+  if (!Number.isInteger(timezoneOffset) || timezoneOffset < -840 || timezoneOffset > 840) {
+    throw new Error("Fuseau horaire invalide.");
+  }
+  const localAsUtc = scheduleValue ? new Date(scheduleValue + ":00Z") : null;
+  const scheduledAt = localAsUtc ? new Date(localAsUtc.getTime() + timezoneOffset * 60_000) : null;
   if (scheduledAt && (!Number.isFinite(scheduledAt.getTime()) || scheduledAt.getTime() <= Date.now())) {
     throw new Error("La date de programmation doit être dans le futur.");
   }
