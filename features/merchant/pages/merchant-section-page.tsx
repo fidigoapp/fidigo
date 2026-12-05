@@ -14,7 +14,7 @@ import type { MerchantCustomerPage, MerchantDashboardData, MerchantHistoryPage }
 
 export type MerchantSection = "customers" | "rewards" | "history" | "program" | "settings" | "scanner" | "campaigns";
 
-export function MerchantSectionPage({ locale, data, section, features, customersPage, customerSearch, customerStatus, historyPage, historyFilters, campaigns, marketingStats, campaignCustomers }: {
+export function MerchantSectionPage({ locale, data, section, features, customersPage, customerSearch, customerStatus, historyPage, historyFilters, campaigns, marketingStats, campaignCustomers, campaignSegments }: {
   locale: Locale;
   features: MerchantFeatureKey[];
   data: MerchantDashboardData | null;
@@ -27,6 +27,7 @@ export function MerchantSectionPage({ locale, data, section, features, customers
   campaigns?: Parameters<typeof MerchantMarketingCampaigns>[0]["campaigns"];
   marketingStats?: { active_subscriptions: number; total_campaigns: number; total_delivered: number } | null;
   campaignCustomers?: { id: string; full_name: string; phone: string; birth_date: string | null }[];
+  campaignSegments?: { id: string; name: string; audience_filter: Record<string, unknown>; created_at: string }[];
 }) {
   const t = getDictionary(locale);
   const fr = locale === "fr";
@@ -61,7 +62,7 @@ export function MerchantSectionPage({ locale, data, section, features, customers
           limit={data.usage.maxPrograms}
         />
       ) : section === "campaigns" ? (
-        <MerchantMarketingCampaigns locale={locale} campaigns={campaigns ?? []} stats={marketingStats ?? null} programs={data.programs.map(program => ({ id: program.id, name: program.name, programType: program.programType }))} customers={campaignCustomers ?? []} />
+        <MerchantMarketingCampaigns locale={locale} campaigns={campaigns ?? []} stats={marketingStats ?? null} programs={data.programs.map(program => ({ id: program.id, name: program.name, programType: program.programType }))} customers={campaignCustomers ?? []} segments={campaignSegments ?? []} />
       ) : section === "settings" ? (
         <MerchantSettingsHub locale={locale} features={features} />
       ) : (
