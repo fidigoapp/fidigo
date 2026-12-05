@@ -42,15 +42,15 @@ async function SectionContent({ params, searchParams }: Props) {
   if (await isPlatformAdmin()) redirect("/" + locale + "/super-admin");
 
   const features = await getMerchantFeatureAccess();
-  const requiredFeature: Record<MerchantSection, MerchantFeatureKey> = {
+  const requiredFeature: Partial<Record<MerchantSection, MerchantFeatureKey>> = {
     customers: "customers",
     rewards: "rewards",
     history: "history",
     program: "program",
-    settings: "branding",
     scanner: "scanner",
   };
-  if (!features.includes(requiredFeature[section as MerchantSection])) notFound();
+  const sectionFeature = requiredFeature[section as MerchantSection];
+  if (sectionFeature && !features.includes(sectionFeature)) notFound();
 
   const [result, customersPage, historyPage] = await Promise.all([
     getMerchantDashboardData(locale),
