@@ -2,7 +2,7 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Banknote, CalendarDays, CheckCircle2, CircleDollarSign, FilePlus2, Search, Store, XCircle } from "lucide-react";
+import { Banknote, CheckCircle2, CircleDollarSign, FilePlus2, Search, Store, XCircle } from "lucide-react";
 import type { Locale } from "@/lib/i18n/config";
 import {
   createSubscriptionInvoiceAction,
