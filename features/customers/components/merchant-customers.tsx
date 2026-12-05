@@ -32,8 +32,11 @@ type Reward = {
   stampsCost: number | null;
 };
 
+type ProgramOption = { id: string; name: string; programType: "points" | "stamps"; pointsPerTnd: number; stampsTarget: number; description: string | null };
+
 type MerchantCustomersProps = {
   locale: "fr" | "ar-TN";
+  programOptions: ProgramOption[];
   programType: "points" | "stamps" | null;
   stampsTarget: number;
   customers: Customer[];
@@ -242,7 +245,7 @@ function CustomerDetails({
   );
 }
 
-export function MerchantCustomers({ locale, programType, stampsTarget, customers, rewards, showRewardCreation = true, canCreateCustomer = true, canUseScanner = true, canUseRewards = true, totalCustomers, currentPage, pageSize, initialSearch, initialStatus }: MerchantCustomersProps) {
+export function MerchantCustomers({ locale, programOptions, programType, stampsTarget, customers, rewards, showRewardCreation = true, canCreateCustomer = true, canUseScanner = true, canUseRewards = true, totalCustomers, currentPage, pageSize, initialSearch, initialStatus }: MerchantCustomersProps) {
   const router = useRouter();
   const pathname = usePathname();
   const [isPending, startTransition] = useTransition();
@@ -250,6 +253,7 @@ export function MerchantCustomers({ locale, programType, stampsTarget, customers
   const [phone, setPhone] = useState("");
   const [birthDate, setBirthDate] = useState("");
   const [email, setEmail] = useState("");
+  const [selectedProgramIds, setSelectedProgramIds] = useState<string[]>([]);
   const [feedback, setFeedback] = useState("");
   const [rewardName, setRewardName] = useState("");
   const [rewardDescription, setRewardDescription] = useState("");
@@ -283,13 +287,14 @@ export function MerchantCustomers({ locale, programType, stampsTarget, customers
   function handleCreateCustomer(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     startTransition(async () => {
-      const result = await createCustomerAction({ fullName, phone, birthDate, email });
+      const result = await createCustomerAction({ fullName, phone, birthDate, email, programIds: selectedProgramIds });
       setFeedback(result.message);
       if (result.success) {
         setFullName("");
         setPhone("");
         setBirthDate("");
         setEmail("");
+        setSelectedProgramIds([]);
         setShowCustomerForm(false);
         router.refresh();
       }
@@ -336,7 +341,7 @@ export function MerchantCustomers({ locale, programType, stampsTarget, customers
         <Card className="border-primary/30 shadow-sm">
           <CardHeader className="pb-3">
             <CardTitle className="text-lg">{isFrench ? "Nouveau client" : "حريف جديد"}</CardTitle>
-            <CardDescription>{isFrench ? "Une carte sera créée automatiquement avec le programme actif." : "تتصنع بطاقة آلياً حسب البرنامج النشيط."}</CardDescription>
+            <CardDescription>{isFrench ? "Choisissez un ou plusieurs programmes actifs. Chaque programme aura sa propre carte et son propre solde." : "اختار برنامج أو أكثر من البرامج النشيطة. كل برنامج عندو بطاقة ورصيد مستقل."}</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleCreateCustomer} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -352,7 +357,21 @@ export function MerchantCustomers({ locale, programType, stampsTarget, customers
               <label className="text-sm font-medium">{isFrench ? "E-mail (facultatif)" : "البريد الإلكتروني (اختياري)"}
                 <Input className="mt-1" type="email" inputMode="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} maxLength={254} placeholder="client@exemple.com" />
               </label>
-              <div className="flex items-end"><Button className="w-full" type="submit" disabled={isPending}><Plus aria-hidden="true" /> {isFrench ? "Créer la carte" : "إنشاء البطاقة"}</Button></div>
+              <div className="sm:col-span-2 xl:col-span-4 space-y-2">
+                <p className="text-sm font-semibold">{isFrench ? "Programmes de fidélité" : "برامج الوفاء"}</p>
+                {programOptions.length ? programOptions.map((program) => (
+                  <label key={program.id} className="flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm hover:bg-muted/40">
+                    <input type="checkbox" className="mt-1 size-4 accent-primary" checked={selectedProgramIds.includes(program.id)}
+                      onChange={(event) => setSelectedProgramIds((current) => event.target.checked ? [...current, program.id] : current.filter((id) => id !== program.id))} />
+                    <span className="min-w-0">
+                      <span className="block font-semibold">{program.name}</span>
+                      <span className="block text-xs text-muted-foreground">{program.programType === "points" ? (isFrench ? program.pointsPerTnd + " point(s) par dinar" : program.pointsPerTnd + " نقطة لكل دينار") : (isFrench ? program.stampsTarget + " tampons pour la récompense" : program.stampsTarget + " طابع للمكافأة")}</span>
+                      {program.description ? <span className="mt-1 block text-xs text-muted-foreground">{program.description}</span> : null}
+                    </span>
+                  </label>
+                )) : <p className="text-sm text-muted-foreground">{isFrench ? "Aucun programme n'accepte actuellement de nouveaux clients." : "ما فما حتى برنامج يقبل حرفاء جدد توّة."}</p>}
+              </div>
+              <div className="flex items-end sm:col-span-2 xl:col-span-4"><Button className="w-full" type="submit" disabled={isPending || selectedProgramIds.length === 0}><Plus aria-hidden="true" /> {isFrench ? "Créer le client et ses cartes" : "إنشاء الحريف وبطاقاتو"}</Button></div>
             </form>
             {feedback ? <p aria-live="polite" className="mt-3 text-sm text-muted-foreground">{feedback}</p> : null}
           </CardContent>
