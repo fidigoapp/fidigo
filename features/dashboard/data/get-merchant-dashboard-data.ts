@@ -34,6 +34,12 @@ export type MerchantDashboardData = {
     stampsCost: number | null;
     isActive: boolean;
   }[];
+  usage: {
+    programs: number;
+    maxPrograms: number | null;
+    customers: number;
+    maxCustomers: number | null;
+  };
   stats: {
     customers: number;
     cards: number;
@@ -130,6 +136,8 @@ export async function getMerchantDashboardData(
     programResult,
     rewardsListResult,
     transactionsResult,
+    programsCountResult,
+    subscriptionResult,
   ] = await Promise.all([
     supabase.from("profiles").select("display_name").eq("id", userId).maybeSingle(),
     supabase.from("customers").select("id", { count: "exact", head: true }).eq("tenant_id", tenant.id),
@@ -139,6 +147,8 @@ export async function getMerchantDashboardData(
     supabase.from("loyalty_programs").select("id, name, program_type, points_per_tnd, stamps_target, reward_description, setup_completed_at").eq("tenant_id", tenant.id).eq("is_active", true).order("created_at", { ascending: true }).limit(1).maybeSingle(),
     supabase.from("rewards").select("id, name, description, points_cost, stamps_cost, loyalty_program_id, is_active").eq("tenant_id", tenant.id),
     supabase.from("loyalty_transactions").select("id, transaction_type, points_delta, stamps_delta, note, created_at, loyalty_card_id, reward_id").eq("tenant_id", tenant.id).order("created_at", { ascending: false }).limit(8),
+    supabase.from("loyalty_programs").select("id", { count: "exact", head: true }).eq("tenant_id", tenant.id),
+    supabase.from("tenant_subscriptions").select("contract_max_programs,contract_max_customers").eq("tenant_id", tenant.id).maybeSingle(),
   ]);
 
   const queryErrors = [
@@ -150,6 +160,8 @@ export async function getMerchantDashboardData(
     programResult.error,
     rewardsListResult.error,
     transactionsResult.error,
+    programsCountResult.error,
+    subscriptionResult.error,
   ];
   if (queryErrors.some(Boolean)) {
     return { status: "unavailable" };
@@ -217,6 +229,12 @@ export async function getMerchantDashboardData(
           stampsCost: reward.stamps_cost,
           isActive: reward.is_active,
         })),
+      usage: {
+        programs: programsCountResult.count ?? 0,
+        maxPrograms: subscriptionResult.data?.contract_max_programs ?? null,
+        customers: customersResult.count ?? 0,
+        maxCustomers: subscriptionResult.data?.contract_max_customers ?? null,
+      },
       stats: {
         customers: customersResult.count ?? 0,
         cards: cardsResult.count ?? 0,
