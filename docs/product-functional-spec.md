@@ -266,3 +266,10 @@ La création, la modification et le changement de statut passent par des RPC Pos
 Pour un programme à tampons, l'interface explique la règle : un tampon est ajouté par visite et le commerçant définit le nombre de tampons à collecter pour obtenir la récompense (ex. : 10 tampons = une boisson offerte). Pour un programme à points, le commerçant définit le nombre de points attribués par dinar dépensé.
 
 Cette livraison fournit le catalogue, le détail, la création, la modification et l'activation/désactivation des programmes. Elle ne finalise pas encore l'adhésion d'un même client à plusieurs programmes, le QR client unique multi-programmes ni le sélecteur de programme dans le scanner : ces parcours restent une évolution distincte.
+
+
+## 11. Cycle de vie robuste des programmes
+
+La spécification détaillée est définie dans [Cycle de vie des programmes](loyalty-program-lifecycle.md). Le modèle cible distingue une famille commerciale de ses versions de règles. Une carte reste attachée à la version qu'elle a rejointe ; les soldes ne sont jamais transférés automatiquement. Une version en transition cesse d'accepter de nouveaux clients mais autorise ses clients existants à gagner et utiliser leurs avantages jusqu'à la date de fin annoncée (30 jours par défaut, durée configurable de 1 à 90 jours). À la date de fin, la version est clôturée et passe en lecture seule ; les soldes et historiques sont conservés.
+
+Les modifications de présentation peuvent rester libres. Toute modification du mode points/tampons, du taux de points, de l'objectif de tampons ou des coûts de récompenses doit créer une nouvelle version dès lors que la version possède des cartes ou de l'activité. Le quota commercial doit compter les familles de programmes, pas chaque version historique. La présence de cette spécification ne signifie pas que le cycle de vie complet est déjà codé ou déployé : les migrations, RPC, parcours d'inscription, scanner et cartes client doivent être adaptés et testés avant activation.
