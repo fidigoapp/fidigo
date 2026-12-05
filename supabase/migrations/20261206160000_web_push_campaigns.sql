@@ -8,7 +8,7 @@ create table if not exists public.customer_push_subscriptions (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null,
   customer_id uuid not null,
-  endpoint text not null unique,
+  endpoint text not null,
   p256dh_key text not null,
   auth_key text not null,
   expiration_time bigint,
@@ -20,6 +20,7 @@ create table if not exists public.customer_push_subscriptions (
   foreign key (tenant_id, customer_id)
     references public.customers (tenant_id, id) on delete cascade,
   unique (tenant_id, id),
+  unique (tenant_id, customer_id, endpoint),
   check (endpoint ~ '^https://'),
   check (char_length(p256dh_key) between 20 and 200),
   check (char_length(auth_key) between 8 and 100)
@@ -133,7 +134,7 @@ begin
     v_tenant_id, v_customer_id, p_endpoint, p_p256dh_key, p_auth_key,
     p_expiration_time, left(coalesce(p_user_agent, ''), 500), null, now()
   )
-  on conflict (endpoint) do update
+  on conflict (tenant_id, customer_id, endpoint) do update
     set tenant_id = excluded.tenant_id,
         customer_id = excluded.customer_id,
         p256dh_key = excluded.p256dh_key,
@@ -142,13 +143,8 @@ begin
         user_agent = excluded.user_agent,
         revoked_at = null,
         updated_at = now()
-  where customer_push_subscriptions.tenant_id = excluded.tenant_id
-    and customer_push_subscriptions.customer_id = excluded.customer_id
   returning id into v_subscription_id;
 
-  if v_subscription_id is null then
-    raise exception 'Push endpoint already belongs to another customer' using errcode = '42501';
-  end if;
   return v_subscription_id;
 end;
 $$;
@@ -167,6 +163,28 @@ as $$
        and public.tenant_has_feature(customer.tenant_id, 'marketing_campaigns')
   );
 $$;
+
+create or replace function public.public_has_push_subscription(
+  p_public_token uuid,
+  p_endpoint text
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $
+  select exists (
+    select 1
+      from public.customers customer
+      join public.customer_push_subscriptions subscription
+        on subscription.tenant_id = customer.tenant_id
+       and subscription.customer_id = customer.id
+     where customer.public_token = p_public_token
+       and subscription.endpoint = p_endpoint
+       and subscription.revoked_at is null
+  );
+$;
 
 create or replace function public.public_revoke_push_subscription(
   p_public_token uuid,
@@ -353,7 +371,7 @@ $$;
 
 revoke all on function public.public_register_push_subscription(uuid,text,text,text,bigint,text) from public;
 grant execute on function public.public_register_push_subscription(uuid,text,text,text,bigint,text) to anon, authenticated;
-revoke all on function public.public_push_notifications_enabled(uuid) from public;\ngrant execute on function public.public_push_notifications_enabled(uuid) to anon, authenticated;\nrevoke all on function public.public_revoke_push_subscription(uuid,text) from public;
+revoke all on function public.public_push_notifications_enabled(uuid) from public;\ngrant execute on function public.public_push_notifications_enabled(uuid) to anon, authenticated;\nrevoke all on function public.public_has_push_subscription(uuid,text) from public;\ngrant execute on function public.public_has_push_subscription(uuid,text) to anon, authenticated;\nrevoke all on function public.public_revoke_push_subscription(uuid,text) from public;
 grant execute on function public.public_revoke_push_subscription(uuid,text) to anon, authenticated;
 revoke all on function public.merchant_create_marketing_campaign(text,text,text,jsonb,timestamptz,uuid) from public, anon;
 grant execute on function public.merchant_create_marketing_campaign(text,text,text,jsonb,timestamptz,uuid) to authenticated;
