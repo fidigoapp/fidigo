@@ -38,7 +38,7 @@ type PlatformStats = {
   activePrograms: number;
 };
 
-export function MerchantsManagement({ merchants, locale, platformStats, assignableOffers, customOffers }: { merchants: AdminMerchant[]; locale: Locale; platformStats: PlatformStats; assignableOffers: AdminOfferOption[]; customOffers: AdminOfferOption[] }) {
+export function MerchantsManagement({ merchants, locale, platformStats, assignableOffers, customOffers, defaultStartDate }: { merchants: AdminMerchant[]; locale: Locale; platformStats: PlatformStats; assignableOffers: AdminOfferOption[]; customOffers: AdminOfferOption[]; defaultStartDate: string }) {
   const t = getAdminDictionary(locale);
   const router = useRouter();
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -285,6 +285,9 @@ export function MerchantsManagement({ merchants, locale, platformStats, assignab
                     <option value="monthly">{locale === "ar-TN" ? "شهري" : "Mensuelle"}</option>
                     <option value="annual">{locale === "ar-TN" ? "سنوي" : "Annuelle"}</option>
                   </select>
+                </label>
+                <label className="mt-3 block text-xs font-medium text-slate-700">{locale === "ar-TN" ? "تاريخ بداية الاشتراك" : "Date de début de l’abonnement"}
+                  <input type="date" name="startsOn" required defaultValue={defaultStartDate} className={fieldClass} />
                 </label>
                 <button type="submit" disabled={offerBusy || refreshPending || availableOffersForSelected.length === 0} className="mt-3 w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{offerBusy ? (locale === "ar-TN" ? "جاري الحفظ..." : "Enregistrement...") : (locale === "ar-TN" ? "تطبيق العرض" : "Appliquer l'offre")}</button>
                 {offerFeedback ? <p role="status" className={`mt-3 rounded-lg p-3 text-xs ${offerFeedback.includes("succès") || offerFeedback.includes("affectée") ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"}`}>{offerFeedback}</p> : null}
