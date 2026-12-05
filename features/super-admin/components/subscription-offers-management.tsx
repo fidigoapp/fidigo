@@ -30,6 +30,7 @@ type AdminOffer = {
 };
 
 type MerchantOption = { id: string; name: string };
+type OfferAssignment = { tenant_id: string; offer_id: string; billing_interval: "monthly" | "annual"; status: "active" | "suspended"; starts_on: string; assigned_at: string; tenant_name: string };
 
 type Draft = {
   id: string;
@@ -65,11 +66,15 @@ const labelClass = "block text-sm font-medium text-slate-700";
 export function SubscriptionOffersManagement({
   offers,
   merchants,
+  assignments,
+  defaultStartDate,
   locale,
   initialCustomTenantId = null,
 }: {
   offers: AdminOffer[];
   merchants: MerchantOption[];
+  assignments: OfferAssignment[];
+  defaultStartDate: string;
   locale: Locale;
   initialCustomTenantId?: string | null;
 }) {
@@ -123,6 +128,11 @@ export function SubscriptionOffersManagement({
     activeCount: "عروض نشطة",
     customCount: "عروض مخصّصة",
     error: "صار خطأ. عاود حاول.",
+    assignedMerchants: "المحلات المرتبطة بالعرض",
+    filterByOffer: "تصفية حسب العرض",
+    allOffers: "كل العروض",
+    noAssignedMerchants: "ما فما حتى محل مربوط بالعرض هذا.",
+    startDate: "تاريخ بداية الاشتراك",
   } : {
     title: "Gestion des offres",
     subtitle: "Créez, personnalisez et gérez les offres d'abonnement Fidigo.",
@@ -171,6 +181,11 @@ export function SubscriptionOffersManagement({
     activeCount: "Offres actives",
     customCount: "Offres personnalisées",
     error: "Une erreur est survenue. Réessayez.",
+    assignedMerchants: "Commerces abonnés à cette offre",
+    filterByOffer: "Filtrer par offre",
+    allOffers: "Toutes les offres",
+    noAssignedMerchants: "Aucun commerce n’est encore associé à cette offre.",
+    startDate: "Date de début de l’abonnement",
   };
 
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -179,12 +194,13 @@ export function SubscriptionOffersManagement({
   const [feedback, setFeedback] = useState("");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"all" | "active" | "inactive">("all");
+  const [selectedOfferId, setSelectedOfferId] = useState("all");
 
   const visibleOffers = offers.filter((offer) => {
     const matchesSearch = [offer.name, offer.description, offer.tenant_name ?? ""]
       .some((value) => value.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
     const matchesFilter = filter === "all" || (filter === "active" ? offer.is_active : !offer.is_active);
-    return matchesSearch && matchesFilter;
+    return matchesSearch && matchesFilter && (selectedOfferId === "all" || offer.id === selectedOfferId);
   });
 
   const activeCount = offers.filter((offer) => offer.is_active).length;
@@ -335,6 +351,13 @@ export function SubscriptionOffersManagement({
             </select>
             <ChevronDown className="pointer-events-none absolute end-3 top-3 size-4 text-slate-500" />
           </div>
+          <div className="relative sm:w-56">
+            <select value={selectedOfferId} onChange={(event) => setSelectedOfferId(event.target.value)} className={inputClass + " mt-0 appearance-none"}>
+              <option value="all">{t.filterByOffer}: {t.allOffers}</option>
+              {offers.map((offer) => <option key={offer.id} value={offer.id}>{offer.name}</option>)}
+            </select>
+            <ChevronDown className="pointer-events-none absolute end-3 top-3 size-4 text-slate-500" />
+          </div>
         </div>
 
         {visibleOffers.length === 0 ? (
@@ -374,6 +397,23 @@ export function SubscriptionOffersManagement({
                       </ul>
                     ) : <p className="text-sm text-slate-400">{t.noFeatures}</p>}
                   </div>
+                  <div className="mt-5 rounded-lg border border-slate-100 bg-slate-50 p-3">
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t.assignedMerchants}</p>
+                      <span className="rounded-full bg-white px-2 py-1 text-xs font-semibold text-slate-700">{assignments.filter((item) => item.offer_id === offer.id).length}</span>
+                    </div>
+                    {assignments.some((item) => item.offer_id === offer.id) ? (
+                      <ul className="space-y-2">
+                        {assignments.filter((item) => item.offer_id === offer.id).map((item) => (
+                          <li key={item.tenant_id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                            <span className="flex min-w-0 items-center gap-2 font-medium text-slate-800"><Store className="size-3.5 shrink-0 text-slate-400" />{item.tenant_name}</span>
+                            <span className="text-xs text-slate-500">{item.billing_interval === "annual" ? t.annual : t.monthly} · {item.starts_on}</span>
+                            <span className={item.status === "active" ? "rounded-full bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-700" : "rounded-full bg-amber-50 px-2 py-1 text-[11px] font-semibold text-amber-700"}>{item.status === "active" ? t.active : t.inactive}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : <p className="text-sm text-slate-500">{t.noAssignedMerchants}</p>}
+                  </div>
                   {offer.offer_type === "standard" && offer.is_active ? (
                     <form onSubmit={assignOffer} className="mt-5 flex flex-wrap items-end gap-2 rounded-lg bg-slate-50 p-3">
                       <input type="hidden" name="offerId" value={offer.id} />
@@ -388,6 +428,9 @@ export function SubscriptionOffersManagement({
                           <option value="monthly">{t.monthly}</option>
                           <option value="annual">{t.annual}</option>
                         </select>
+                      </label>
+                      <label className="min-w-[150px] text-xs font-medium text-slate-600">{t.startDate}
+                        <input type="date" name="startsOn" required defaultValue={defaultStartDate} className={inputClass} />
                       </label>
                       <button type="submit" disabled={busy || !merchants.length || !offer.is_active} className="h-11 rounded-lg bg-blue-600 px-4 text-xs font-semibold text-white disabled:opacity-50">{t.assign}</button>
                     </form>
