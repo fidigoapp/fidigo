@@ -150,7 +150,7 @@ Dans la branche de développement de la refonte commerciale, cette migration est
 Effectuer ces essais sur un environnement de test et avec un commerce/facture de test, jamais en modifiant les factures réelles d'un client.
 
 1. **Sans retard :** ouvrir Abonnements et paiements avec uniquement des factures dont la date limite est aujourd'hui ou dans le futur, ou déjà intégralement réglées. Le bloc rouge doit être absent.
-2. **Créer un retard :** sélectionner un commerce de test, créer une facture de test avec un solde positif et une date limite antérieure à aujourd'hui, puis actualiser la page. Le bloc rouge doit apparaître et afficher la période, le montant, le solde, l'échéance et le nombre de jours de retard.
+2. **Créer un retard :** attribuer une offre à un commerce de test pour générer sa première facture automatiquement. Dans SQL Editor, définir sa `due_date` à hier sur cette facture de test, puis actualiser la page. Le bloc rouge doit apparaître et afficher la période, le montant, le solde, l'échéance et le nombre de jours de retard.
 3. **Paiement partiel :** enregistrer un paiement inférieur au solde. Après actualisation, la facture doit rester dans le bloc rouge, avec le solde réduit.
 4. **Paiement complet :** régler le solde restant. Après actualisation, cette facture doit disparaître du bloc rouge. Si aucune autre facture n'est en retard, le bloc entier doit disparaître.
 5. **Échéance non dépassée :** une facture impayée dont la date limite est aujourd'hui ou future ne doit pas déclencher le bloc rouge.
