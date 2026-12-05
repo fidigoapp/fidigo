@@ -527,7 +527,7 @@ begin
     v_previous_snapshot := jsonb_build_object(
       'offer_id', v_current.offer_id, 'billing_interval', v_current.billing_interval,
       'status', v_current.status, 'starts_on', v_current.starts_on,
-      'offer_name', v_current.contract_offer_name, 'contract_amount', v_current.contract_amount,
+      'offer_name', v_current.contract_offer_name, 'contract_features', v_current.contract_features, 'contract_amount', v_current.contract_amount,
       'contract_discount_percent', v_current.contract_discount_percent
     );
   end if;
@@ -563,6 +563,7 @@ begin
   select p_tenant_id, v_event_type, v_previous_snapshot,
     jsonb_build_object('offer_id', p_offer_id, 'billing_interval', p_billing_interval,
       'status', 'active', 'starts_on', p_start_date, 'offer_name', v_offer.name,
+      'contract_features', v_offer.features,
       'contract_amount', case when p_billing_interval = 'annual' then v_offer.annual_price else v_offer.monthly_price end,
       'contract_discount_percent', case when p_billing_interval = 'annual' then v_offer.annual_discount_percent else v_offer.monthly_discount_percent end),
     v_actor
