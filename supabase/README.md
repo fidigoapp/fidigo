@@ -437,7 +437,7 @@ La migration `20261205160000_subscription_offers_admin.sql` met en place le cata
 - Lors d’une affectation, le Super Admin choisit le commerce, l’offre, la périodicité mensuelle/annuelle et la date de début. Le changement d’offre remplace l’affectation précédente du commerce.
 - La fonctionnalité `dashboard` est obligatoire dans chaque offre. Sans offre active ayant commencé, l’espace commerçant est redirigé vers une page expliquant que l’activation d’une offre est nécessaire.
 - Une offre désactivée suspend l'accès fonctionnel des commerces qui l'utilisent. Une offre affectée ne peut pas être supprimée avant réaffectation.
-- Une offre technique de transition conserve les accès actuels des commerces déjà présents au moment de la migration. Elle est masquée du catalogue d'administration et ne doit pas être utilisée comme offre commerciale.
+- La migration 17 retire les affectations à l'offre technique de transition : les commerces déjà présents doivent recevoir une offre commerciale visible avant de retrouver l'accès à leur backoffice.
 
 ### Catalogue des fonctionnalités
 
