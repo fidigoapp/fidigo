@@ -33,7 +33,12 @@ export function MerchantMarketingCampaigns({ locale, campaigns, programs, stats 
 }) {
   const fr = locale === "fr";
   const [timezoneOffset, setTimezoneOffset] = useState(0);
-  useEffect(() => setTimezoneOffset(new Date().getTimezoneOffset()), []);
+  const [minimumSchedule, setMinimumSchedule] = useState("");
+  useEffect(() => {
+    setTimezoneOffset(new Date().getTimezoneOffset());
+    const minimum = new Date(Date.now() + 60_000);
+    setMinimumSchedule(new Date(minimum.getTime() - minimum.getTimezoneOffset() * 60_000).toISOString().slice(0, 16));
+  }, []);
   const statusLabels: Record<string, string> = fr ? {
     draft: "Brouillon", scheduled: "Programmée", sending: "En cours",
     sent: "Envoyée", partially_sent: "Partiellement envoyée",
@@ -91,7 +96,7 @@ export function MerchantMarketingCampaigns({ locale, campaigns, programs, stats 
             </fieldset>
             <label className="grid gap-1.5 text-sm font-medium">
               <span className="flex items-center gap-2"><CalendarClock className="size-4" />{fr ? "Programmer l'envoi (heure locale de votre appareil, facultatif)" : "برمج وقت الإرسال (حسب توقيت جهازك، اختياري)"}</span>
-              <input name="scheduled_at" type="datetime-local" min={new Date(Date.now() + 60000).toISOString().slice(0, 16)} className="h-11 rounded-lg border border-border bg-background px-3 font-normal" />
+              <input name="scheduled_at" type="datetime-local" min={minimumSchedule} className="h-11 rounded-lg border border-border bg-background px-3 font-normal" />
             </label>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-xs text-secondary-text">{fr ? "L'envoi sera activé après configuration du service Web Push." : "الإرسال يتفعّل بعد إعداد خدمة Web Push."}</p>
