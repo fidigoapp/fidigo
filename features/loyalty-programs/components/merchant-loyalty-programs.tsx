@@ -22,7 +22,7 @@ const buttonClass = "inline-flex items-center justify-center rounded-lg px-4 py-
 
 export function MerchantLoyaltyPrograms({ locale, programs, used, limit }: { locale: Locale; programs: Program[]; used: number; limit: number | null }) {
   const ar = locale === "ar-TN";
-  const [selected, setSelected] = useState<Program | null>(null);
+  const [selected, setSelected] = useState<Program | null>(() => programs.find(program => !program.setupCompleted) ?? null);
   const [showCreate, setShowCreate] = useState(false);
   const [createState, createAction, creating] = useActionState(createLoyaltyProgramAction, initialState);
   const [editState, editAction, editing] = useActionState(updateLoyaltyProgramAction, initialState);
