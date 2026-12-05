@@ -19,7 +19,7 @@ declare
   v_user_id uuid := auth.uid();
   v_tenant_id uuid;
   v_program_id uuid;
-  v_has_cards boolean;
+  v_has_activity boolean;
 begin
   if v_user_id is null then
     raise exception 'Authentication required' using errcode = '42501';
@@ -84,9 +84,9 @@ begin
        where reward.tenant_id = v_tenant_id
          and reward.loyalty_program_id = v_program_id
     )
-  ) into v_has_cards;
+  ) into v_has_activity;
 
-  if v_has_cards and exists (
+  if v_has_activity and exists (
     select 1 from public.loyalty_programs program
      where program.id = v_program_id
        and program.program_type <> p_program_type
