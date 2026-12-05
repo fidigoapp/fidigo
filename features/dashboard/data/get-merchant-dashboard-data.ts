@@ -14,6 +14,7 @@ export type MerchantDashboardActivity = {
 
 export type MerchantDashboardData = {
   tenantName: string;
+  tenantSlug: string;
   accountName: string | null;
   accountEmail: string | null;
   accountPhone: string | null;
@@ -108,7 +109,7 @@ export async function getMerchantDashboardData(
   // Tenant RLS additionally requires the tenant itself to be active.
   const { data: tenant, error: tenantError } = await supabase
     .from("tenants")
-    .select("id, name, status")
+    .select("id, name, slug, status")
     .eq("id", membership.tenant_id)
     .maybeSingle();
 
@@ -190,6 +191,7 @@ export async function getMerchantDashboardData(
     status: "ready",
     data: {
       tenantName: tenant.name,
+      tenantSlug: tenant.slug,
       accountName: profileResult.data?.display_name ?? null,
       accountEmail: typeof authData.claims.email === "string" ? authData.claims.email : null,
       accountPhone: typeof authData.claims.phone === "string" ? authData.claims.phone : null,
