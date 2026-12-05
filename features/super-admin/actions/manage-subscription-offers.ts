@@ -22,6 +22,7 @@ export async function saveSubscriptionOfferAction(formData: FormData): Promise<O
     selectedFeatures.add("qr_enrollment");
   }
   if (selectedFeatures.has("pwa_install")) selectedFeatures.add("branding");
+  if (selectedFeatures.has("manual_customer_add")) selectedFeatures.add("customers");
   const features = [...selectedFeatures];
   const monthlyPrice = Number(formData.get("monthlyPrice"));
   const annualPrice = Number(formData.get("annualPrice"));
