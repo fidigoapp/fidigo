@@ -3,16 +3,34 @@ import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
 import { MerchantPageLoading } from "@/components/merchant-page-loading";
 import { MerchantSectionPage, type MerchantSection } from "@/features/merchant/pages/merchant-section-page";
-import { getMerchantDashboardData } from "@/features/dashboard/data/get-merchant-dashboard-data";
+import {
+  getMerchantDashboardData,
+  getMerchantCustomersPage,
+  getMerchantHistoryPage,
+} from "@/features/dashboard/data/get-merchant-dashboard-data";
 import { isLocale } from "@/lib/i18n/config";
 import { createClient } from "@/lib/supabase/server";
 import { isPlatformAdmin } from "@/lib/auth/platform-admin";
 
-type Props = { params: Promise<{ locale: string; section: string }> };
+type SearchParams = Record<string, string | string[] | undefined>;
+type Props = {
+  params: Promise<{ locale: string; section: string }>;
+  searchParams: Promise<SearchParams>;
+};
 const sections: MerchantSection[] = ["customers", "rewards", "history", "program", "settings", "scanner"];
 
-async function SectionContent({ params }: Props) {
-  const { locale, section } = await params;
+function valueOf(params: SearchParams, key: string) {
+  const value = params[key];
+  return typeof value === "string" ? value : "";
+}
+
+function pageOf(value: string) {
+  const page = Number.parseInt(value, 10);
+  return Number.isFinite(page) && page > 0 ? Math.min(page, 100000) : 1;
+}
+
+async function SectionContent({ params, searchParams }: Props) {
+  const [{ locale, section }, query] = await Promise.all([params, searchParams]);
   if (!isLocale(locale) || !sections.includes(section as MerchantSection)) notFound();
 
   await connection();
@@ -21,8 +39,38 @@ async function SectionContent({ params }: Props) {
   if (error || !data?.claims?.sub) redirect("/" + locale + "/login");
   if (await isPlatformAdmin()) redirect("/" + locale + "/super-admin");
 
-  const result = await getMerchantDashboardData(locale);
-  return <MerchantSectionPage locale={locale} section={section as MerchantSection} data={result.status === "ready" ? result.data : null} />;
+  const [result, customersPage, historyPage] = await Promise.all([
+    getMerchantDashboardData(locale),
+    section === "customers"
+      ? getMerchantCustomersPage(pageOf(valueOf(query, "clientPage")), valueOf(query, "clientSearch"), valueOf(query, "clientStatus") || "all")
+      : Promise.resolve(null),
+    section === "history"
+      ? getMerchantHistoryPage(pageOf(valueOf(query, "historyPage")), {
+          search: valueOf(query, "historySearch"),
+          type: valueOf(query, "historyType"),
+          from: valueOf(query, "historyFrom"),
+          to: valueOf(query, "historyTo"),
+        }, locale)
+      : Promise.resolve(null),
+  ]);
+
+  return (
+    <MerchantSectionPage
+      locale={locale}
+      section={section as MerchantSection}
+      data={result.status === "ready" ? result.data : null}
+      customersPage={customersPage}
+      customerSearch={valueOf(query, "clientSearch")}
+      customerStatus={valueOf(query, "clientStatus") || "all"}
+      historyPage={historyPage}
+      historyFilters={{
+        search: valueOf(query, "historySearch"),
+        type: valueOf(query, "historyType"),
+        from: valueOf(query, "historyFrom"),
+        to: valueOf(query, "historyTo"),
+      }}
+    />
+  );
 }
 
 export default function MerchantSectionRoute(props: Props) {

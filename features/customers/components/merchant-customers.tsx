@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState, useTransition, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useTransition, type FormEvent } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { Gift, Plus, Search, Sparkles, Stamp, Coins, UserPlus, X, Ban, Unlock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -37,6 +37,11 @@ type MerchantCustomersProps = {
   customers: Customer[];
   rewards: Reward[];
   showRewardCreation?: boolean;
+  totalCustomers: number;
+  currentPage: number;
+  pageSize: number;
+  initialSearch: string;
+  initialStatus: string;
 };
 
 function CustomerDetails({
@@ -214,8 +219,9 @@ function CustomerDetails({
   );
 }
 
-export function MerchantCustomers({ locale, programType, stampsTarget, customers, rewards, showRewardCreation = true }: MerchantCustomersProps) {
+export function MerchantCustomers({ locale, programType, stampsTarget, customers, rewards, showRewardCreation = true, totalCustomers, currentPage, pageSize, initialSearch, initialStatus }: MerchantCustomersProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const [isPending, startTransition] = useTransition();
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
@@ -226,22 +232,29 @@ export function MerchantCustomers({ locale, programType, stampsTarget, customers
   const [rewardDescription, setRewardDescription] = useState("");
   const [rewardCost, setRewardCost] = useState("10");
   const [rewardFeedback, setRewardFeedback] = useState("");
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("all");
+  const [search, setSearch] = useState(initialSearch);
+  const [status, setStatus] = useState(initialStatus);
   const [selectedId, setSelectedId] = useState<string | null>(customers[0]?.id ?? null);
   const [showCustomerForm, setShowCustomerForm] = useState(false);
   const [showRewardForm, setShowRewardForm] = useState(false);
   const isFrench = locale === "fr";
 
-  const filteredCustomers = useMemo(() => customers.filter((customer) => {
-    const term = search.trim().toLocaleLowerCase();
-    const matchesSearch = !term || customer.fullName.toLocaleLowerCase().includes(term) || customer.phone.toLowerCase().includes(term);
-    const matchesStatus = status === "all" ||
-      (status === "active" ? customer.cardStatus === "active" :
-        status === "blocked" ? customer.cardStatus === "blocked" :
-          status === "inactive" ? customer.cardStatus === null : false);
-    return matchesSearch && matchesStatus;
-  }), [customers, search, status]);
+  const filteredCustomers = customers;
+
+  function navigateCustomerPage(nextPage: number, nextSearch = search) {
+    const params = new URLSearchParams(window.location.search);
+    if (nextSearch.trim()) params.set("clientSearch", nextSearch.trim());
+    else params.delete("clientSearch");
+    if (status !== "all") params.set("clientStatus", status);
+    else params.delete("clientStatus");
+    params.set("clientPage", String(nextPage));
+    router.push(pathname + "?" + params.toString());
+  }
+
+  function handleCustomerSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    navigateCustomerPage(1, search);
+  }
   const selectedCustomer = customers.find((customer) => customer.id === selectedId) ?? filteredCustomers[0] ?? null;
 
   function handleCreateCustomer(event: FormEvent<HTMLFormElement>) {
@@ -350,10 +363,10 @@ export function MerchantCustomers({ locale, programType, stampsTarget, customers
           <CardHeader className="space-y-3 pb-3">
             <div className="flex items-center justify-between gap-3">
               <div><CardTitle className="text-lg">{isFrench ? "Tous les clients" : "كل الحرفاء"}</CardTitle>
-                <CardDescription>{customers.length} {isFrench ? "client(s) inscrit(s)" : "حريف مسجّل"}</CardDescription></div>
-              <Badge variant="outline">{filteredCustomers.length} {isFrench ? "résultat(s)" : "نتيجة"}</Badge>
+                <CardDescription>{totalCustomers} {isFrench ? "client(s) inscrit(s)" : "حريف مسجّل"}</CardDescription></div>
+              <Badge variant="outline">{filteredCustomers.length} {isFrench ? "sur cette page" : "في الصفحة"}</Badge>
             </div>
-            <div className="flex flex-col gap-2 sm:flex-row">
+            <form onSubmit={handleCustomerSearch} className="flex flex-col gap-2 sm:flex-row">
               <div className="relative min-w-0 flex-1">
                 <Search aria-hidden="true" className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input className="ps-9" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={isFrench ? "Rechercher par nom ou téléphone…" : "لوّج بالاسم أو الهاتف…"} />
@@ -365,7 +378,8 @@ export function MerchantCustomers({ locale, programType, stampsTarget, customers
                 <option value="blocked">{isFrench ? "Carte bloquée" : "بطاقة محظورة"}</option>
                 <option value="inactive">{isFrench ? "Sans carte" : "بلا بطاقة"}</option>
               </select>
-            </div>
+              <Button type="submit" variant="outline" disabled={isPending}>{isFrench ? "Rechercher" : "لوّج"}</Button>
+            </form>
           </CardHeader>
           <CardContent className="p-0">
             {filteredCustomers.length === 0 ? (
@@ -402,6 +416,15 @@ export function MerchantCustomers({ locale, programType, stampsTarget, customers
                 ))}
               </div>
             )}
+            <div className="flex items-center justify-between gap-3 border-t px-4 py-3">
+              <p className="text-xs text-muted-foreground">
+                {totalCustomers === 0 ? (isFrench ? "Aucun client" : "ما فماش حرفاء") : `${(currentPage - 1) * pageSize + 1}–${Math.min(currentPage * pageSize, totalCustomers)} / ${totalCustomers}`}
+              </p>
+              <div className="flex gap-2">
+                <Button type="button" size="sm" variant="outline" disabled={currentPage <= 1} onClick={() => navigateCustomerPage(currentPage - 1)}>{isFrench ? "Précédent" : "السابق"}</Button>
+                <Button type="button" size="sm" variant="outline" disabled={currentPage * pageSize >= totalCustomers} onClick={() => navigateCustomerPage(currentPage + 1)}>{isFrench ? "Suivant" : "التالي"}</Button>
+              </div>
+            </div>
           </CardContent>
         </Card>
         {selectedCustomer ? (

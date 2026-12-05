@@ -1,19 +1,24 @@
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { MerchantCustomers } from "@/features/customers/components/merchant-customers";
+import { MerchantHistory } from "@/features/transactions/components/merchant-history";
 import { MerchantRewards } from "@/features/rewards/components/merchant-rewards";
 import { MerchantSettings } from "@/features/settings/components/merchant-settings";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { Locale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
-import type { MerchantDashboardData } from "@/features/dashboard/data/get-merchant-dashboard-data";
+import type { MerchantCustomerPage, MerchantDashboardData, MerchantHistoryPage } from "@/features/dashboard/data/get-merchant-dashboard-data";
 
 export type MerchantSection = "customers" | "rewards" | "history" | "program" | "settings" | "scanner";
 
-export function MerchantSectionPage({ locale, data, section }: {
+export function MerchantSectionPage({ locale, data, section, customersPage, customerSearch, customerStatus, historyPage, historyFilters }: {
   locale: Locale;
   data: MerchantDashboardData | null;
   section: MerchantSection;
+  customersPage: MerchantCustomerPage | null;
+  customerSearch: string;
+  customerStatus: string;
+  historyPage: MerchantHistoryPage | null;
+  historyFilters: { search: string; type: string; from: string; to: string };
 }) {
   const t = getDictionary(locale);
   const fr = locale === "fr";
@@ -31,19 +36,13 @@ export function MerchantSectionPage({ locale, data, section }: {
       {!data ? (
         <Card><CardHeader><CardTitle>{t.merchantDashboardUnavailable}</CardTitle><CardDescription>{t.merchantDashboardUnavailableDescription}</CardDescription></CardHeader></Card>
       ) : section === "customers" ? (
-        <MerchantCustomers locale={locale} programType={data.programType} stampsTarget={data.stampsTarget} customers={data.customersList} rewards={data.rewardsList.filter(reward => reward.isActive)} showRewardCreation={false} />
+        <MerchantCustomers locale={locale} programType={data.programType} stampsTarget={data.stampsTarget} customers={customersPage?.items ?? []} totalCustomers={customersPage?.total ?? 0} currentPage={customersPage?.page ?? 1} pageSize={customersPage?.pageSize ?? 10} initialSearch={customerSearch} initialStatus={customerStatus} rewards={data.rewardsList.filter(reward => reward.isActive)} showRewardCreation={false} />
       ) : section === "rewards" ? (
         <MerchantRewards locale={locale} programType={data.programType} rewards={data.rewardsList} />
       ) : section === "history" ? (
         <section className="space-y-5">
-          <div><p className="text-sm font-medium text-primary">{t.activity}</p><h1 className="mt-1 font-heading text-2xl font-semibold">{title}</h1><p className="mt-1 text-sm text-secondary-text">{fr ? "Consultez les dernières opérations enregistrées sur vos cartes." : "تابع آخر العمليات المسجّلة على بطاقات الوفاء."}</p></div>
-          <Card><CardContent className="p-0">
-            {data.recentActivity.length === 0 ? <p className="p-8 text-center text-sm text-secondary-text">{t.noLoyaltyActivity}</p> : (
-              <Table><TableHeader><TableRow><TableHead>{t.member}</TableHead><TableHead>{t.activity}</TableHead><TableHead>{t.date}</TableHead></TableRow></TableHeader><TableBody>
-                {data.recentActivity.map(item => <TableRow key={item.id}><TableCell><p className="font-medium">{item.customerName}</p>{item.customerPhone ? <p dir="ltr" className="text-xs text-secondary-text">{item.customerPhone}</p> : null}</TableCell><TableCell><p className="font-medium">{item.action}</p><p className="text-xs text-secondary-text">{item.detail}</p></TableCell><TableCell className="whitespace-nowrap text-secondary-text">{item.date}</TableCell></TableRow>)}
-              </TableBody></Table>
-            )}
-          </CardContent></Card>
+          <div><p className="text-sm font-medium text-primary">{t.activity}</p><h1 className="mt-1 font-heading text-2xl font-semibold">{title}</h1><p className="mt-1 text-sm text-secondary-text">{fr ? "Recherchez une opération par client, type ou période." : "لوّج على عملية حسب الحريف أو النوع أو التاريخ."}</p></div>
+          {historyPage ? <MerchantHistory locale={locale} pageData={historyPage} filters={historyFilters} /> : null}
         </section>
       ) : section === "program" ? (
         <section className="space-y-5">
