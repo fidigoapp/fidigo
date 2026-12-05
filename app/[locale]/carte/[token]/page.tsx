@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isLocale } from "@/lib/i18n/config";
 import { normalizeMerchantBranding } from "@/features/settings/types/merchant-branding";
 import { InstallCardPwa } from "@/features/customer-portal/components/install-card-pwa";
+import { PushNotificationsConsent } from "@/features/customer-portal/components/push-notifications-consent";
 
 type Props = { params: Promise<{ locale: string; token: string }> };
 type CustomerProgramCard = {
@@ -72,6 +73,7 @@ async function CustomerLoyaltyCardContent({ params }: Props) {
           <div><p className="text-xs font-semibold uppercase tracking-wider opacity-50">Fidigo</p><p className="font-bold">{profile.tenantName}</p></div>
         </header>
         <InstallCardPwa locale={locale} settings={settings} />
+        <PushNotificationsConsent locale={locale} publicToken={token} brandColor={settings.brandColor} />
         <section className="rounded-2xl border border-black/5 bg-white p-4 shadow-sm">
           <p className="text-sm font-bold">{isFrench ? "Bonjour" : "عسلامة"} {profile.customerName}</p>
           <p className="mt-1 text-xs text-slate-500">{isFrench ? "Votre espace fidélité pour ce commerce" : "فضاء الوفاء متاعك في المحل"}</p>
