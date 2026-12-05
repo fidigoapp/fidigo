@@ -423,6 +423,115 @@ end;
 $$;
 
 
+
+-- A client retry must not record the same manual payment twice.
+alter table public.subscription_payments
+  add column if not exists idempotency_key uuid;
+update public.subscription_payments
+   set idempotency_key = gen_random_uuid()
+ where idempotency_key is null;
+alter table public.subscription_payments
+  alter column idempotency_key set default gen_random_uuid(),
+  alter column idempotency_key set not null;
+create unique index if not exists subscription_payments_idempotency_key_uidx
+  on public.subscription_payments (idempotency_key);
+
+drop function if exists public.admin_record_subscription_payment(uuid,numeric,text,text,text,timestamptz);
+create or replace function public.admin_record_subscription_payment(
+  p_invoice_id uuid,
+  p_idempotency_key uuid,
+  p_amount numeric,
+  p_payment_method text,
+  p_reference text default null,
+  p_note text default null,
+  p_received_at timestamptz default now()
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $
+declare
+  v_actor uuid := auth.uid();
+  v_invoice public.subscription_invoices%rowtype;
+  v_existing_payment public.subscription_payments%rowtype;
+  v_paid numeric(12,3);
+  v_payment_id uuid;
+begin
+  if v_actor is null or not public.is_platform_admin() then
+    raise exception 'Platform administrator access required' using errcode = '42501';
+  end if;
+  if p_invoice_id is null or p_idempotency_key is null
+     or p_amount is null or p_amount <= 0 or p_amount > 100000000
+     or p_payment_method is null or p_payment_method not in ('cash', 'bank_transfer')
+     or p_received_at is null
+     or char_length(coalesce(p_reference, '')) > 160
+     or char_length(coalesce(p_note, '')) > 1000 then
+    raise exception 'Invalid payment details' using errcode = '22023';
+  end if;
+
+  select * into v_invoice
+    from public.subscription_invoices
+   where id = p_invoice_id
+   for update;
+  if not found then
+    raise exception 'Invoice not found' using errcode = 'P0002';
+  end if;
+
+  select * into v_existing_payment
+    from public.subscription_payments
+   where idempotency_key = p_idempotency_key;
+  if found then
+    if v_existing_payment.invoice_id <> p_invoice_id
+       or v_existing_payment.amount <> round(p_amount, 3)
+       or v_existing_payment.payment_method <> p_payment_method then
+      raise exception 'Idempotency key already used for a different payment' using errcode = '23505';
+    end if;
+    return v_existing_payment.id;
+  end if;
+
+  if v_invoice.status = 'cancelled' then
+    raise exception 'A cancelled invoice cannot receive payments' using errcode = '22023';
+  end if;
+
+  select coalesce(sum(payment.amount), 0)
+    into v_paid
+    from public.subscription_payments payment
+   where payment.invoice_id = p_invoice_id
+     and payment.status = 'confirmed';
+
+  if round(v_paid + p_amount, 3) > v_invoice.total_amount then
+    raise exception 'Payment exceeds the remaining invoice balance' using errcode = '22023';
+  end if;
+
+  insert into public.subscription_payments (
+    invoice_id, tenant_id, amount, payment_method, reference, note,
+    received_at, recorded_by, idempotency_key
+  ) values (
+    p_invoice_id, v_invoice.tenant_id, round(p_amount, 3), p_payment_method,
+    nullif(trim(coalesce(p_reference, '')), ''), nullif(trim(coalesce(p_note, '')), ''),
+    p_received_at, v_actor, p_idempotency_key
+  )
+  returning id into v_payment_id;
+
+  v_paid := v_paid + round(p_amount, 3);
+  update public.subscription_invoices
+     set status = case when v_paid >= total_amount then 'paid' else 'partial' end,
+         updated_at = now()
+   where id = p_invoice_id;
+
+  insert into public.platform_admin_audit_logs (actor_user_id, action, target_type, target_id, metadata)
+  values (v_actor, 'subscription_payment.recorded', 'subscription_payment', v_payment_id::text,
+    jsonb_build_object('invoice_id', p_invoice_id, 'tenant_id', v_invoice.tenant_id,
+      'amount', round(p_amount, 3), 'currency', 'TND', 'method', p_payment_method,
+      'idempotency_key', p_idempotency_key));
+
+  return v_payment_id;
+end;
+$;
+revoke all on function public.admin_record_subscription_payment(uuid,uuid,numeric,text,text,text,timestamptz) from public, anon;
+grant execute on function public.admin_record_subscription_payment(uuid,uuid,numeric,text,text,text,timestamptz) to authenticated;
+
 -- Custom offer creation and first assignment must commit or roll back together.
 create or replace function public.admin_upsert_and_assign_custom_subscription_offer(
   p_offer_id uuid,
