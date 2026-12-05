@@ -121,9 +121,9 @@ declare
 begin
   if v_user_id is null then raise exception 'Authentication required' using errcode = '42501'; end if;
   if p_program_id is null or p_name is null or char_length(trim(p_name)) not between 2 and 120
-     or p_program_type not in ('points','stamps')
-     or p_points_per_tnd not between 1 and 1000
-     or p_stamps_target not between 2 and 100
+     or p_program_type is null or p_program_type not in ('points','stamps')
+     or p_points_per_tnd is null or p_points_per_tnd not between 1 and 1000
+     or p_stamps_target is null or p_stamps_target not between 2 and 100
      or char_length(coalesce(p_reward_description,'')) > 500 then
     raise exception 'Invalid loyalty program settings' using errcode = '22023';
   end if;
@@ -207,6 +207,10 @@ begin
         and program.is_active = true
         and program.lifecycle_status = 'active'
         and program.accepts_new_members = true
+        and public.tenant_has_feature(
+          tenant.id,
+          case when program.program_type = 'points' then 'program_points' else 'program_stamps' end
+        )
     ), '[]'::jsonb),
     'logoUrl', branding.logo_url,
     'settings', coalesce(branding.settings, '{}'::jsonb)
