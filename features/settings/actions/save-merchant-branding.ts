@@ -34,6 +34,7 @@ export async function saveMerchantBrandingAction(input: unknown): Promise<Action
   const { error } = await supabase.from("merchant_branding_settings").upsert({
     tenant_id: tenantId,
     settings: settings as unknown as Record<string, unknown>,
+    enrollment_enabled: settings.enrollmentEnabled,
     logo_url: logoUrl,
     updated_at: new Date().toISOString(),
   }, { onConflict: "tenant_id" });
