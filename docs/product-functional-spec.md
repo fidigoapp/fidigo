@@ -265,11 +265,22 @@ La création, la modification et le changement de statut passent par des RPC Pos
 
 Pour un programme à tampons, l'interface explique la règle : un tampon est ajouté par visite et le commerçant définit le nombre de tampons à collecter pour obtenir la récompense (ex. : 10 tampons = une boisson offerte). Pour un programme à points, le commerçant définit le nombre de points attribués par dinar dépensé.
 
-Cette livraison fournit le catalogue, le détail, la création, la modification et l'activation/désactivation des programmes. Elle ne finalise pas encore l'adhésion d'un même client à plusieurs programmes, le QR client unique multi-programmes ni le sélecteur de programme dans le scanner : ces parcours restent une évolution distincte.
+La gestion des programmes est complétée par l'inscription multi-programmes décrite ci-dessous. Le statut « présent dans le code » ne signifie pas que la migration 27 a été exécutée ni que le parcours a été testé en environnement réel.
 
 
 ## 11. Cycle de vie robuste des programmes
 
 La spécification détaillée est définie dans [Cycle de vie des programmes](loyalty-program-lifecycle.md). Le modèle cible distingue une famille commerciale de ses versions de règles. Une carte reste attachée à la version qu'elle a rejointe ; les soldes ne sont jamais transférés automatiquement. Une version en transition cesse d'accepter de nouveaux clients mais autorise ses clients existants à gagner et utiliser leurs avantages jusqu'à la date de fin annoncée (30 jours par défaut, durée configurable de 1 à 90 jours). À la date de fin, la version est clôturée et passe en lecture seule ; les soldes et historiques sont conservés.
 
-Les modifications de présentation peuvent rester libres. Toute modification du mode points/tampons, du taux de points, de l'objectif de tampons ou des coûts de récompenses doit créer une nouvelle version dès lors que la version possède des cartes ou de l'activité. Le quota commercial doit compter les familles de programmes, pas chaque version historique. Les premières fondations de base de données, les RPC de création de version/transition/clôture, la sélection de la version courante pour les inscriptions et l'interface commerçant de versionnement sont présentes dans les migrations 25-26 et la branche de développement. La prise en charge complète des adhésions multiples et du QR unique par client n'est pas incluse. Le code et les migrations ne sont ni exécutés ni validés en production à ce stade.
+Les modifications de présentation peuvent rester libres. Toute modification du mode points/tampons, du taux de points, de l'objectif de tampons ou des coûts de récompenses doit créer une nouvelle version dès lors que la version possède des cartes ou de l'activité. Le quota commercial doit compter les familles de programmes, pas chaque version historique. Les premières fondations de base de données, les RPC de création de version/transition/clôture, la sélection de la version courante pour les inscriptions et l'interface commerçant de versionnement sont présentes dans les migrations 25-26 et la branche de développement. La migration 27 et les parcours associés ajoutent l'adhésion à plusieurs programmes, le QR unique par client et le sélecteur de programme dans le scanner. Ces changements restent à migrer et à tester ; ils ne sont pas déclarés déployés en production.
+
+
+### 12. Adhésion d'un client à plusieurs programmes
+
+Un profil client unique est créé par commerce, identifié par son numéro de téléphone. Lors de l'inscription publique via le QR du commerce ou de l'ajout manuel par le commerçant, la liste des programmes actifs qui acceptent de nouveaux membres est présentée. Le client ou le commerçant sélectionne un ou plusieurs programmes. Un programme en pause, en transition, clôturé ou archivé n'est jamais proposé pour une nouvelle adhésion.
+
+Chaque adhésion crée une carte indépendante liée à une version précise du programme. Chaque carte conserve son propre solde, ses récompenses et son historique. Aucune conversion ou fusion de soldes n'est réalisée entre programmes.
+
+Le client possède un QR unique et un lien privé unique par commerce. Le scan retrouve son profil et toutes ses cartes. Le commerçant choisit la carte à créditer avant l'opération. Si un achat doit être crédité sur deux programmes, deux opérations séparées sont réalisées.
+
+Les anciennes cartes conservent leurs jetons historiques pour assurer la compatibilité des QR et liens déjà distribués. La nouvelle identité partagée est utilisée pour les nouvelles cartes et pour la page client multi-programmes.
