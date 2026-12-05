@@ -27,7 +27,7 @@ begin
   if p_name is null or char_length(trim(p_name)) not between 2 and 120 then
     raise exception 'Program name must contain between 2 and 120 characters' using errcode = '22023';
   end if;
-  if p_program_type not in ('points','stamps') then
+  if p_program_type is null or p_program_type not in ('points','stamps') then
     raise exception 'Invalid loyalty program type' using errcode = '22023';
   end if;
   if p_points_per_tnd is null or p_points_per_tnd not between 1 and 1000 then
@@ -45,6 +45,7 @@ begin
     join public.tenants tenant on tenant.id = membership.tenant_id
    where membership.user_id = v_user_id
      and membership.status = 'active'
+     and membership.role in ('owner','manager')
      and tenant.status = 'active'
    order by membership.created_at desc
    limit 1;
