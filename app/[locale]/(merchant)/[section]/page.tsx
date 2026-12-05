@@ -20,7 +20,7 @@ type Props = {
   params: Promise<{ locale: string; section: string }>;
   searchParams: Promise<SearchParams>;
 };
-const sections: MerchantSection[] = ["customers", "rewards", "history", "program", "settings", "scanner"];
+const sections: MerchantSection[] = ["customers", "rewards", "history", "program", "settings", "scanner", "campaigns"];
 
 function valueOf(params: SearchParams, key: string) {
   const value = params[key];
@@ -56,11 +56,12 @@ async function SectionContent({ params, searchParams }: Props) {
     history: "history",
     program: "program",
     scanner: "scanner",
+    campaigns: "marketing_campaigns",
   };
   const sectionFeature = requiredFeature[section as MerchantSection];
   if (sectionFeature && !features.includes(sectionFeature)) notFound();
 
-  const [result, customersPage, historyPage] = await Promise.all([
+  const [result, customersPage, historyPage, campaignsResult] = await Promise.all([
     getMerchantDashboardData(locale),
     section === "customers"
       ? getMerchantCustomersPage(pageOf(valueOf(query, "clientPage")), valueOf(query, "clientSearch"), valueOf(query, "clientStatus") || "all")
@@ -73,6 +74,9 @@ async function SectionContent({ params, searchParams }: Props) {
           to: valueOf(query, "historyTo"),
         }, locale)
       : Promise.resolve(null),
+    section === "campaigns"
+      ? supabase.rpc("merchant_list_marketing_campaigns")
+      : Promise.resolve({ data: [], error: null }),
   ]);
 
   if ((section === "program" || section === "scanner") && result.status === "ready") {
@@ -90,6 +94,7 @@ async function SectionContent({ params, searchParams }: Props) {
       customerSearch={valueOf(query, "clientSearch")}
       customerStatus={valueOf(query, "clientStatus") || "all"}
       historyPage={historyPage}
+      campaigns={(campaignsResult.data ?? []) as Parameters<typeof MerchantSectionPage>[0]["campaigns"]}
       historyFilters={{
         search: valueOf(query, "historySearch"),
         type: valueOf(query, "historyType"),
