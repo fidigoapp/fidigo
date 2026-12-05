@@ -25,10 +25,11 @@ type Campaign = {
 
 type Program = { id: string; name: string; programType: "points" | "stamps" };
 
-export function MerchantMarketingCampaigns({ locale, campaigns, programs }: {
+export function MerchantMarketingCampaigns({ locale, campaigns, programs, stats }: {
   locale: Locale;
   campaigns: Campaign[];
   programs: Program[];
+  stats: { active_subscriptions: number; total_campaigns: number; total_delivered: number } | null;
 }) {
   const fr = locale === "fr";
   const [timezoneOffset, setTimezoneOffset] = useState(0);
@@ -52,9 +53,9 @@ export function MerchantMarketingCampaigns({ locale, campaigns, programs }: {
       </header>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <Card><CardHeader className="pb-2"><CardDescription>{fr ? "Campagnes créées" : "الحملات المحضّرة"}</CardDescription><CardTitle className="text-2xl">{campaigns.length}</CardTitle></CardHeader></Card>
-        <Card><CardHeader className="pb-2"><CardDescription>{fr ? "Abonnements actifs" : "اشتراكات نشيطة"}</CardDescription><CardTitle className="text-2xl">{campaigns[0]?.active_subscriptions ?? 0}</CardTitle></CardHeader></Card>
-        <Card><CardHeader className="pb-2"><CardDescription>{fr ? "Notifications délivrées" : "الإشعارات اللي وصلوا"}</CardDescription><CardTitle className="text-2xl">{campaigns.reduce((sum, campaign) => sum + campaign.delivered_count, 0)}</CardTitle></CardHeader></Card>
+        <Card><CardHeader className="pb-2"><CardDescription>{fr ? "Campagnes créées" : "الحملات المحضّرة"}</CardDescription><CardTitle className="text-2xl">{stats?.total_campaigns ?? campaigns.length}</CardTitle></CardHeader></Card>
+        <Card><CardHeader className="pb-2"><CardDescription>{fr ? "Abonnements actifs" : "اشتراكات نشيطة"}</CardDescription><CardTitle className="text-2xl">{stats?.active_subscriptions ?? 0}</CardTitle></CardHeader></Card>
+        <Card><CardHeader className="pb-2"><CardDescription>{fr ? "Notifications délivrées" : "الإشعارات اللي وصلوا"}</CardDescription><CardTitle className="text-2xl">{stats?.total_delivered ?? campaigns.reduce((sum, campaign) => sum + campaign.delivered_count, 0)}</CardTitle></CardHeader></Card>
       </div>
 
       <Card>
