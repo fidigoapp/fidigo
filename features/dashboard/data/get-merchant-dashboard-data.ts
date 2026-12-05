@@ -148,7 +148,7 @@ export async function getMerchantDashboardData(
     supabase.from("rewards").select("id, name, description, points_cost, stamps_cost, loyalty_program_id, is_active").eq("tenant_id", tenant.id),
     supabase.from("loyalty_transactions").select("id, transaction_type, points_delta, stamps_delta, note, created_at, loyalty_card_id, reward_id").eq("tenant_id", tenant.id).order("created_at", { ascending: false }).limit(8),
     supabase.from("loyalty_programs").select("id", { count: "exact", head: true }).eq("tenant_id", tenant.id),
-    supabase.from("tenant_subscriptions").select("contract_max_programs,contract_max_customers").eq("tenant_id", tenant.id).maybeSingle(),
+    supabase.rpc("merchant_get_usage_limits").maybeSingle(),
   ]);
 
   const queryErrors = [
@@ -231,9 +231,9 @@ export async function getMerchantDashboardData(
         })),
       usage: {
         programs: programsCountResult.count ?? 0,
-        maxPrograms: subscriptionResult.data?.contract_max_programs ?? null,
+        maxPrograms: subscriptionResult.data?.max_programs ?? null,
         customers: customersResult.count ?? 0,
-        maxCustomers: subscriptionResult.data?.contract_max_customers ?? null,
+        maxCustomers: subscriptionResult.data?.max_customers ?? null,
       },
       stats: {
         customers: customersResult.count ?? 0,
