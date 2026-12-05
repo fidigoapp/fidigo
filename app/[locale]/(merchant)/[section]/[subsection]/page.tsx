@@ -22,7 +22,7 @@ async function SettingsDetailContent({ params }: Props) {
   const { data, error } = await supabase.auth.getClaims();
   if (error || !data?.claims?.sub) redirect("/" + locale + "/login");
   if (await isPlatformAdmin()) redirect("/" + locale + "/super-admin");
-  if (subsection === "customer-enrollment" && !(await merchantHasFeature("enrollment_customization"))) notFound();
+  if (subsection === "customer-enrollment" && (!(await merchantHasFeature("enrollment_customization")) || !(await merchantHasFeature("branding")))) notFound();
   if (subsection === "program" && !(await merchantHasFeature("program"))) notFound();
 
   const result = await getMerchantDashboardData(locale);
