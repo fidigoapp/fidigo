@@ -774,7 +774,7 @@ returns void
 language plpgsql
 security definer
 set search_path = public, pg_temp
-as $
+as $$
 declare
   v_actor uuid := auth.uid();
   v_payment public.subscription_payments%rowtype;
@@ -812,7 +812,7 @@ begin
   values (v_actor, 'subscription_payment.voided', 'subscription_payment', p_payment_id::text,
     jsonb_build_object('invoice_id', v_payment.invoice_id, 'tenant_id', v_payment.tenant_id, 'reason', trim(p_reason)));
 end;
-$;
+$$;
 revoke all on function public.admin_void_subscription_payment(uuid,text) from public, anon;
 grant execute on function public.admin_void_subscription_payment(uuid,text) to authenticated;
 
