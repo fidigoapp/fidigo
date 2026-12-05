@@ -192,3 +192,10 @@ Le formulaire Super Admin transmet l'offre, la périodicité et la date de débu
 
 
 Le tableau de bord commerçant ne lit pas directement `tenant_subscriptions` : la fonction `merchant_get_usage_limits()` renvoie uniquement les deux quotas du commerce résolu depuis l'adhésion active de l'utilisateur. La table d'abonnement reste réservée au Super Admin.
+
+
+## Gestion multi-programmes côté commerçant
+
+La feature `loyalty-programs` expose désormais une page catalogue des programmes du commerce, avec consultation du détail, création, modification dans une modale et activation/désactivation. La lecture de la liste reste tenant-scoped via RLS. Les mutations passent par les RPC `merchant_create_loyalty_program`, `merchant_update_loyalty_program` et `merchant_set_loyalty_program_status`, qui résolvent le commerce depuis l'adhésion active du propriétaire/gestionnaire et vérifient les droits de l'offre. La limite contractuelle est appliquée par le trigger de quota PostgreSQL déjà en place. Le tableau de bord charge les paramètres de chaque programme et le nombre de récompenses associées.
+
+La gestion complète des adhésions clients multi-programmes et du QR unique par commerce n'est pas incluse dans cette étape. Les flux historiques de création de clients, de scanner et d'opérations restent à faire évoluer avant d'annoncer cette expérience complète.
