@@ -26,7 +26,8 @@ async function SubscriptionOffersContent({ params }: PageProps) {
   const [{ data: offerRows, error: offersError }, { data: tenantRows, error: tenantsError }] = await Promise.all([
     supabase
       .from("subscription_offers")
-      .select("id,name,description,features,monthly_price,annual_price,monthly_discount_percent,annual_discount_percent,offer_type,tenant_id,is_active,created_at")
+      .select("id,name,description,features,monthly_price,annual_price,monthly_discount_percent,annual_discount_percent,offer_type,tenant_id,is_active,created_at,is_system")
+      .eq("is_system", false)
       .order("created_at", { ascending: false }),
     supabase.from("tenants").select("id,name").order("name", { ascending: true }),
   ]);
