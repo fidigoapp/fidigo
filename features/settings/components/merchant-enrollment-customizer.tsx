@@ -3,7 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import QRCode from "qrcode";
 import { useEffect } from "react";
-import { Check, Copy, ImagePlus, LoaderCircle, Maximize2, Printer, RotateCcw, Save, Sparkles, X } from "lucide-react";
+import { Check, Copy, ImagePlus, LoaderCircle, Printer, RotateCcw, Save, Sparkles, X } from "lucide-react";
 import { createMerchantLogoUploadAction, saveMerchantBrandingAction, saveMerchantLogoUrlAction } from "@/features/settings/actions/save-merchant-branding";
 import { createClient } from "@/lib/supabase/client";
 import { DEFAULT_MERCHANT_BRANDING, type MerchantBrandingSettings } from "@/features/settings/types/merchant-branding";
@@ -100,6 +100,8 @@ export function MerchantEnrollmentCustomizer({
         // The image bytes travel directly from this browser to Supabase Storage.
         const authorization = await createMerchantLogoUploadAction(extension);
         if (!authorization.success) {
+          setLogoPreviewUrl(logoUrl);
+          URL.revokeObjectURL(localPreviewUrl);
           setMessage(authorization.message);
           return;
         }
@@ -113,12 +115,16 @@ export function MerchantEnrollmentCustomizer({
           });
 
         if (uploadError) {
+          setLogoPreviewUrl(logoUrl);
+          URL.revokeObjectURL(localPreviewUrl);
           setMessage(fr ? "Le téléversement a échoué. Réessayez." : "فشل رفع اللوغو. عاود حاول.");
           return;
         }
 
         const persisted = await saveMerchantLogoUrlAction(authorization.path);
         if (!persisted.success) {
+          setLogoPreviewUrl(logoUrl);
+          URL.revokeObjectURL(localPreviewUrl);
           setMessage(persisted.message);
           return;
         }
