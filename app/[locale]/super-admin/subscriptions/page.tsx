@@ -26,10 +26,12 @@ function tunisianDate(offsetDays = 0) {
 
 function addMonths(dateString: string, months: number) {
   const [year, month, day] = dateString.split("-").map(Number);
-  const date = new Date(Date.UTC(year, month - 1 + months, day));
-  // Period end is inclusive: a monthly period ends the day before next month.
-  date.setUTCDate(date.getUTCDate() - 1);
-  return date.toISOString().slice(0, 10);
+  const targetMonth = new Date(Date.UTC(year, month - 1 + months, 1));
+  const lastDay = new Date(Date.UTC(targetMonth.getUTCFullYear(), targetMonth.getUTCMonth() + 1, 0)).getUTCDate();
+  const periodEnd = new Date(Date.UTC(targetMonth.getUTCFullYear(), targetMonth.getUTCMonth(), Math.min(day, lastDay)));
+  // Period end is inclusive: a monthly period ends the day before the next cycle.
+  periodEnd.setUTCDate(periodEnd.getUTCDate() - 1);
+  return periodEnd.toISOString().slice(0, 10);
 }
 
 async function SubscriptionBillingContent({ params }: PageProps) {
