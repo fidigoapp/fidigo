@@ -26,7 +26,6 @@ async function LocaleHomePageContent({ params }: LocaleHomePageProps) {
   const { data, error } = await supabase.auth.getClaims();
 
   if (error || !data?.claims?.sub) redirect(`/${locale}/login`);
-  if (await isPlatformAdmin()) redirect(`/${locale}/super-admin`);
   if (!(await merchantHasFeature("dashboard"))) notFound();
 
   const [dashboard, features] = await Promise.all([getMerchantDashboardData(locale), getMerchantFeatureAccess()]);
