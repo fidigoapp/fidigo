@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, LoaderCircle, Sparkles } from "lucide-react";
 import { registerPublicCustomerAction } from "@/features/customer-portal/actions/register-public-customer";
 import type { MerchantBrandingSettings } from "@/features/settings/types/merchant-branding";
+import type { Locale } from "@/lib/i18n/config";
 
 type Props = {
-  locale: "fr" | "ar";
+  locale: Locale;
   slug: string;
   tenantName: string;
   programName: string | null;
