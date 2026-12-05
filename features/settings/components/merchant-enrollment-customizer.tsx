@@ -4,7 +4,8 @@ import { useMemo, useState, useTransition } from "react";
 import QRCode from "qrcode";
 import { useEffect } from "react";
 import { Check, Copy, ImagePlus, LoaderCircle, RotateCcw, Save, Sparkles } from "lucide-react";
-import { saveMerchantBrandingAction, uploadMerchantLogoAction } from "@/features/settings/actions/save-merchant-branding";
+import { createMerchantLogoUploadAction, saveMerchantBrandingAction, saveMerchantLogoUrlAction } from "@/features/settings/actions/save-merchant-branding";
+import { createClient } from "@/lib/supabase/client";
 import { DEFAULT_MERCHANT_BRANDING, type MerchantBrandingSettings } from "@/features/settings/types/merchant-branding";
 import type { Locale } from "@/lib/i18n/config";
 
@@ -71,16 +72,56 @@ export function MerchantEnrollmentCustomizer({
 
   const uploadLogo = (file?: File) => {
     if (!file) return;
-    const formData = new FormData();
-    formData.set("logo", file);
+    if (file.size < 1 || file.size > 2 * 1024 * 1024) {
+      setMessage(fr ? "Le logo doit peser moins de 2 Mo." : "حجم اللوغو لازم يكون أقل من 2 Mo.");
+      return;
+    }
+
+    const extensionByType: Record<string, "png" | "jpg" | "webp"> = {
+      "image/png": "png",
+      "image/jpeg": "jpg",
+      "image/webp": "webp",
+    };
+    const extension = extensionByType[file.type];
+    if (!extension) {
+      setMessage(fr ? "Formats acceptés : PNG, JPG et WEBP." : "الصيغ المقبولة: PNG وJPG وWEBP.");
+      return;
+    }
+
     startLogoTransition(async () => {
-      const result = await uploadMerchantLogoAction(formData);
-      if (result.success) {
-        setLogoUrl(result.url);
+      try {
+        // Only a short-lived upload token crosses the Server Action boundary.
+        // The image bytes travel directly from this browser to Supabase Storage.
+        const authorization = await createMerchantLogoUploadAction(extension);
+        if (!authorization.success) {
+          setMessage(authorization.message);
+          return;
+        }
+
+        const supabase = createClient();
+        const { error: uploadError } = await supabase.storage
+          .from("merchant-branding")
+          .uploadToSignedUrl(authorization.path, authorization.token, file, {
+            contentType: file.type,
+            cacheControl: "3600",
+          });
+
+        if (uploadError) {
+          setMessage(fr ? "Le téléversement a échoué. Réessayez." : "فشل رفع اللوغو. عاود حاول.");
+          return;
+        }
+
+        const persisted = await saveMerchantLogoUrlAction(authorization.path);
+        if (!persisted.success) {
+          setMessage(persisted.message);
+          return;
+        }
+
+        setLogoUrl(persisted.url);
         setMessage(fr ? "Logo enregistré." : "تم حفظ الشعار.");
         setSaved(false);
-      } else {
-        setMessage(result.message);
+      } catch {
+        setMessage(fr ? "Une erreur est survenue pendant le téléversement." : "صار خطأ وقت رفع اللوغو.");
       }
     });
   };
