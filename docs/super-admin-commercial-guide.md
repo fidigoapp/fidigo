@@ -87,7 +87,7 @@ L'annulation d'un paiement confirmé exige un motif. Le motif est conservé dans
 
 La page Abonnements et paiements présente un résumé financier : montant restant à récupérer, montants encaissés, échéances à venir sous 7 jours et montant des factures en retard.
 
-Une facture est considérée en retard lorsque sa date limite est dépassée et que son solde restant est supérieur à zéro. L'alerte rouge détaille, pour chaque facture : commerce, offre, période facturée, montant initial, paiements déjà enregistrés, solde restant, date limite et nombre de jours de retard. Le bouton « Voir le détail » ouvre la fiche du commerce et son historique des factures et règlements.
+Une facture est considérée en retard lorsque sa date limite est dépassée et que son solde restant est supérieur à zéro. Le bloc rouge est masqué lorsqu'aucune facture ne répond à ces deux conditions ; il apparaît dès qu'au moins une facture est réellement en retard. L'alerte rouge détaille, pour chaque facture : commerce, offre, période facturée, montant initial, paiements déjà enregistrés, solde restant, date limite et nombre de jours de retard. Le bouton « Voir le détail » ouvre la fiche du commerce et son historique des factures et règlements.
 
 Le total restant à récupérer additionne les soldes de toutes les factures non annulées. Le total encaissé additionne les paiements confirmés. Un paiement partiel réduit immédiatement le solde restant ; une facture réglée sort des alertes de retard.
 
@@ -138,3 +138,16 @@ Les paiements pris en charge dans le flux actuel sont les espèces et les vireme
 Le flux date de début et le contrôle d'accès associé sont portés par la migration 17 : 20261205200000_subscription_start_dates_and_access_gate.sql.
 
 Dans la branche de développement de la refonte commerciale, cette migration est encore liée à la PR correspondante. Ne l'exécuter qu'après intégration et après vérification de l'ordre des migrations déjà appliquées sur l'environnement Supabase. Ne jamais rejouer une migration déjà exécutée.
+
+
+## 12. Tester l'affichage des retards
+
+Effectuer ces essais sur un environnement de test et avec un commerce/facture de test, jamais en modifiant les factures réelles d'un client.
+
+1. **Sans retard :** ouvrir Abonnements et paiements avec uniquement des factures dont la date limite est aujourd'hui ou dans le futur, ou déjà intégralement réglées. Le bloc rouge doit être absent.
+2. **Créer un retard :** sélectionner un commerce de test, créer une facture de test avec un solde positif et une date limite antérieure à aujourd'hui, puis actualiser la page. Le bloc rouge doit apparaître et afficher la période, le montant, le solde, l'échéance et le nombre de jours de retard.
+3. **Paiement partiel :** enregistrer un paiement inférieur au solde. Après actualisation, la facture doit rester dans le bloc rouge, avec le solde réduit.
+4. **Paiement complet :** régler le solde restant. Après actualisation, cette facture doit disparaître du bloc rouge. Si aucune autre facture n'est en retard, le bloc entier doit disparaître.
+5. **Échéance non dépassée :** une facture impayée dont la date limite est aujourd'hui ou future ne doit pas déclencher le bloc rouge.
+
+La date limite peut être saisie dans le formulaire de création de facture. Pour accélérer le test, choisir une date passée (par exemple hier) sur une facture de test. L'alerte est recalculée au chargement/à l'actualisation de la page.
