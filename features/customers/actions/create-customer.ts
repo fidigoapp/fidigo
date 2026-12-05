@@ -14,7 +14,7 @@ export async function createCustomerAction(input: {
   birthDate: string;
   email?: string;
 }): Promise<CreateCustomerResult> {
-  if (!(await merchantHasFeature("manual_customer_add"))) return { success: false, message: "Cette fonctionnalité n'est pas incluse dans votre offre." };
+  if (!(await merchantHasFeature("customers")) || !(await merchantHasFeature("manual_customer_add"))) return { success: false, message: "La gestion et l'ajout manuel des clients ne sont pas inclus dans votre offre." };
   const fullName = input.fullName.trim();
   const compactPhone = input.phone.trim().replace(/[\s-]/g, "");
   const phone = compactPhone.startsWith("+216") ? compactPhone.slice(4) : compactPhone;
