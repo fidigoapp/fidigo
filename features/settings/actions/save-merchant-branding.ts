@@ -32,9 +32,10 @@ async function getActiveMerchantTenantId() {
 
 export async function saveMerchantBrandingAction(input: unknown): Promise<ActionResult> {
   const canBrand = await merchantHasFeature("branding");
-  const canEnrollment = await merchantHasFeature("enrollment_customization")
+  const canEnrollment = await merchantHasFeature("branding")
+    && await merchantHasFeature("enrollment_customization")
     && await merchantHasFeature("qr_enrollment");
-  const canInstall = await merchantHasFeature("pwa_install");
+  const canInstall = await merchantHasFeature("branding") && await merchantHasFeature("pwa_install");
   if (!canBrand && !canEnrollment && !canInstall) {
     return { success: false, message: "Aucune option de personnalisation n'est incluse dans votre offre." };
   }
