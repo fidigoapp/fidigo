@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import { BellRing, CalendarClock, Megaphone, Send } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -28,6 +31,8 @@ export function MerchantMarketingCampaigns({ locale, campaigns, programs }: {
   programs: Program[];
 }) {
   const fr = locale === "fr";
+  const [timezoneOffset, setTimezoneOffset] = useState(0);
+  useEffect(() => setTimezoneOffset(new Date().getTimezoneOffset()), []);
   const statusLabels: Record<string, string> = fr ? {
     draft: "Brouillon", scheduled: "Programmée", sending: "En cours",
     sent: "Envoyée", partially_sent: "Partiellement envoyée",
@@ -59,6 +64,7 @@ export function MerchantMarketingCampaigns({ locale, campaigns, programs }: {
         </CardHeader>
         <CardContent>
           <form action={createMarketingCampaignAction} className="grid gap-4">
+            <input type="hidden" name="timezone_offset" value={timezoneOffset} />
             <label className="grid gap-1.5 text-sm font-medium">
               {fr ? "Titre de la notification" : "عنوان الإشعار"}
               <input name="title" required minLength={2} maxLength={80} placeholder={fr ? "Ex. Offre spéciale ce week-end" : "مثال: عرض خاص آخر الأسبوع"} className="h-11 rounded-lg border border-border bg-background px-3 font-normal" />
@@ -83,7 +89,7 @@ export function MerchantMarketingCampaigns({ locale, campaigns, programs }: {
               </div>
             </fieldset>
             <label className="grid gap-1.5 text-sm font-medium">
-              <span className="flex items-center gap-2"><CalendarClock className="size-4" />{fr ? "Programmer l'envoi (facultatif)" : "برمج وقت الإرسال (اختياري)"}</span>
+              <span className="flex items-center gap-2"><CalendarClock className="size-4" />{fr ? "Programmer l'envoi (heure locale de votre appareil, facultatif)" : "برمج وقت الإرسال (حسب توقيت جهازك، اختياري)"}</span>
               <input name="scheduled_at" type="datetime-local" min={new Date(Date.now() + 60000).toISOString().slice(0, 16)} className="h-11 rounded-lg border border-border bg-background px-3 font-normal" />
             </label>
             <div className="flex flex-wrap items-center justify-between gap-3">
