@@ -1,108 +1,375 @@
-# Fidigo — comprendre la base de données
+# Fidigo — base de données Supabase et flux métier
 
-Ce document explique simplement les tables Supabase de Fidigo et leurs relations.
+Ce document est le guide de référence du dossier `supabase/`. Il décrit le modèle de données, les relations, les flux applicatifs et les contrôles de sécurité. Les diagrammes Mermaid représentent le fonctionnement prévu par les migrations et les fonctions déjà présentes ; les fonctionnalités encore non implémentées sont signalées explicitement.
 
-## 1. Vue d'ensemble
+> **Important :** un commit ou une Pull Request GitHub ne lance jamais une migration dans Supabase. Chaque fichier SQL doit être exécuté explicitement dans le SQL Editor ou par la procédure de déploiement retenue.
 
-Fidigo est organisé autour du **commerce** (appelé `tenant` dans le code). Chaque commerce possède ses membres, son programme de fidélité, ses clients, ses cartes, ses récompenses et son historique.
+## 1. Architecture générale
 
-Un utilisateur peut être membre d'un commerce. Les données métier sont rattachées à un `tenant_id` pour séparer les commerces.
+Fidigo est une plateforme multi-commerces. Dans le code et la base, un commerce est appelé un **tenant**.
 
-## 2. Les tables, simplement
+Chaque commerce possède ses utilisateurs membres, ses programmes individuels, ses clients, ses cartes, ses récompenses et son historique. Les données collectives Fidigo sont séparées des programmes individuels.
 
-| Table | À quoi elle sert | Informations principales |
+```mermaid
+flowchart TB
+    AUTH["Supabase Auth<br/>auth.users"]
+    PROFILE["profiles"]
+    ADMIN["platform_admins<br/>Administration Fidigo"]
+    TENANT["tenants<br/>Commerces"]
+    MEMBERS["tenant_members<br/>owner / manager / staff"]
+    PROGRAM["loyalty_programs<br/>points ou tampons"]
+    CUSTOMERS["customers"]
+    CARDS["loyalty_cards<br/>QR token + soldes + statut"]
+    REWARDS["rewards"]
+    TX["loyalty_transactions"]
+    NETWORK["loyalty_networks"]
+    PARTNERS["network_merchants"]
+    NMEMBERS["network_members"]
+    WALLETS["network_wallets"]
+    NTX["network_transactions"]
+
+    AUTH --> PROFILE
+    AUTH --> MEMBERS
+    AUTH --> ADMIN
+    TENANT --> MEMBERS
+    TENANT --> PROGRAM
+    TENANT --> CUSTOMERS
+    CUSTOMERS --> CARDS
+    PROGRAM --> CARDS
+    TENANT --> REWARDS
+    CARDS --> TX
+    REWARDS --> TX
+    NETWORK --> PARTNERS
+    TENANT --> PARTNERS
+    NETWORK --> NMEMBERS
+    NMEMBERS --> WALLETS
+    WALLETS --> NTX
+```
+
+## 2. Tables et responsabilités
+
+### Authentification et commerces
+
+| Table | Responsabilité | Champs / règles importants |
 |---|---|---|
-| `profiles` | Profil applicatif d'un utilisateur connecté | `id` (même UUID que `auth.users.id`), nom affiché |
-| `tenants` | Un commerce inscrit sur Fidigo | nom, slug, statut (`pending`, `active`, `suspended`) |
-| `tenant_members` | Relie un utilisateur à un commerce | commerce, utilisateur, rôle (`owner`, `manager`, `staff`), statut |
-| `loyalty_programs` | Programmes de fidélité individuels du commerce | nom, type (`points` ou `stamps`), règle de points, objectif de tampons |
-| `customers` | Clients enregistrés chez un commerce | nom, téléphone, commerce |
-| `loyalty_cards` | Carte de fidélité d'un client dans un commerce | client, programme, QR token, soldes points/tampons, statut |
-| `rewards` | Cadeaux ou avantages proposés par un commerce | programme individuel associé, nom, coût en points et/ou tampons, actif/inactif |
-| `loyalty_transactions` | Historique des opérations sur une carte | carte, récompense éventuelle, type, variation de points/tampons, date |
-| `platform_admins` | Liste des administrateurs de la plateforme Fidigo | utilisateur autorisé, nom affiché, actif/inactif |
-| `platform_admin_audit_logs` | Journal prévu pour tracer les actions d'administration | auteur, action, cible, métadonnées, date |
-| `loyalty_networks` | Programmes collectifs créés par Fidigo | nom, slug, type, statut et paramètres |
-| `network_merchants` | Commerces partenaires d'un réseau | réseau, commerce, statut du partenariat |
-| `network_members` | Clients inscrits à un programme collectif | réseau, nom, téléphone, statut |
-| `network_member_customers` | Relie un membre collectif à ses fiches client locales | réseau, membre, commerce, client |
-| `network_wallets` | Portefeuille collectif d'un membre | soldes de points/tampons, cumul gagné/dépensé |
-| `network_rewards` | Récompenses communes au réseau | coût, stock éventuel, période de validité |
-| `network_transactions` | Historique du portefeuille collectif | commerce partenaire, variation, récompense, clé anti-doublon |
+| `auth.users` | Comptes gérés par Supabase Auth | UUID utilisateur ; créée et gérée par Supabase |
+| `profiles` | Profil applicatif | `id` lié à `auth.users.id`, nom affiché |
+| `tenants` | Commerces inscrits | nom, slug, statut `pending` / `active` / `suspended` |
+| `tenant_members` | Appartenance utilisateur-commerce | utilisateur, commerce, rôle et statut |
+| `platform_admins` | Administrateurs de la plateforme | compte autorisé, actif/inactif |
+| `platform_admin_audit_logs` | Journal des actions Super Admin | auteur, action, cible et métadonnées |
 
-> `platform_admins` et `platform_admin_audit_logs` servent à l'administration globale de Fidigo. Elles ne représentent pas les employés d'un commerce.
+### Fidélité individuelle
 
-## 3. Relations entre les tables
+| Table | Responsabilité | Champs / règles importants |
+|---|---|---|
+| `loyalty_programs` | Programmes d'un commerce | type `points` ou `stamps`, paramètres du programme |
+| `customers` | Clients d'un commerce | nom, téléphone, email facultatif, date de naissance |
+| `loyalty_cards` | Carte d'un client pour un programme | `qr_token` aléatoire, soldes points/tampons, statut |
+| `rewards` | Récompenses proposées | programme associé, coût, description, actif/inactif |
+| `loyalty_transactions` | Historique des mouvements | carte, type, variation, récompense éventuelle, date |
+
+### Réseau collectif
+
+| Table | Responsabilité |
+|---|---|
+| `loyalty_networks` | Programme collectif géré au niveau Fidigo |
+| `network_merchants` | Commerces partenaires d'un réseau |
+| `network_members` | Membres inscrits au réseau |
+| `network_member_customers` | Association explicite entre membre collectif et fiche client locale |
+| `network_wallets` | Soldes collectifs du membre |
+| `network_rewards` | Récompenses communes |
+| `network_transactions` | Historique des opérations collectives |
+
+Les tables du réseau collectif constituent la structure de données. Les parcours complets d'inscription, d'invitation, de crédit/débit et d'échange collectif restent à développer côté serveur ; leur présence en base ne signifie pas que ces parcours sont déjà disponibles dans l'application.
+
+## 3. Relations principales
 
 ```mermaid
 erDiagram
-  AUTH_USERS ||--o| PROFILES : "possède"
-  AUTH_USERS ||--o{ TENANT_MEMBERS : "rejoint"
-  TENANTS ||--o{ TENANT_MEMBERS : "a des membres"
-  TENANTS ||--o{ LOYALTY_PROGRAMS : "configure"
-  TENANTS ||--o{ CUSTOMERS : "enregistre"
-  CUSTOMERS ||--o{ LOYALTY_CARDS : "possède"
-  LOYALTY_PROGRAMS ||--o{ LOYALTY_CARDS : "définit"
-  TENANTS ||--o{ REWARDS : "propose"
-  LOYALTY_CARDS ||--o{ LOYALTY_TRANSACTIONS : "génère"
-  REWARDS ||--o{ LOYALTY_TRANSACTIONS : "peut être utilisée"
-  AUTH_USERS ||--o{ PLATFORM_ADMINS : "peut être"
-  AUTH_USERS ||--o{ PLATFORM_ADMIN_AUDIT_LOGS : "effectue"
-  LOYALTY_NETWORKS ||--o{ NETWORK_MERCHANTS : "accueille"
-  TENANTS ||--o{ NETWORK_MERCHANTS : "participe"
-  LOYALTY_NETWORKS ||--o{ NETWORK_MEMBERS : "inscrit"
-  NETWORK_MEMBERS ||--o{ NETWORK_MEMBER_CUSTOMERS : "relie"
-  CUSTOMERS ||--o{ NETWORK_MEMBER_CUSTOMERS : "associe"
-  NETWORK_MEMBERS ||--o| NETWORK_WALLETS : "possède"
-  LOYALTY_NETWORKS ||--o{ NETWORK_REWARDS : "propose"
-  NETWORK_WALLETS ||--o{ NETWORK_TRANSACTIONS : "génère"
-  NETWORK_MERCHANTS ||--o{ NETWORK_TRANSACTIONS : "enregistre"
-  NETWORK_REWARDS ||--o{ NETWORK_TRANSACTIONS : "peut être utilisée"
+    AUTH_USERS ||--o| PROFILES : profile
+    AUTH_USERS ||--o{ TENANT_MEMBERS : membership
+    TENANTS ||--o{ TENANT_MEMBERS : has
+    TENANTS ||--o{ LOYALTY_PROGRAMS : owns
+    TENANTS ||--o{ CUSTOMERS : registers
+    CUSTOMERS ||--o{ LOYALTY_CARDS : owns
+    LOYALTY_PROGRAMS ||--o{ LOYALTY_CARDS : defines
+    LOYALTY_PROGRAMS ||--o{ REWARDS : offers
+    LOYALTY_CARDS ||--o{ LOYALTY_TRANSACTIONS : records
+    REWARDS o|--o{ LOYALTY_TRANSACTIONS : redeemed_in
+    AUTH_USERS ||--o| PLATFORM_ADMINS : admin_account
+    LOYALTY_NETWORKS ||--o{ NETWORK_MERCHANTS : includes
+    TENANTS ||--o{ NETWORK_MERCHANTS : joins
+    LOYALTY_NETWORKS ||--o{ NETWORK_MEMBERS : enrolls
+    NETWORK_MEMBERS ||--o{ NETWORK_MEMBER_CUSTOMERS : links
+    CUSTOMERS ||--o{ NETWORK_MEMBER_CUSTOMERS : linked_customer
+    NETWORK_MEMBERS ||--o| NETWORK_WALLETS : owns
+    LOYALTY_NETWORKS ||--o{ NETWORK_REWARDS : defines
+    NETWORK_WALLETS ||--o{ NETWORK_TRANSACTIONS : records
 ```
 
-**À retenir :**
-- `auth.users` est la table d'authentification gérée par Supabase. Elle n'est pas créée par les migrations Fidigo.
-- Un commerce peut avoir plusieurs membres et plusieurs programmes individuels.
-- Un commerce peut avoir plusieurs clients et plusieurs récompenses. Chaque nouvelle récompense doit être associée à son programme individuel.
-- Une carte appartient à un client et à un programme du même commerce.
-- Une transaction appartient à une carte du même commerce. Elle peut aussi référencer une récompense.
-- Les administrateurs de Fidigo sont gérés séparément des membres des commerces.
-- Un réseau collectif appartient à Fidigo et peut accueillir plusieurs commerces partenaires.
-- Un membre collectif possède un portefeuille par réseau. Ses fiches client locales peuvent être reliées explicitement à ce membre sans fusionner les données privées des commerces.
+**Règles de cohérence :**
+- Un utilisateur peut être membre de plusieurs commerces si les appartenances correspondantes existent.
+- Un commerce peut posséder plusieurs programmes individuels.
+- Une carte est rattachée à un client et à un programme du même commerce.
+- Une récompense appartient à un programme individuel ; une opération doit vérifier que la carte et la récompense appartiennent au même périmètre autorisé.
+- Les cartes et les transactions d'un commerce ne sont pas automatiquement partagées avec un autre commerce ni avec un réseau collectif.
+- Le QR contient un jeton aléatoire, pas le nom ou le téléphone du client.
 
-## 4. Exemple concret
+## 4. Flux de création d'un commerce
 
-Imaginons le café **Café Jasmin** :
+Le compte Auth du propriétaire doit exister avant la création du commerce. Le flux d'administration Super Admin utilise également un compte Auth déjà créé.
 
-1. Le propriétaire crée son compte : Supabase Auth ajoute l'utilisateur dans `auth.users`, puis le trigger Fidigo crée son profil dans `profiles`.
-2. La fonction `create_merchant_tenant` crée le commerce dans `tenants`, ajoute le propriétaire dans `tenant_members` avec le rôle `owner`, puis crée son programme dans `loyalty_programs`.
-3. Le café enregistre un client dans `customers`.
-4. Une carte est créée dans `loyalty_cards`. Elle reçoit un `qr_token` aléatoire, distinct des informations personnelles du client.
-5. Le café définit un cadeau dans `rewards`.
-6. Lorsqu'une opération de fidélité est effectuée, elle devra mettre à jour le solde de la carte et créer une ligne dans `loyalty_transactions`.
+```mermaid
+sequenceDiagram
+    actor Owner as Propriétaire
+    participant Auth as Supabase Auth
+    participant App as Application / Server Action
+    participant DB as PostgreSQL
+    Owner->>Auth: Créer ou utiliser son compte
+    Auth-->>Owner: UUID utilisateur
+    Owner->>App: Demander la création du commerce
+    App->>DB: create_merchant_tenant(...)
+    DB->>DB: Vérifier l'utilisateur et créer le tenant
+    DB->>DB: Créer tenant_members (owner)
+    DB->>DB: Créer loyalty_programs
+    DB-->>App: Commerce créé
+    App-->>Owner: Accès à l'espace commerçant
+```
 
-## 5. Sécurité et état actuel
+### Création par Super Admin
 
-- Les tables métier ont la **RLS** activée : un membre actif ne peut lire que les données du ou des commerces dont il est membre.
-- Les écritures métier directes depuis le navigateur sont volontairement bloquées dans cette première migration.
-- Les ajouts de points/tampons, inscriptions par QR, créations de clients et échanges de récompenses doivent être réalisés par des opérations serveur sécurisées et atomiques avant une utilisation réelle.
-- Les rôles `owner`, `manager` et `staff` sont enregistrés, mais les règles de lecture actuelles donnent la lecture des données du commerce à tout membre actif. Les permissions fines par rôle restent à mettre en place avant d'ouvrir l'accès aux employés.
-- Les tables d'audit Super Admin sont préparées, mais l'enregistrement automatique des actions d'administration reste à développer.
-- Les tables collectives sont créées avec des lectures limitées et sans écritures directes depuis le navigateur. Les opérations d'inscription au réseau, de crédit/débit du portefeuille et d'échange de récompenses doivent encore être implémentées côté serveur.
-- Ajouter une migration dans GitHub ne l'exécute pas dans Supabase : les scripts doivent être appliqués explicitement dans le SQL Editor, d'abord en environnement de développement.
+```mermaid
+sequenceDiagram
+    actor Admin as Super Admin
+    participant App as Interface d'administration
+    participant DB as PostgreSQL
+    Admin->>App: Créer une fiche commerçant
+    App->>DB: admin_create_merchant(...)
+    DB->>DB: Vérifier is_platform_admin()
+    DB->>DB: Créer tenant en statut pending
+    DB->>DB: Ajouter le propriétaire dans tenant_members
+    DB->>DB: Créer le programme de fidélité
+    DB->>DB: Écrire le journal d'audit prévu
+    DB-->>App: Résultat de création
+    App-->>Admin: Afficher le commerce
+    Admin->>App: Activer ou suspendre le commerce
+    App->>DB: admin_set_merchant_status(...)
+    DB->>DB: Vérifier l'administrateur et modifier le statut
+```
 
-## 6. Exemple de fidélité collective
+Le propriétaire doit avoir un UUID Auth valide. La suspension d'un commerce bloque l'accès métier via les vérifications d'appartenance active ; les données sont conservées.
 
-Fidigo crée le réseau **Fidigo Club** dans `loyalty_networks`, puis accepte Café Jasmin et Salon Élégance dans `network_merchants`. Un client s'inscrit au réseau dans `network_members` et obtient un portefeuille dans `network_wallets`. Ses fiches clients propres à chaque commerce peuvent être associées au compte collectif via `network_member_customers`. Quand il gagne ou dépense des points chez un partenaire, une opération est inscrite dans `network_transactions`. Les récompenses communes sont définies dans `network_rewards`.
+## 5. Flux d'inscription et de création d'une carte client
 
-La carte individuelle d'un commerce reste séparée : ses soldes et son historique ne sont pas automatiquement partagés avec le réseau.
+Le client peut être ajouté manuellement par le commerçant ou être inscrit via le parcours public prévu. La création métier doit passer par la fonction sécurisée prévue, et non par une écriture directe du navigateur.
 
-## 7. Où trouver les définitions SQL ?
+```mermaid
+flowchart TD
+    START([Nouveau client]) --> METHOD{Méthode d'ajout}
+    METHOD -->|Manuel| MERCHANT["Commerçant saisit les informations"]
+    METHOD -->|Inscription autonome| FORM["Client remplit le formulaire"]
+    MERCHANT --> SERVER["Action serveur authentifiée"]
+    FORM --> SERVER
+    SERVER --> CHECK["Vérifier le commerce et les données"]
+    CHECK --> RPC["merchant_create_customer(...)"]
+    RPC --> CUSTOMER["Créer customers"]
+    CUSTOMER --> CARD["Créer loyalty_cards"]
+    CARD --> TOKEN["Générer / associer un qr_token aléatoire"]
+    TOKEN --> DONE["Carte créée et liée au programme"]
+```
 
-Les scripts qui créent réellement les tables et leurs contraintes se trouvent dans ce dossier :
+La fonction `merchant_create_customer` est une opération sécurisée côté base. Les champs email et date de naissance sont disponibles dans le modèle client ; l'email peut être facultatif selon le formulaire et les règles applicatives en vigueur.
 
-- `migrations/20261204160000_platform_admins.sql` : administrateurs Fidigo et journal d'audit.
-- `migrations/20261204170000_fidigo_tenant_core.sql` : commerces, membres, fidélité individuelle, clients et transactions.
-- `migrations/20261204180000_collective_loyalty_networks.sql` : plusieurs programmes individuels par commerce et programmes collectifs Fidigo.
+## 6. Flux du scan QR et attribution de points ou tampons
 
-Pour l'ordre d'installation et les vérifications, lire aussi [../docs/database-migrations.md](../docs/database-migrations.md).
+Le scanner lit le jeton QR de la carte. La recherche doit être limitée au commerce actif du commerçant connecté. Le serveur ne doit jamais accepter un `tenant_id` fourni par le navigateur comme preuve d'autorisation.
+
+```mermaid
+sequenceDiagram
+    actor Merchant as Commerçant
+    participant Camera as Scanner QR
+    participant Action as Server Action
+    participant DB as Supabase / PostgreSQL
+    Merchant->>Camera: Démarrer la caméra
+    Camera->>Camera: Lire le QR et extraire le token
+    Camera->>Action: lookupScannedCardAction(token)
+    Action->>DB: merchant_get_card_by_qr(token)
+    DB->>DB: Vérifier auth.uid(), commerce actif et membership actif
+    DB->>DB: Chercher le token dans le périmètre autorisé
+    DB-->>Action: Carte + client + programme + soldes + statut
+    Action-->>Camera: Afficher la fiche client
+    Merchant->>Camera: Choisir points ou tampon
+    Camera->>Action: addPointsAction(...) ou addStampAction(...)
+    Action->>DB: RPC sécurisée d'attribution
+    DB->>DB: Verrouiller la carte et valider programme/statut
+    DB->>DB: Mettre à jour le solde et insérer la transaction
+    DB-->>Action: Résultat atomique
+    Action-->>Merchant: Confirmer l'opération et actualiser le solde
+```
+
+### Détail des contrôles d'attribution
+
+```mermaid
+flowchart TD
+    A([Demande d'attribution]) --> B["Identifier le commerçant avec auth.uid()"]
+    B --> C{"Membre actif<br/>et commerce actif ?"}
+    C -->|Non| X([Refuser])
+    C -->|Oui| D["Charger et verrouiller la carte"]
+    D --> E{"Carte du commerce<br/>et carte active ?"}
+    E -->|Non| X
+    E -->|Oui| F{"Type de programme"}
+    F -->|Points| G["Valider le nombre de points"]
+    F -->|Tampons| H["Ajouter un tampon selon la règle"]
+    G --> I["Mettre à jour le solde"]
+    H --> I
+    I --> J["Insérer loyalty_transactions"]
+    J --> K([Valider la transaction SQL])
+```
+
+Les RPC d'opérations sont conçues pour réaliser la mise à jour du solde et l'écriture de l'historique dans une même transaction SQL. Une erreur doit annuler l'ensemble de l'opération.
+
+## 7. Flux d'utilisation d'une récompense
+
+```mermaid
+sequenceDiagram
+    actor Merchant as Commerçant
+    participant App as Application
+    participant DB as PostgreSQL
+    Merchant->>App: Sélectionner une carte et une récompense
+    App->>DB: merchant_redeem_reward(card_id, reward_id)
+    DB->>DB: Vérifier le commerçant et le statut de la carte
+    DB->>DB: Vérifier que la récompense est active et liée au bon programme
+    DB->>DB: Verrouiller la carte et vérifier le solde
+    alt Solde suffisant et récompense valide
+        DB->>DB: Déduire le coût de la récompense
+        DB->>DB: Insérer la transaction de dépense
+        DB-->>App: Échange validé
+    else Validation impossible
+        DB-->>App: Refus sans modification du solde
+    end
+    App-->>Merchant: Afficher le résultat
+```
+
+La modification d'une récompense passe par `merchant_update_reward`. La suppression via `merchant_delete_reward` est refusée si des transactions y font référence ; dans ce cas, la récompense doit être désactivée plutôt que supprimée afin de préserver l'historique.
+
+## 8. Flux de blocage et déblocage d'une carte
+
+```mermaid
+flowchart TD
+    A([Commerçant ouvre la fiche client]) --> B["Choisir Bloquer ou Débloquer"]
+    B --> C["Action serveur : merchant_set_loyalty_card_status"]
+    C --> D["Vérifier l'utilisateur et son commerce actif"]
+    D --> E["Vérifier que la carte appartient au commerce"]
+    E --> F["Verrouiller la carte et changer son statut"]
+    F --> G["Conserver les soldes et l'historique"]
+    G --> H([Carte bloquée ou réactivée])
+    H --> I["Les opérations de fidélité refusent une carte bloquée"]
+```
+
+Le blocage ne supprime pas la carte, ne modifie pas les soldes et ne supprime pas les transactions.
+
+## 9. Isolation multi-commerce et sécurité RLS
+
+```mermaid
+flowchart TD
+    REQ["Requête d'un utilisateur connecté"] --> UID["Lire auth.uid() côté Supabase"]
+    UID --> MEMBER{"Appartenance active<br/>au commerce ?"}
+    MEMBER -->|Non| DENY["Refuser l'accès"]
+    MEMBER -->|Oui| TENANT{"Commerce actif ?"}
+    TENANT -->|Non| DENY
+    TENANT -->|Oui| POLICY["Appliquer les politiques RLS"]
+    POLICY --> READ["Autoriser uniquement les lignes du périmètre"]
+    POLICY --> WRITE["Écriture métier via RPC autorisée"]
+    WRITE --> VALIDATE["Revalider carte, programme, récompense et statut"]
+    VALIDATE --> COMMIT["Écriture atomique + historique"]
+```
+
+Principes obligatoires :
+- RLS activée sur les tables exposées.
+- L'identité provient de `auth.uid()`, jamais d'un identifiant utilisateur déclaré par le client.
+- Le commerce autorisé est déterminé côté serveur à partir des appartenances.
+- Ne pas faire confiance à un `tenant_id` envoyé par le navigateur.
+- Les soldes ne sont jamais modifiés directement depuis le navigateur.
+- Les RPC sensibles vérifient le commerce, le programme, la carte, son statut et la récompense.
+- Les fonctions privilégiées doivent avoir des droits d'exécution limités ; aucune clé `service_role` ne doit être exposée au client.
+- Les rôles `owner`, `manager` et `staff` existent dans les données, mais des permissions métier détaillées par rôle restent à compléter avant d'ouvrir toutes les fonctions aux employés.
+
+## 10. Migrations SQL et ordre d'application
+
+Les migrations doivent être appliquées dans l'ordre chronologique de leur préfixe :
+
+| Ordre | Fichier | Apport principal |
+|---:|---|---|
+| 1 | `20261204160000_platform_admins.sql` | Administrateurs de la plateforme, audit et fonction de vérification admin |
+| 2 | `20261204170000_fidigo_tenant_core.sql` | Profils, commerces, membres, programmes, clients, cartes, récompenses, transactions, RLS |
+| 3 | `20261204180000_collective_loyalty_networks.sql` | Programmes multiples, réseaux collectifs, partenaires, membres, portefeuilles et transactions collectives |
+| 4 | `20261204220000_platform_admin_merchant_management.sql` | Lecture Super Admin et création sécurisée de commerçants |
+| 5 | `20261204230000_platform_admin_merchant_status.sql` | Activation/suspension des commerces et contrôle d'accès associé |
+| 6 | `20261205090000_secure_loyalty_operations.sql` | RPC sécurisées pour créer clients/récompenses, attribuer points/tampons et échanger une récompense |
+| 7 | `20261205100000_customer_birthdate_email.sql` | Email et date de naissance client, évolution de la fonction de création |
+| 8 | `20261205110000_customer_card_status.sql` | Blocage/déblocage sécurisé d'une carte |
+| 9 | `20261205120000_reward_management.sql` | Modification et suppression contrôlée des récompenses |
+| 10 | `20261205130000_merchant_qr_card_lookup.sql` | Recherche sécurisée d'une carte à partir de son QR token |
+
+### Procédure d'application
+
+1. Vérifier le projet Supabase ciblé (développement ou production).
+2. Ouvrir le SQL Editor Supabase.
+3. Appliquer les migrations dans l'ordre ci-dessus, sans sauter de dépendance.
+4. Vérifier le résultat de chaque script avant de passer au suivant.
+5. Tester avec au moins deux commerces et deux comptes différents pour contrôler l'isolation.
+6. Ne pas considérer une migration comme exécutée simplement parce qu'elle est présente sur GitHub.
+
+Pour une base existante, vérifier l'historique réel des migrations déjà exécutées avant de rejouer un script. Ne pas exécuter aveuglément une migration déjà appliquée si elle n'est pas idempotente.
+
+## 11. RPC principales
+
+| Fonction | Usage | Contrôles essentiels |
+|---|---|---|
+| `is_platform_admin()` | Vérifier le statut Super Admin | utilisateur authentifié et admin actif |
+| `create_merchant_tenant(...)` | Créer l'espace commerçant | création du commerce, membership owner et programme |
+| `admin_create_merchant(...)` | Création par Super Admin | admin actif, création et audit |
+| `admin_set_merchant_status(...)` | Activer/suspendre un commerce | admin actif, statut autorisé et audit |
+| `is_active_tenant_member(...)` | Vérifier l'accès métier | membership actif et commerce actif |
+| `merchant_create_customer(...)` | Ajouter un client et sa carte | utilisateur et commerce autorisés, données validées |
+| `merchant_create_reward(...)` | Créer une récompense | programme appartenant au commerce |
+| `merchant_add_points(...)` | Ajouter des points | carte active, programme points, validation et transaction |
+| `merchant_add_stamp(...)` | Ajouter un tampon | carte active, programme tampons, validation et transaction |
+| `merchant_redeem_reward(...)` | Échanger une récompense | carte active, récompense active du bon programme, solde suffisant |
+| `merchant_set_loyalty_card_status(...)` | Bloquer/débloquer une carte | carte appartenant au commerce actif |
+| `merchant_update_reward(...)` | Modifier une récompense | récompense du commerce et valeurs valides |
+| `merchant_delete_reward(...)` | Supprimer une récompense | suppression uniquement si aucune transaction ne la référence |
+| `merchant_get_card_by_qr(...)` | Retrouver une carte avec son QR token | utilisateur connecté, commerce actif, membership actif et token correspondant |
+
+Les signatures SQL exactes et les droits `GRANT/REVOKE` font foi dans les fichiers de migration. Ce tableau est un index fonctionnel, pas un remplacement des définitions SQL.
+
+## 12. Vérifications fonctionnelles avant lancement
+
+- [ ] Un propriétaire peut accéder uniquement à son commerce actif.
+- [ ] Un utilisateur sans appartenance ne peut pas lire les clients ou cartes du commerce.
+- [ ] Un commerce suspendu ne peut plus effectuer d'opérations métier.
+- [ ] Un commerçant peut créer un client et une carte.
+- [ ] Le QR token permet de retrouver une carte uniquement depuis le commerce autorisé.
+- [ ] Un QR token d'un autre commerce ne révèle aucune information client.
+- [ ] Un programme points accepte l'ajout de points et refuse l'ajout de tampons.
+- [ ] Un programme tampons accepte l'ajout de tampons et refuse l'ajout de points.
+- [ ] Une carte bloquée ne peut recevoir ni points ni tampons ni être utilisée pour une récompense.
+- [ ] Une récompense inactive ou appartenant à un autre programme est refusée.
+- [ ] Un échange impossible ne modifie pas le solde.
+- [ ] Chaque opération validée crée une ligne d'historique cohérente.
+- [ ] La modification/suppression d'une récompense préserve l'historique existant.
+- [ ] Les parcours QR sont testés sur plusieurs navigateurs et appareils mobiles.
+
+## 13. Fonctionnalités reportées ou incomplètes
+
+- Les opérations complètes du réseau collectif (adhésion, invitation, portefeuille, transactions et récompenses) doivent encore être développées côté serveur.
+- Les permissions fines par rôle commerçant restent à définir.
+- L'audit automatique de toutes les actions Super Admin doit être vérifié et complété.
+- Les notifications SMS, Wallet Apple/Google, intégrations de caisse et application mobile native ne font pas partie du MVP actuel.
+- L'authentification SMS nécessite un fournisseur SMS Supabase configuré et testé ; ne pas annoncer cette fonctionnalité comme opérationnelle avant validation réelle.
+
+## 14. Documents liés
+
+- [Guide détaillé des migrations](../docs/database-migrations.md) — procédure et explications complémentaires.
+- [Dossier des migrations SQL](./migrations/) — définitions exécutables de la structure, des politiques et des fonctions.
