@@ -36,14 +36,16 @@ self.addEventListener("notificationclick", (event) => {
     event.notification.data && event.notification.data.url ? event.notification.data.url : "/",
     self.location.origin,
   );
-  if (destination.origin !== self.location.origin) return;
+  if (destination.protocol !== "https:" && destination.origin !== self.location.origin) return;
 
   event.waitUntil((async () => {
-    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-    for (const client of windows) {
-      if (client.url.startsWith(self.location.origin) && "focus" in client) {
-        await client.navigate(destination.href);
-        return client.focus();
+    if (destination.origin === self.location.origin) {
+      const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      for (const client of windows) {
+        if (client.url.startsWith(self.location.origin) && "focus" in client) {
+          await client.navigate(destination.href);
+          return client.focus();
+        }
       }
     }
     return self.clients.openWindow(destination.href);
