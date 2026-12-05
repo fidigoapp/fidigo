@@ -657,6 +657,15 @@ begin
        or v_existing_payment.payment_method <> p_payment_method then
       raise exception 'Idempotency key already used for a different payment' using errcode = '23505';
     end if;
+    insert into public.commercial_operation_logs (
+      tenant_id, actor_user_id, action, outcome, entity_type, entity_id, reason_code, message, details
+    ) values (
+      v_invoice.tenant_id, v_actor, 'payment.idempotent_replay', 'review', 'payment',
+      v_existing_payment.id::text, 'IDEMPOTENT_REPLAY',
+      'Tentative de règlement répétée : le paiement déjà enregistré a été retourné.',
+      jsonb_build_object('invoice_id', p_invoice_id, 'payment_id', v_existing_payment.id,
+        'idempotency_key', p_idempotency_key)
+    );
     return v_existing_payment.id;
   end if;
 
