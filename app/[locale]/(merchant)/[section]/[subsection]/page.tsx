@@ -8,7 +8,7 @@ import { isLocale } from "@/lib/i18n/config";
 import { createClient } from "@/lib/supabase/server";
 import { isPlatformAdmin } from "@/lib/auth/platform-admin";
 import { DEFAULT_MERCHANT_BRANDING, normalizeMerchantBranding } from "@/features/settings/types/merchant-branding";
-import { merchantHasFeature } from "@/features/subscriptions/data/get-merchant-feature-access";
+import { getMerchantFeatureAccess, merchantHasFeature } from "@/features/subscriptions/data/get-merchant-feature-access";
 
 type Props = { params: Promise<{ locale: string; section: string; subsection: string }> };
 const tabs = ["business", "account", "customer-enrollment", "program"] as const;
@@ -22,7 +22,12 @@ async function SettingsDetailContent({ params }: Props) {
   const { data, error } = await supabase.auth.getClaims();
   if (error || !data?.claims?.sub) redirect("/" + locale + "/login");
   if (await isPlatformAdmin()) redirect("/" + locale + "/super-admin");
-  if (subsection === "customer-enrollment" && (!(await merchantHasFeature("enrollment_customization")) || !(await merchantHasFeature("branding")))) notFound();
+  const features = await getMerchantFeatureAccess();
+  if (subsection === "customer-enrollment" && !(
+    features.includes("branding")
+    || (features.includes("qr_enrollment") && features.includes("enrollment_customization"))
+    || features.includes("pwa_install")
+  )) notFound();
   if (subsection === "program" && !(await merchantHasFeature("program"))) notFound();
 
   const result = await getMerchantDashboardData(locale);
@@ -41,7 +46,7 @@ async function SettingsDetailContent({ params }: Props) {
     ? normalizeMerchantBranding(brandingRow.settings)
     : DEFAULT_MERCHANT_BRANDING;
 
-  return <MerchantSettings locale={locale} tab={subsection as (typeof tabs)[number]} initialBrandingSettings={initialBrandingSettings} initialLogoUrl={brandingRow?.logo_url ?? null} tenantName={merchant.tenantName} tenantSlug={merchant.tenantSlug} accountName={merchant.accountName} accountEmail={merchant.accountEmail} accountPhone={merchant.accountPhone} programName={merchant.programName} programType={merchant.programType} stampsTarget={merchant.stampsTarget} />;
+  return <MerchantSettings locale={locale} tab={subsection as (typeof tabs)[number]} initialBrandingSettings={initialBrandingSettings} initialLogoUrl={brandingRow?.logo_url ?? null} features={features} tenantName={merchant.tenantName} tenantSlug={merchant.tenantSlug} accountName={merchant.accountName} accountEmail={merchant.accountEmail} accountPhone={merchant.accountPhone} programName={merchant.programName} programType={merchant.programType} stampsTarget={merchant.stampsTarget} />;
 }
 
 export default function MerchantSettingsDetailRoute(props: Props) {
