@@ -1,4 +1,6 @@
-import { Building2, Globe2, Mail, Phone, UserRound, type LucideIcon } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeft, Building2, Globe2, Mail, Phone, UserRound, type LucideIcon } from "lucide-react";
+import { MerchantEnrollmentCustomizer } from "@/features/settings/components/merchant-enrollment-customizer";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { Locale } from "@/lib/i18n/config";
@@ -6,12 +8,14 @@ import type { Locale } from "@/lib/i18n/config";
 type MerchantSettingsProps = {
   locale: Locale;
   tenantName: string;
+  tenantSlug: string;
   accountName: string | null;
   accountEmail: string | null;
   accountPhone: string | null;
   programName: string | null;
   programType: "points" | "stamps" | null;
   stampsTarget: number;
+  tab?: "business" | "account" | "customer-enrollment" | "program";
 };
 
 function Detail({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
@@ -28,17 +32,32 @@ function Detail({ icon: Icon, label, value }: { icon: LucideIcon; label: string;
   );
 }
 
+function EnrollmentField({ label, required, icon: Icon }: { label: string; required: boolean; icon: LucideIcon }) {
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-background px-3 py-3">
+      <div className="flex min-w-0 items-center gap-2.5">
+        <Icon aria-hidden="true" className="size-4 shrink-0 text-secondary-text" />
+        <span className="text-sm font-medium">{label}</span>
+      </div>
+      <Badge variant={required ? "success" : "outline"}>{required ? "Obligatoire" : "Facultatif"}</Badge>
+    </div>
+  );
+}
+
 export function MerchantSettings({
   locale,
   tenantName,
+  tenantSlug,
   accountName,
   accountEmail,
   accountPhone,
   programName,
   programType,
   stampsTarget,
+  tab = "business",
 }: MerchantSettingsProps) {
   const isFrench = locale === "fr";
+  const tabTitle = ({ business: isFrench ? "Informations du commerce" : "معلومات المحل", account: isFrench ? "Mon compte" : "حسابي", "customer-enrollment": isFrench ? "Inscription des clients" : "تسجيل الحرفاء", program: isFrench ? "Programme & préférences" : "برنامج الوفاء والتفضيلات" })[tab];
   const labels = isFrench
     ? {
         title: "Paramètres du commerce",
@@ -61,6 +80,22 @@ export function MerchantSettings({
         readOnly: "Informations du compte connecté",
         missing: "Non renseigné",
         note: "L’adresse postale et le logo ne sont pas encore enregistrés dans le profil commerce. La langue se change avec le sélecteur en haut de page.",
+        enrollment: "Inscription autonome des clients",
+        enrollmentDescription: "Préparez le formulaire que vos clients verront après avoir scanné le QR code de votre commerce.",
+        formFields: "Informations demandées au client",
+        firstName: "Prénom",
+        lastName: "Nom",
+        customerPhone: "Numéro de téléphone",
+        customerEmail: "Adresse e-mail",
+        birthDate: "Date de naissance",
+        required: "Obligatoire",
+        optional: "Facultatif",
+        qrTitle: "QR code d’inscription",
+        qrDescription: "Ce QR code permettra à vos clients d’ouvrir directement votre formulaire d’inscription.",
+        qrPending: "Le lien et le QR code seront générés lors de l’activation de l’inscription.",
+        preview: "Aperçu de l’inscription",
+        previewText: "Le client pourra créer sa carte sans installer d’application.",
+        setup: "Configuration visuelle — en attente de connexion à l’inscription réelle",
       }
     : {
         title: "إعدادات المحل",
@@ -83,16 +118,33 @@ export function MerchantSettings({
         readOnly: "معلومات الحساب المتصل",
         missing: "موش معبّى",
         note: "العنوان والشعار موش مسجلين توّة في ملف المحل. تنجم تبدّل اللغة من القائمة اللي فوق.",
+        enrollment: "تسجيل الحرفاء وحدهم",
+        enrollmentDescription: "حضّر الاستمارة اللي يشوفها الحريف بعد ما يعمل scan لـ QR متاع المحل.",
+        formFields: "المعلومات المطلوبة من الحريف",
+        firstName: "الاسم",
+        lastName: "اللقب",
+        customerPhone: "رقم التليفون",
+        customerEmail: "البريد الإلكتروني",
+        birthDate: "تاريخ الولادة",
+        required: "إجباري",
+        optional: "اختياري",
+        qrTitle: "QR code للتسجيل",
+        qrDescription: "الحريف ينجم يفتح استمارة التسجيل مباشرة بالكود هذا.",
+        qrPending: "الرابط والـ QR code يتعملوا وقت تفعيل التسجيل.",
+        preview: "معاينة التسجيل",
+        previewText: "الحريف ينجم يعمل بطاقة وفاء من غير ما يثبت تطبيق.",
+        setup: "إعداد بصري — يستنى ربط التسجيل الحقيقي",
       };
 
   return (
     <section id="settings" className="scroll-mt-24 space-y-4">
       <div>
-        <p className="text-sm font-medium text-primary">{labels.readOnly}</p>
-        <h2 className="mt-1 font-heading text-xl font-semibold">{labels.title}</h2>
-        <p className="mt-1 text-sm text-secondary-text">{labels.description}</p>
+        <Link href={"/" + locale + "/settings"} className="inline-flex items-center gap-2 text-sm font-medium text-secondary-text hover:text-foreground"><ArrowLeft className="size-4" />{isFrench ? "Retour aux paramètres" : "الرجوع للإعدادات"}</Link>
+        <p className="mt-3 text-sm font-medium text-primary">{labels.readOnly}</p>
+        <h2 className="mt-1 font-heading text-xl font-semibold">{tabTitle}</h2>
       </div>
 
+      {tab === "business" ? (
       <Card className="shadow-sm">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
@@ -107,6 +159,8 @@ export function MerchantSettings({
         </CardContent>
       </Card>
 
+      ) : null}
+      {tab === "account" ? (
       <Card className="shadow-sm">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
@@ -122,6 +176,11 @@ export function MerchantSettings({
         </CardContent>
       </Card>
 
+      ) : null}
+      {tab === "customer-enrollment" ? (
+        <MerchantEnrollmentCustomizer locale={locale} tenantName={tenantName} tenantSlug={tenantSlug} programName={programName} programType={programType} stampsTarget={stampsTarget} />
+      ) : null}
+      {tab === "program" ? (
       <Card className="shadow-sm">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
@@ -149,6 +208,7 @@ export function MerchantSettings({
           <p className="text-xs leading-5 text-secondary-text">{labels.note}</p>
         </CardContent>
       </Card>
+      ) : null}
     </section>
   );
 }

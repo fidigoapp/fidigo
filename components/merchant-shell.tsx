@@ -180,7 +180,7 @@ export function MerchantShell({ children, locale, merchantName, accountName }: M
             </Button>
             <p className="hidden text-sm text-secondary-text sm:block">
               {t.merchantSpace} <span aria-hidden="true" className="px-1">/</span>{" "}
-              <span className="font-medium text-foreground">{navigation.find((item) => item.href === pathname)?.label ?? (pathname === basePath + "/settings" ? t.settings : t.overview)}</span>
+              <span className="font-medium text-foreground">{navigation.find((item) => item.href === pathname)?.label ?? (pathname === basePath + "/settings" || pathname.startsWith(basePath + "/settings/") ? t.settings : t.overview)}</span>
             </p>
             <Image src="/logo.svg" alt="Fidigo" width={120} height={39} className="h-6 w-auto object-contain sm:hidden" />
           </div>
