@@ -24,6 +24,7 @@ export function MerchantLoyaltyPrograms({ locale, programs, used, limit }: { loc
   const ar = locale === "ar-TN";
   const [selected, setSelected] = useState<Program | null>(() => programs.find(program => !program.setupCompleted) ?? null);
   const [showCreate, setShowCreate] = useState(false);
+  const [editingDetails, setEditingDetails] = useState(false);
   const [createState, createAction, creating] = useActionState(createLoyaltyProgramAction, initialState);
   const [editState, editAction, editing] = useActionState(updateLoyaltyProgramAction, initialState);
   const [pending, startTransition] = useTransition();
@@ -99,8 +100,8 @@ export function MerchantLoyaltyPrograms({ locale, programs, used, limit }: { loc
               <div className="mt-5 rounded-lg bg-muted/50 p-3 text-sm"><p className="font-medium">{program.programType === "stamps" ? `${program.stampsTarget} ${t.stamps} = 1 ${t.reward.toLowerCase()}` : `${program.pointsPerTnd} ${t.points} / TND`}</p><p className="mt-1 text-secondary-text">{program.rewardDescription || t.noReward}</p></div>
               <p className="mt-3 text-xs text-secondary-text">{program.rewardsCount} {t.rewardsCount}</p>
               <div className="mt-auto flex flex-wrap gap-2 pt-5">
-                <button type="button" onClick={() => setSelected(program)} className={buttonClass + " flex-1 border border-border bg-background"}>{t.details}</button>
-                <button type="button" onClick={() => setSelected(program)} className={buttonClass + " bg-primary text-primary-foreground"}>{t.edit}</button>
+                <button type="button" onClick={() => { setSelected(program); setEditingDetails(false); }} className={buttonClass + " flex-1 border border-border bg-background"}>{t.details}</button>
+                <button type="button" onClick={() => { setSelected(program); setEditingDetails(true); }} className={buttonClass + " bg-primary text-primary-foreground"}>{t.edit}</button>
                 <button type="button" disabled={pending} onClick={() => startTransition(async () => { const result = await setLoyaltyProgramStatusAction(program.id, !program.isActive); setStatusMessage(result.message); })} className={buttonClass + " border border-border bg-background"}>{program.isActive ? t.disable : t.enable}</button>
               </div>
             </article>
@@ -108,10 +109,25 @@ export function MerchantLoyaltyPrograms({ locale, programs, used, limit }: { loc
         </div>
       )}
       {showCreate || selected ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) { setShowCreate(false); setSelected(null); } }}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) { setShowCreate(false); setSelected(null); setEditingDetails(false); } }}>
           <section role="dialog" aria-modal="true" aria-labelledby="program-modal-title" className="my-auto max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-border bg-card p-6 shadow-2xl">
             <div className="mb-5 flex items-center justify-between gap-3"><h2 id="program-modal-title" className="font-heading text-xl font-semibold">{selected ? t.editTitle : t.createTitle}</h2><button type="button" onClick={() => { setShowCreate(false); setSelected(null); }} aria-label={t.close} className="rounded-lg px-3 py-2 text-secondary-text hover:bg-muted">✕</button></div>
-            {selected ? <ProgramForm key={selected.id} program={selected} action={editAction} state={editState} pending={editing} onCancel={() => setSelected(null)} /> : <ProgramForm action={createAction} state={createState} pending={creating} onCancel={() => setShowCreate(false)} />}
+            {selected && !editingDetails ? (
+              <div className="space-y-5" dir={ar ? "rtl" : "ltr"}>
+                <div className="rounded-xl bg-muted/50 p-4">
+                  <p className="text-sm text-secondary-text">{selected.programType === "stamps" ? t.stamps : t.points}</p>
+                  <h3 className="mt-1 text-lg font-semibold">{selected.name}</h3>
+                  <p className="mt-3 text-sm">{selected.programType === "stamps" ? `${selected.stampsTarget} ${t.stamps} = 1 ${t.reward.toLowerCase()}` : `${selected.pointsPerTnd} ${t.points} / TND`}</p>
+                  <p className="mt-2 text-sm text-secondary-text">{selected.rewardDescription || t.noReward}</p>
+                </div>
+                <p className="text-sm text-secondary-text">{selected.isActive ? t.activeHelp : t.inactiveHelp}</p>
+                <p className="text-sm text-secondary-text">{selected.rewardsCount} {t.rewardsCount}</p>
+                <div className="flex justify-end gap-2">
+                  <button type="button" onClick={() => setSelected(null)} className={buttonClass + " border border-border bg-background"}>{t.close}</button>
+                  <button type="button" onClick={() => setEditingDetails(true)} className={buttonClass + " bg-primary text-primary-foreground"}>{t.edit}</button>
+                </div>
+              </div>
+            ) : selected ? <ProgramForm key={selected.id} program={selected} action={editAction} state={editState} pending={editing} onCancel={() => { setEditingDetails(false); setSelected(null); }} /> : <ProgramForm action={createAction} state={createState} pending={creating} onCancel={() => setShowCreate(false)} />}
           </section>
         </div>
       ) : null}
