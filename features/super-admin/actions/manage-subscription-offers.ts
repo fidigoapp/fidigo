@@ -15,6 +15,17 @@ function isValidDateOnly(value: string) {
 
 export type OfferActionResult = { success: boolean; message: string };
 
+function friendlyAssignmentError(error: { code?: string; message?: string }) {
+  if (error.code === "23P01" || error.message?.toLowerCase().includes("overlaps an already invoiced period")) {
+    return "Affectation refusée : la période choisie chevauche une période déjà facturée ou annulée. Choisissez une date après la dernière période réservée.";
+  }
+  if (error.code === "42501") return "Affectation refusée : cette offre n’est pas autorisée pour ce commerce ou votre accès administrateur est insuffisant.";
+  if (error.code === "P0002") return "Affectation refusée : le commerce ou l’offre est introuvable ou inactive.";
+  if (error.code === "23505") return "Affectation refusée : une facture existe déjà pour cette période. Vérifiez l’historique avant de réessayer.";
+  return "Impossible d’affecter cette offre. Consultez le journal commercial pour le motif et la référence technique.";
+}
+
+
 async function logCommercialOutcome(tenantId: string | null, action: string, outcome: "ko" | "review" | "system_error", message: string, reasonCode: string, details: Record<string, unknown> = {}) {
   try {
     const supabase = await createClient();
@@ -195,8 +206,9 @@ export async function assignSubscriptionOfferAction(formData: FormData): Promise
   });
   if (error) {
     console.error("[Fidigo] Assign subscription offer failed:", error);
-    await logCommercialOutcome(tenantId, "subscription.assign", "ko", error.message || "Impossible d'affecter cette offre.", error.code || "ASSIGNMENT_REJECTED", { offer_id: offerId, billing_interval: billingInterval, starts_on: startsOn });
-    return { success: false, message: error.message || "Impossible d'affecter cette offre." };
+    const friendlyMessage = friendlyAssignmentError(error);
+    await logCommercialOutcome(tenantId, "subscription.assign", "ko", friendlyMessage, error.code || "ASSIGNMENT_REJECTED", { offer_id: offerId, billing_interval: billingInterval, starts_on: startsOn, database_message: error.message });
+    return { success: false, message: friendlyMessage };
   }
 
   revalidatePath("/fr/super-admin/offers");
