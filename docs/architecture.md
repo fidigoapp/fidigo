@@ -132,6 +132,10 @@ Les données techniques qui doivent rester lisibles de gauche à droite gardent 
 
 Ne pas inverser manuellement les icônes ou les logos. Les icônes directionnelles peuvent être inversées uniquement si leur sens visuel l'exige.
 
+### Sélecteurs natifs (select)
+
+Les champs `select` natifs partagent leur apparence dans `app/globals.css` : flèche SVG intégrée au fond du champ, centrée verticalement et positionnée avec les propriétés logiques pour le français (LTR) et l'arabe tunisien (RTL). Ne pas ajouter une deuxième icône `ChevronDown` positionnée en absolu à côté d'un `select`, car son alignement dépendrait de la hauteur et des marges du conteneur. Les composants peuvent conserver leurs classes de hauteur, bordure, couleur et focus ; le style global gère uniquement la flèche et l'espace qui lui est réservé.
+
 ## 4. Convention d'une feature
 
 Exemple pour `features/customers` :
