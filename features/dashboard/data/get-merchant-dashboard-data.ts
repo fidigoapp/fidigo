@@ -160,11 +160,11 @@ export async function getMerchantDashboardData(
     supabase.from("loyalty_cards").select("id", { count: "exact", head: true }).eq("tenant_id", tenant.id).eq("status", "active"),
     supabase.from("rewards").select("id", { count: "exact", head: true }).eq("tenant_id", tenant.id).eq("is_active", true),
     supabase.from("loyalty_transactions").select("id", { count: "exact", head: true }).eq("tenant_id", tenant.id).eq("transaction_type", "redeem"),
-    supabase.from("loyalty_programs").select("id, name, program_type, points_per_tnd, stamps_target, reward_description, setup_completed_at, is_active, version_number, lifecycle_status, transition_ends_at, accepts_new_members").eq("tenant_id", tenant.id).eq("is_active", true).order("created_at", { ascending: true }).limit(1).maybeSingle(),
-    supabase.from("loyalty_programs").select("id, name, program_type, points_per_tnd, stamps_target, reward_description, setup_completed_at, is_active").eq("tenant_id", tenant.id).order("created_at", { ascending: true }),
+    supabase.from("loyalty_programs").select("id, name, program_type, points_per_tnd, stamps_target, reward_description, setup_completed_at, is_active, version_number, lifecycle_status, transition_ends_at, accepts_new_members").eq("tenant_id", tenant.id).eq("is_active", true).eq("lifecycle_status", "active").eq("accepts_new_members", true).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+    supabase.from("loyalty_programs").select("id, name, program_type, points_per_tnd, stamps_target, reward_description, setup_completed_at, is_active, version_number, lifecycle_status, transition_ends_at, accepts_new_members, program_family_id").eq("tenant_id", tenant.id).order("created_at", { ascending: false }),
     supabase.from("rewards").select("id, name, description, points_cost, stamps_cost, loyalty_program_id, is_active").eq("tenant_id", tenant.id),
     supabase.from("loyalty_transactions").select("id, transaction_type, points_delta, stamps_delta, note, created_at, loyalty_card_id, reward_id").eq("tenant_id", tenant.id).order("created_at", { ascending: false }).limit(8),
-    supabase.from("loyalty_programs").select("id", { count: "exact", head: true }).eq("tenant_id", tenant.id),
+    supabase.from("loyalty_programs").select("program_family_id").eq("tenant_id", tenant.id),
     supabase.rpc("merchant_get_usage_limits").maybeSingle(),
   ]);
 
@@ -263,7 +263,7 @@ export async function getMerchantDashboardData(
           isActive: reward.is_active,
         })),
       usage: {
-        programs: programsCountResult.count ?? 0,
+        programs: new Set((programsCountResult.data ?? []).map((program) => program.program_family_id)).size,
         maxPrograms: subscriptionResult.data?.max_programs ?? null,
         customers: customersResult.count ?? 0,
         maxCustomers: subscriptionResult.data?.max_customers ?? null,
