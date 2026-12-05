@@ -51,7 +51,7 @@ export function MerchantSectionPage({ locale, data, section, customersPage, cust
           <Card><CardHeader><CardTitle>{data.programName ?? t.noActiveProgram}</CardTitle><CardDescription>{data.programDescription ?? (fr ? "Aucune description disponible." : "ما فماش وصف متوفر.")}</CardDescription></CardHeader><CardContent className="flex flex-wrap items-center gap-3"><Badge variant={data.programType ? "success" : "outline"}>{data.programType === "points" ? t.pointsProgram : data.programType === "stamps" ? t.stampsProgram : t.noActiveProgram}</Badge>{data.programType === "stamps" ? <Badge variant="outline">{data.stampsTarget} {fr ? "tampons requis" : "طوابع مطلوبة"}</Badge> : null}</CardContent></Card>
         </section>
       ) : section === "settings" ? (
-        <MerchantSettings locale={locale} tenantName={data.tenantName} accountName={data.accountName} accountEmail={data.accountEmail} accountPhone={data.accountPhone} programName={data.programName} programType={data.programType} stampsTarget={data.stampsTarget} />
+        <MerchantSettings locale={locale} tenantName={data.tenantName} tenantSlug={data.tenantSlug} accountName={data.accountName} accountEmail={data.accountEmail} accountPhone={data.accountPhone} programName={data.programName} programType={data.programType} stampsTarget={data.stampsTarget} />
       ) : (
         <MerchantQrScanner locale={locale} />
       )}
