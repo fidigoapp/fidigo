@@ -80,7 +80,10 @@ export async function saveSubscriptionOfferAction(formData: FormData): Promise<O
   }
 
   const supabase = await createClient();
-  const { data: savedOfferId, error } = await supabase.rpc("admin_upsert_subscription_offer", {
+  const rpcName = offerType === "custom" && isActive
+    ? "admin_upsert_and_assign_custom_subscription_offer"
+    : "admin_upsert_subscription_offer";
+  const rpcArgs = {
     p_offer_id: offerId,
     p_name: name,
     p_description: description,
@@ -92,24 +95,18 @@ export async function saveSubscriptionOfferAction(formData: FormData): Promise<O
     p_offer_type: offerType,
     p_tenant_id: tenantId,
     p_is_active: isActive,
-  });
+    ...(rpcName === "admin_upsert_and_assign_custom_subscription_offer"
+      ? { p_billing_interval: billingInterval, p_start_date: startsOn }
+      : {}),
+  };
+  const { error } = rpcName === "admin_upsert_and_assign_custom_subscription_offer"
+    ? await supabase.rpc(rpcName, rpcArgs)
+    : await supabase.rpc(rpcName, rpcArgs);
 
   if (error) {
     console.error("[Fidigo] Save subscription offer failed:", error);
+    await logCommercialOutcome(tenantId, "offer.save", "system_error", error.message || "Impossible d’enregistrer cette offre.", error.code || "OFFER_SAVE_FAILED", { offer_type: offerType, offer_id: offerId });
     return { success: false, message: error.message || "Impossible d'enregistrer cette offre." };
-  }
-
-  if (offerType === "custom" && isActive && typeof savedOfferId === "string") {
-    const { error: assignmentError } = await supabase.rpc("admin_assign_subscription_offer", {
-      p_tenant_id: tenantId,
-      p_offer_id: savedOfferId,
-      p_billing_interval: billingInterval,
-      p_start_date: startsOn,
-    });
-    if (assignmentError) {
-      console.error("[Fidigo] Custom offer assignment failed:", assignmentError);
-      return { success: false, message: assignmentError.message || "L’offre a été enregistrée, mais son affectation a échoué." };
-    }
   }
 
   revalidatePath("/fr/super-admin/offers");
