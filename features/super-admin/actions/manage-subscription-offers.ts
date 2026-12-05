@@ -58,24 +58,29 @@ export async function saveSubscriptionOfferAction(formData: FormData): Promise<O
   const startsOn = String(formData.get("startsOn") ?? "").trim();
   const billingInterval = String(formData.get("billingInterval") ?? "monthly");
 
-  if (offerId && !uuidPattern.test(offerId)) return { success: false, message: "Offre invalide." };
-  if (name.length < 2 || name.length > 120) return { success: false, message: "Le nom doit contenir entre 2 et 120 caractères." };
-  if (description.length > 1000) return { success: false, message: "La description est trop longue (1 000 caractères maximum)." };
+  if (offerId && !uuidPattern.test(offerId)) { await logCommercialOutcome(tenantId, "offer.save", "ko", "Offre invalide.", "INVALID_OFFER_ID"); return { success: false, message: "Offre invalide." }; }
+  if (name.length < 2 || name.length > 120) { await logCommercialOutcome(tenantId, "offer.save", "ko", "Nom d’offre invalide.", "INVALID_OFFER_NAME"); return { success: false, message: "Le nom doit contenir entre 2 et 120 caractères." }; }
+  if (description.length > 1000) { await logCommercialOutcome(tenantId, "offer.save", "ko", "Description trop longue.", "DESCRIPTION_TOO_LONG"); return { success: false, message: "La description est trop longue (1 000 caractères maximum)." }; }
   if (features.length > 30 || features.some((item) => !isMerchantFeatureKey(item))) {
+    await logCommercialOutcome(tenantId, "offer.save", "ko", "Fonctionnalités non autorisées.", "INVALID_OFFER_FEATURES");
     return { success: false, message: "Sélectionnez uniquement les fonctionnalités proposées par Fidigo." };
   }
   if (![monthlyPrice, annualPrice].every((value) => Number.isFinite(value) && value >= 0 && value <= 1000000)) {
+    await logCommercialOutcome(tenantId, "offer.save", "ko", "Prix invalide.", "INVALID_OFFER_PRICE");
     return { success: false, message: "Les prix doivent être des montants valides en TND." };
   }
   if (![monthlyDiscount, annualDiscount].every((value) => Number.isFinite(value) && value >= 0 && value <= 100)) {
+    await logCommercialOutcome(tenantId, "offer.save", "ko", "Pourcentage de remise invalide.", "INVALID_OFFER_DISCOUNT");
     return { success: false, message: "Les réductions doivent être comprises entre 0 et 100 %." };
   }
-  if (offerType !== "standard" && offerType !== "custom") return { success: false, message: "Type d'offre invalide." };
+  if (offerType !== "standard" && offerType !== "custom") { await logCommercialOutcome(tenantId, "offer.save", "ko", "Type d’offre invalide.", "INVALID_OFFER_TYPE"); return { success: false, message: "Type d'offre invalide." }; }
   if ((offerType === "custom" && !uuidPattern.test(tenantId ?? "")) || (offerType === "standard" && tenantId)) {
+    await logCommercialOutcome(tenantId, "offer.save", "ko", "Une offre personnalisée doit être associée à un commerce.", "INVALID_CUSTOM_OFFER_TENANT");
     return { success: false, message: "Une offre personnalisée doit être associée à un commerce." };
   }
 
   if (offerType === "custom" && (!isValidDateOnly(startsOn) || (billingInterval !== "monthly" && billingInterval !== "annual"))) {
+    await logCommercialOutcome(tenantId, "offer.save", "ko", "Date de début ou périodicité invalide.", "INVALID_CUSTOM_OFFER_START");
     return { success: false, message: "La date de début ou la périodicité de l’offre personnalisée est invalide." };
   }
 
