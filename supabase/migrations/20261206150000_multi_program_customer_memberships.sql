@@ -216,7 +216,8 @@ begin
   join public.merchant_branding_settings branding on branding.tenant_id = tenant.id
   where tenant.slug = lower(trim(p_slug))
     and tenant.status = 'active'
-    and branding.enrollment_enabled = true;
+    and branding.enrollment_enabled = true
+    and public.tenant_has_feature(tenant.id, 'qr_enrollment');
 
   if v_result is null or jsonb_array_length(coalesce(v_result->'programs', '[]'::jsonb)) = 0 then
     return null;
@@ -271,7 +272,7 @@ begin
      and tenant.status = 'active'
      and branding.enrollment_enabled = true;
 
-  if v_tenant_id is null then
+  if v_tenant_id is null or not public.tenant_has_feature(v_tenant_id, 'qr_enrollment') then
     raise exception 'Enrollment is not available' using errcode = 'P0002';
   end if;
   if coalesce((v_settings->>'askEmail')::boolean, false) and v_email is null then
@@ -296,6 +297,19 @@ begin
 
   if v_selected_count <> cardinality(p_program_ids) then
     raise exception 'One or more selected programs are unavailable' using errcode = '22023';
+  end if;
+
+  if exists (
+    select 1
+      from public.loyalty_programs program
+     where program.tenant_id = v_tenant_id
+       and program.id = any(p_program_ids)
+       and not public.tenant_has_feature(
+         v_tenant_id,
+         case when program.program_type = 'points' then 'program_points' else 'program_stamps' end
+       )
+  ) then
+    raise exception 'Subscription does not include one of the selected program types' using errcode = '42501';
   end if;
 
   insert into public.customers (tenant_id, full_name, phone, email, birth_date)
