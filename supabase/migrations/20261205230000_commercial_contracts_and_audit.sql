@@ -500,8 +500,18 @@ begin
   ) values (
     p_tenant_id, v_actor, 'subscription.assigned', 'ok', 'subscription', p_tenant_id::text,
     'Offre affectée et première facture générée.',
-    jsonb_build_object('offer_id', p_offer_id, 'offer_name', v_offer.name,
-      'billing_interval', p_billing_interval, 'starts_on', p_start_date, 'period_end', v_period_end)
+    jsonb_build_object(
+      'event_type', v_event_type,
+      'previous_snapshot', v_previous_snapshot,
+      'new_snapshot', jsonb_build_object(
+        'offer_id', p_offer_id, 'offer_name', v_offer.name,
+        'billing_interval', p_billing_interval, 'starts_on', p_start_date,
+        'billing_anchor_day', extract(day from p_start_date)::integer,
+        'contract_amount', case when p_billing_interval = 'annual' then v_offer.annual_price else v_offer.monthly_price end,
+        'contract_discount_percent', case when p_billing_interval = 'annual' then v_offer.annual_discount_percent else v_offer.monthly_discount_percent end
+      ),
+      'period_end', v_period_end
+    )
   );
 end;
 $$;
