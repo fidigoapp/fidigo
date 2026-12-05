@@ -7,13 +7,15 @@ import { MerchantSettings } from "@/features/settings/components/merchant-settin
 import { MerchantSettingsHub } from "@/features/settings/components/merchant-settings-hub";
 import { MerchantQrScanner } from "@/features/transactions/components/merchant-qr-scanner";
 import type { Locale } from "@/lib/i18n/config";
+import type { MerchantFeatureKey } from "@/features/subscriptions/types/merchant-features";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import type { MerchantCustomerPage, MerchantDashboardData, MerchantHistoryPage } from "@/features/dashboard/data/get-merchant-dashboard-data";
 
 export type MerchantSection = "customers" | "rewards" | "history" | "program" | "settings" | "scanner";
 
-export function MerchantSectionPage({ locale, data, section, customersPage, customerSearch, customerStatus, historyPage, historyFilters }: {
+export function MerchantSectionPage({ locale, data, section, features, customersPage, customerSearch, customerStatus, historyPage, historyFilters }: {
   locale: Locale;
+  features: MerchantFeatureKey[];
   data: MerchantDashboardData | null;
   section: MerchantSection;
   customersPage: MerchantCustomerPage | null;
@@ -52,7 +54,7 @@ export function MerchantSectionPage({ locale, data, section, customersPage, cust
           <Card><CardHeader><CardTitle>{data.programName ?? t.noActiveProgram}</CardTitle><CardDescription>{data.programDescription ?? (fr ? "Aucune description disponible." : "ما فماش وصف متوفر.")}</CardDescription></CardHeader><CardContent className="flex flex-wrap items-center gap-3"><Badge variant={data.programType ? "success" : "outline"}>{data.programType === "points" ? t.pointsProgram : data.programType === "stamps" ? t.stampsProgram : t.noActiveProgram}</Badge>{data.programType === "stamps" ? <Badge variant="outline">{data.stampsTarget} {fr ? "tampons requis" : "طوابع مطلوبة"}</Badge> : null}</CardContent></Card>
         </section>
       ) : section === "settings" ? (
-        <MerchantSettingsHub locale={locale} />
+        <MerchantSettingsHub locale={locale} features={features} />
       ) : (
         <MerchantQrScanner locale={locale} />
       )}
