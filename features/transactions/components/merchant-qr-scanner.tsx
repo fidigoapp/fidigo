@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { Html5Qrcode } from "html5-qrcode";
-import { Camera, CameraOff, CheckCircle2, Coins, RefreshCw, Stamp } from "lucide-react";
+import { Camera, CameraOff, Coins, RefreshCw, Stamp } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,6 +16,7 @@ export function MerchantQrScanner({ locale }: { locale: "fr" | "ar-TN" }) {
   const processingRef = useRef(false);
   const [cameraActive, setCameraActive] = useState(false);
   const [manualValue, setManualValue] = useState("");
+  const [lookupValue, setLookupValue] = useState("");
   const [card, setCard] = useState<ScannedLoyaltyCard | null>(null);
   const [feedback, setFeedback] = useState("");
   const [points, setPoints] = useState("10");
@@ -24,6 +25,7 @@ export function MerchantQrScanner({ locale }: { locale: "fr" | "ar-TN" }) {
   const lookup = useCallback(async (value: string) => {
     if (processingRef.current) return;
     processingRef.current = true;
+    setLookupValue(value);
     setFeedback("");
     const result = await lookupScannedCardAction(value);
     if (result.success) {
@@ -79,7 +81,7 @@ export function MerchantQrScanner({ locale }: { locale: "fr" | "ar-TN" }) {
       const result = await operation();
       setFeedback(result.message);
       if (result.success && card) {
-        const refreshed = await lookupScannedCardAction(manualValue || card.cardId);
+        const refreshed = await lookupScannedCardAction(lookupValue);
         if (refreshed.success) setCard(refreshed.card);
       }
     });
