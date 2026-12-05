@@ -126,3 +126,13 @@ Les RPC SECURITY DEFINER déterminent le commerce depuis auth.uid(), vérifient 
 7. Réaliser un pilote sur des données de test avant production.
 
 Aucune étape SQL ne doit être appliquée en production tant que les migrations précédentes ne sont pas confirmées et qu'une sauvegarde n'est pas disponible.
+
+## 14. Adhésions multiples et identité QR partagée
+
+Un profil client est unique par commerce. Il peut posséder plusieurs cartes, chacune rattachée à une version de programme et conservant son propre solde, ses récompenses et ses transactions. La création manuelle par le commerçant réutilise le profil existant lorsque le numéro de téléphone est déjà connu et ajoute uniquement les adhésions manquantes.
+
+L'inscription publique présente le catalogue des versions actives qui acceptent les nouveaux membres. Le client sélectionne au moins un programme avant de valider son inscription. Les programmes en pause, en transition, clôturés ou archivés sont exclus de ce catalogue. Les droits de l'offre sont vérifiés côté serveur pour l'inscription QR et pour chaque type de programme sélectionné.
+
+Le profil client porte un QR unique et un lien de consultation privé unique par commerce. Les anciens jetons par carte sont conservés pour que les QR et liens déjà distribués continuent à fonctionner. Le scanner retrouve le profil puis affiche les cartes associées ; le commerçant choisit la carte à créditer. Deux programmes crédités lors du même achat correspondent à deux opérations distinctes.
+
+La migration 27 et les adaptations UI correspondantes sont présentes dans la branche de développement. Elles restent à appliquer dans Supabase et à valider avec les scénarios de migration, de compatibilité des anciens jetons, d'inscription multi-sélection, de scan multi-cartes et de séparation des soldes.
