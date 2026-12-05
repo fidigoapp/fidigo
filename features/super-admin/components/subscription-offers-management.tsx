@@ -115,7 +115,7 @@ export function SubscriptionOffersManagement({
     deleteConfirm: "تحب تحذف العرض هذا نهائياً؟",
     success: "تمت العملية بنجاح.",
     standardHint: "عرض ينجم يكون متاح لكل التجار في مرحلة عرض الأسعار.",
-    customHint: "عرض خاص بمحل واحد، وما يظهرش ضمن العروض العامة.",
+    customHint: "عرض خاص بمحل واحد، يتفعّل آلياً للمحل وما يظهرش ضمن العروض العامة.",
     priceAfter: "بعد التخفيض",
     monthlyOffers: "العروض",
     activeCount: "عروض نشطة",
@@ -163,7 +163,7 @@ export function SubscriptionOffersManagement({
     deleteConfirm: "Supprimer définitivement cette offre ?",
     success: "Opération effectuée.",
     standardHint: "Offre générale qui pourra être affichée à tous les commerçants.",
-    customHint: "Offre réservée à un seul commerce, invisible dans le catalogue public.",
+    customHint: "Offre réservée à un seul commerce : elle lui est affectée automatiquement et reste invisible dans le catalogue public.",
     priceAfter: "Prix remisé",
     monthlyOffers: "Offres",
     activeCount: "Offres actives",
@@ -360,7 +360,7 @@ export function SubscriptionOffersManagement({
                           <option value="annual">{t.annual}</option>
                         </select>
                       </label>
-                      <button type="submit" disabled={busy || !merchants.length} className="h-11 rounded-lg bg-blue-600 px-4 text-xs font-semibold text-white disabled:opacity-50">{t.assign}</button>
+                      <button type="submit" disabled={busy || !merchants.length || !offer.is_active} className="h-11 rounded-lg bg-blue-600 px-4 text-xs font-semibold text-white disabled:opacity-50">{t.assign}</button>
                     </form>
                   ) : null}
                   <div className="mt-5 flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-4">
