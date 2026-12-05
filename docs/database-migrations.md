@@ -20,7 +20,7 @@ Ce document décrit les migrations SQL présentes dans `supabase/migrations/`, l
 2. Ouvrir le bon projet dans le tableau de bord Supabase.
 3. Prévoir une sauvegarde avant toute intervention sur une base qui contient déjà des données.
 4. Lire le contenu de chaque migration avant son exécution.
-5. Pour une nouvelle base, appliquer les migrations disponibles dans l'ordre chronologique indiqué. Vérifier la liste ci-dessous : la migration 17 est encore en cours de revue dans la branche de refonte commerciale et ne doit pas être appliquée tant qu'elle n'est pas intégrée et validée.
+5. Pour une nouvelle base, appliquer les migrations disponibles dans l'ordre chronologique indiqué. Vérifier la liste ci-dessous : les migrations 17 et 18 sont encore dans la branche de refonte commerciale et ne doivent pas être appliquées tant qu'elles ne sont pas intégrées et validées.
 6. Pour une base déjà utilisée, comparer les migrations déjà exécutées avec celles qui restent à appliquer. **Ne pas rejouer une migration déjà exécutée** simplement parce qu'elle apparaît dans cette documentation.
 
 Les migrations utilisent des tables, fonctions, contraintes et politiques RLS qui dépendent des étapes précédentes. Ne pas changer leur ordre.
@@ -45,7 +45,8 @@ Les migrations utilisent des tables, fonctions, contraintes et politiques RLS qu
 | 14 | `20261205170000_super_admin_merchant_workspace.sql` | Accès temporaire Super Admin à un espace commerçant |
 | 15 | `20261205180000_subscription_payments.sql` | Factures internes, paiements partiels/complets et annulation auditée |
 | 16 | `20261205190000_fix_admin_workspace_tenant_ambiguity.sql` | Correction des fonctions d'accès temporaire Super Admin |
-| 17* | `20261205200000_subscription_start_dates_and_access_gate.sql` | Date de début d'abonnement et contrôle d'accès sans offre active (branche PR19, non intégrée à main à la date de rédaction) |
+| 17* | `20261205200000_subscription_start_dates_and_access_gate.sql` | Date de début d'abonnement et contrôle d'accès sans offre active (branche PR19) |
+| 18* | `20261205210000_automatic_subscription_invoice_generation.sql` | Première facture à l'affectation, génération récurrente mensuelle/annuelle par pg_cron et échéance à J+15 (branche PR19) |
 
 ---
 
@@ -397,3 +398,22 @@ Les migrations créent une partie de la structure nécessaire aux réseaux colle
 - actions serveur atomiques et interfaces de gestion correspondantes.
 
 Les migrations ne remplacent pas les tests applicatifs. Le build Next.js, le lint, les tests automatisés, les contrôles RLS réels et les essais de caméra doivent être exécutés dans l'environnement du projet avant le lancement en production.
+
+
+## Migration 18 — génération automatique des factures d'abonnement
+
+**Fichier :** `20261205210000_automatic_subscription_invoice_generation.sql`
+
+Cette migration dépend de la migration 17 et automatise les échéances :
+
+- ajoute `subscription_invoices.generation_source` (`assignment`, `recurring` ou `manual`) pour identifier l'origine de chaque facture ;
+- remplace `admin_assign_subscription_offer(...)` afin de créer la première facture dans la même transaction que l'affectation ;
+- calcule une période mensuelle ou annuelle avec une fin inclusive ;
+- fixe la date limite au quinzième jour après la fin de période ;
+- ajoute `generate_due_subscription_invoices()` pour créer les périodes suivantes à partir du lendemain de la dernière période facturée ;
+- installe un job Supabase `pg_cron` quotidien à 00:10 UTC (heure de Tunis prise en compte dans le calcul métier) ;
+- continue les générations malgré les factures impayées et évite les doublons grâce à l'unicité commerce/période.
+
+La fonction planifiée est inaccessible aux rôles `anon` et `authenticated`. Le job Cron l'exécute côté base. Les montants sont calculés depuis l'offre active côté PostgreSQL. La génération de factures ne prélève aucun paiement et ne suspend pas le commerce.
+
+**Déploiement :** appliquer après la migration 17, puis vérifier dans Supabase Cron que `fidigo-generate-subscription-invoices-daily` est actif. Tester d'abord dans un projet de développement. Une migration présente dans GitHub ne prouve ni son exécution ni le fonctionnement du job.
