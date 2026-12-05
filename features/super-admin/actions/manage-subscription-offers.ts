@@ -16,7 +16,13 @@ export async function saveSubscriptionOfferAction(formData: FormData): Promise<O
   const offerId = idValue || null;
   const name = String(formData.get("name") ?? "").trim();
   const description = String(formData.get("description") ?? "").trim();
-  const features = [...new Set(formData.getAll("features").map((item) => String(item).trim()).filter(Boolean))];
+  const selectedFeatures = new Set(formData.getAll("features").map((item) => String(item).trim()).filter(Boolean));
+  if (selectedFeatures.has("enrollment_customization")) {
+    selectedFeatures.add("branding");
+    selectedFeatures.add("qr_enrollment");
+  }
+  if (selectedFeatures.has("pwa_install")) selectedFeatures.add("branding");
+  const features = [...selectedFeatures];
   const monthlyPrice = Number(formData.get("monthlyPrice"));
   const annualPrice = Number(formData.get("annualPrice"));
   const monthlyDiscount = Number(formData.get("monthlyDiscount") || 0);
