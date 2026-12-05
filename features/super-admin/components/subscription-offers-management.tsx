@@ -66,10 +66,12 @@ export function SubscriptionOffersManagement({
   offers,
   merchants,
   locale,
+  initialCustomTenantId = null,
 }: {
   offers: AdminOffer[];
   merchants: MerchantOption[];
   locale: Locale;
+  initialCustomTenantId?: string | null;
 }) {
   const router = useRouter();
   const isArabic = locale === "ar-TN";
@@ -189,7 +191,11 @@ export function SubscriptionOffersManagement({
   const customCount = offers.filter((offer) => offer.offer_type === "custom").length;
 
   function openCreate() {
-    setDraft(emptyDraft);
+    setDraft({
+      ...emptyDraft,
+      offerType: initialCustomTenantId ? "custom" : "standard",
+      tenantId: initialCustomTenantId ?? "",
+    });
     setFeedback("");
     setDialogOpen(true);
   }
