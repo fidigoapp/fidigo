@@ -6,7 +6,7 @@ import { useEffect } from "react";
 import { Check, Copy, ImagePlus, LoaderCircle, Printer, RotateCcw, Save, Sparkles, X } from "lucide-react";
 import { createMerchantLogoUploadAction, saveMerchantBrandingAction, saveMerchantLogoUrlAction } from "@/features/settings/actions/save-merchant-branding";
 import { createClient } from "@/lib/supabase/client";
-import { DEFAULT_MERCHANT_BRANDING, type MerchantBrandingSettings } from "@/features/settings/types/merchant-branding";
+import { DEFAULT_MERCHANT_BRANDING, normalizeMerchantBranding, type MerchantBrandingSettings } from "@/features/settings/types/merchant-branding";
 import type { Locale } from "@/lib/i18n/config";
 
 type Props = {
@@ -31,7 +31,7 @@ export function MerchantEnrollmentCustomizer({
   locale, tenantName, tenantSlug, programName, programType, stampsTarget, initialSettings, initialLogoUrl,
 }: Props) {
   const fr = locale === "fr";
-  const [settings, setSettings] = useState<MerchantBrandingSettings>(initialSettings);
+  const [settings, setSettings] = useState<MerchantBrandingSettings>(() => normalizeMerchantBranding(initialSettings));
   const [logoUrl, setLogoUrl] = useState(initialLogoUrl ?? "");
   const [logoPreviewUrl, setLogoPreviewUrl] = useState(initialLogoUrl ?? "");
   const [logoLoadFailed, setLogoLoadFailed] = useState(false);
@@ -495,7 +495,7 @@ function Field({ label, value, onChange, multiline = false }: { label: string; v
 }
 
 function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (value: boolean) => void }) {
-  return <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-border px-3 py-3 text-sm"><span>{label}</span><input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="size-4 accent-primary" /></label>;
+  return <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-border px-3 py-3 text-sm"><span>{label}</span><input type="checkbox" checked={Boolean(checked)} onChange={(event) => onChange(event.target.checked)} className="size-4 accent-primary" /></label>;
 }
 
 function Choice({ label, value, options, onChange }: { label: string; value: string; options: [string, string][]; onChange: (value: string) => void }) {
