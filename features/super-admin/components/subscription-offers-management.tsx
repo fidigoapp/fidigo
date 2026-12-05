@@ -96,7 +96,7 @@ export function SubscriptionOffersManagement({
     editTitle: "تعديل العرض",
     name: "اسم العرض",
     description: "الوصف",
-    featuresHelp: "اختار الخصائص اللي يشملها العرض. تخصيص التسجيل يستحق زادة تخصيص البطاقة والتسجيل عبر QR، والتثبيت يستحق تخصيص البطاقة.",
+    featuresHelp: "اختار الخصائص اللي يشملها العرض. إضافة الحريف يدوياً تستحق إدارة الحرفاء. تخصيص التسجيل يستحق زادة تخصيص البطاقة والتسجيل عبر QR، والتثبيت يستحق تخصيص البطاقة.",
     assign: "تعيين العرض",
     assignToMerchant: "تعيين لتاجر",
     billingInterval: "طريقة الدفع",
@@ -144,7 +144,7 @@ export function SubscriptionOffersManagement({
     editTitle: "Modifier l'offre",
     name: "Nom de l'offre",
     description: "Description",
-    featuresHelp: "Cochez uniquement les fonctionnalités incluses. La personnalisation de l'inscription nécessite aussi la personnalisation de la carte et l'inscription QR ; l'installation nécessite la personnalisation de la carte.",
+    featuresHelp: "Cochez uniquement les fonctionnalités incluses. L'ajout manuel nécessite la gestion des clients. La personnalisation de l'inscription nécessite aussi la personnalisation de la carte et l'inscription QR ; l'installation nécessite la personnalisation de la carte.",
     assign: "Affecter",
     assignToMerchant: "Affecter à un commerce",
     billingInterval: "Facturation",
@@ -266,10 +266,12 @@ export function SubscriptionOffersManagement({
         next.add("qr_enrollment");
       }
       if (checked && key === "pwa_install") next.add("branding");
+      if (checked && key === "manual_customer_add") next.add("customers");
       if (!checked && key === "branding") {
         next.delete("enrollment_customization");
         next.delete("pwa_install");
       }
+      if (!checked && key === "customers") next.delete("manual_customer_add");
       if (!checked && key === "qr_enrollment") next.delete("enrollment_customization");
 
       return { ...current, features: [...next] };
