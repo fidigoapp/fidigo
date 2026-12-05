@@ -10,6 +10,13 @@ update public.tenant_subscriptions
    set starts_on = coalesce(starts_on, (assigned_at at time zone 'Africa/Tunis')::date, current_date)
  where starts_on is null;
 
+-- Remove the hidden transition entitlement: every existing merchant must now
+-- receive a visible commercial offer before entering the merchant workspace.
+delete from public.tenant_subscriptions subscription
+ using public.subscription_offers offer
+ where offer.id = subscription.offer_id
+   and offer.is_system = true;
+
 update public.subscription_offers
    set features = array['dashboard']::text[] || features
  where not ('dashboard' = any(features));
