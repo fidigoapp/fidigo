@@ -7,6 +7,22 @@ import { createClient } from "@/lib/supabase/server";
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export type SubscriptionBillingActionResult = { success: boolean; message: string };
 
+async function logBillingFailure(tenantId: string | null, action: string, message: string, reasonCode: string, details: Record<string, unknown> = {}) {
+  try {
+    const supabase = await createClient();
+    const { error } = await supabase.rpc("admin_log_commercial_operation", {
+      p_tenant_id: tenantId, p_action: action, p_outcome: "ko",
+      p_message: message.slice(0, 1000), p_reason_code: reasonCode,
+      p_entity_type: "billing", p_entity_id: null,
+      p_details: details, p_correlation_id: null,
+    });
+    if (error) console.error("[Fidigo] Commercial audit log failed:", error);
+  } catch (error) {
+    console.error("[Fidigo] Commercial audit log failed:", error);
+  }
+}
+
+
 function refreshBillingPages() {
   revalidatePath("/fr/super-admin/subscriptions");
   revalidatePath("/ar-TN/super-admin/subscriptions");
@@ -22,9 +38,9 @@ export async function recordSubscriptionPaymentAction(formData: FormData): Promi
   const reference = String(formData.get("reference") ?? "").trim();
   const note = String(formData.get("note") ?? "").trim();
   const receivedAt = String(formData.get("receivedAt") ?? "").trim();
-  if (!uuidPattern.test(invoiceId)) return { success: false, message: "Échéance invalide." };
-  if (!Number.isFinite(amount) || amount <= 0 || amount > 100000000) return { success: false, message: "Le montant doit être supérieur à zéro." };
-  if (method !== "cash" && method !== "bank_transfer") return { success: false, message: "Mode de paiement invalide." };
+  if (!uuidPattern.test(invoiceId)) { await logBillingFailure(null, "payment.record", "Échéance invalide.", "INVALID_INVOICE_ID"); return { success: false, message: "Échéance invalide." }; }
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 100000000) { await logBillingFailure(null, "payment.record", "Le montant doit être supérieur à zéro.", "INVALID_PAYMENT_AMOUNT", { amount }); return { success: false, message: "Le montant doit être supérieur à zéro." }; }
+  if (method !== "cash" && method !== "bank_transfer") { await logBillingFailure(null, "payment.record", "Mode de paiement invalide.", "INVALID_PAYMENT_METHOD", { method }); return { success: false, message: "Mode de paiement invalide." }; }
   if (reference.length > 160 || note.length > 1000) return { success: false, message: "La référence ou la note est trop longue." };
   const receivedAtPattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
   if (receivedAt && !receivedAtPattern.test(receivedAt)) return { success: false, message: "Date de paiement invalide." };
@@ -43,6 +59,7 @@ export async function recordSubscriptionPaymentAction(formData: FormData): Promi
   });
   if (error) {
     console.error("[Fidigo] Record subscription payment failed:", error);
+    await logBillingFailure(null, "payment.record", error.message || "Impossible d'enregistrer le paiement.", error.code || "PAYMENT_REJECTED", { invoice_id: invoiceId, amount, payment_method: method });
     return { success: false, message: error.message || "Impossible d'enregistrer le paiement." };
   }
   refreshBillingPages();
@@ -61,6 +78,7 @@ export async function voidSubscriptionPaymentAction(paymentId: string, reason: s
   });
   if (error) {
     console.error("[Fidigo] Void subscription payment failed:", error);
+    await logBillingFailure(null, "payment.void", error.message || "Impossible d'annuler ce règlement.", error.code || "PAYMENT_VOID_REJECTED", { payment_id: paymentId, reason });
     return { success: false, message: error.message || "Impossible d'annuler ce règlement." };
   }
   refreshBillingPages();
