@@ -374,14 +374,12 @@ export function SubscriptionOffersManagement({
               <option value="active">{t.active}</option>
               <option value="inactive">{t.inactive}</option>
             </select>
-            <ChevronDown className="pointer-events-none absolute end-3 top-3 size-4 text-slate-500" />
           </div>
           <div className="relative sm:w-56">
             <select value={selectedOfferId} onChange={(event) => setSelectedOfferId(event.target.value)} className={inputClass + " mt-0 appearance-none"}>
               <option value="all">{t.filterByOffer}: {t.allOffers}</option>
               {offers.map((offer) => <option key={offer.id} value={offer.id}>{offer.name}</option>)}
             </select>
-            <ChevronDown className="pointer-events-none absolute end-3 top-3 size-4 text-slate-500" />
           </div>
         </div>
 
