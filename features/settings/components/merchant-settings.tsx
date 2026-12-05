@@ -139,9 +139,9 @@ export function MerchantSettings({
   return (
     <section id="settings" className="scroll-mt-24 space-y-4">
       <div>
-        <p className="text-sm font-medium text-primary">{labels.readOnly}</p>
-        <h2 className="mt-1 font-heading text-xl font-semibold">{labels.title}</h2>
-        <p className="mt-1 text-sm text-secondary-text">{labels.description}</p>
+        <Link href={"/" + locale + "/settings"} className="inline-flex items-center gap-2 text-sm font-medium text-secondary-text hover:text-foreground"><ArrowLeft className="size-4" />{isFrench ? "Retour aux paramètres" : "الرجوع للإعدادات"}</Link>
+        <p className="mt-3 text-sm font-medium text-primary">{labels.readOnly}</p>
+        <h2 className="mt-1 font-heading text-xl font-semibold">{tabTitle}</h2>
       </div>
 
       {tab === "business" ? (\n      <Card className="shadow-sm">
