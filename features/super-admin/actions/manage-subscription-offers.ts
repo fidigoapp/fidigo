@@ -15,6 +15,22 @@ function isValidDateOnly(value: string) {
 
 export type OfferActionResult = { success: boolean; message: string };
 
+async function logCommercialOutcome(tenantId: string | null, action: string, outcome: "ko" | "review" | "system_error", message: string, reasonCode: string, details: Record<string, unknown> = {}) {
+  try {
+    const supabase = await createClient();
+    const { error } = await supabase.rpc("admin_log_commercial_operation", {
+      p_tenant_id: tenantId, p_action: action, p_outcome: outcome,
+      p_message: message.slice(0, 1000), p_reason_code: reasonCode,
+      p_entity_type: "subscription", p_entity_id: tenantId,
+      p_details: details, p_correlation_id: null,
+    });
+    if (error) console.error("[Fidigo] Commercial audit log failed:", error);
+  } catch (error) {
+    console.error("[Fidigo] Commercial audit log failed:", error);
+  }
+}
+
+
 export async function saveSubscriptionOfferAction(formData: FormData): Promise<OfferActionResult> {
   if (!(await isPlatformAdmin())) return { success: false, message: "Accès refusé." };
 
@@ -144,12 +160,15 @@ export async function assignSubscriptionOfferAction(formData: FormData): Promise
   const billingInterval = String(formData.get("billingInterval") ?? "monthly");
   const startsOn = String(formData.get("startsOn") ?? "").trim();
   if (!uuidPattern.test(tenantId) || !uuidPattern.test(offerId)) {
+    await logCommercialOutcome(uuidPattern.test(tenantId) ? tenantId : null, "subscription.assign", "ko", "Commerce ou offre invalide.", "INVALID_ASSIGNMENT_TARGET");
     return { success: false, message: "Commerce ou offre invalide." };
   }
   if (!isValidDateOnly(startsOn)) {
+    await logCommercialOutcome(tenantId, "subscription.assign", "ko", "La date de début est invalide.", "INVALID_START_DATE", { starts_on: startsOn });
     return { success: false, message: "La date de début est invalide." };
   }
   if (billingInterval !== "monthly" && billingInterval !== "annual") {
+    await logCommercialOutcome(tenantId, "subscription.assign", "ko", "Période de facturation invalide.", "INVALID_BILLING_INTERVAL", { billing_interval: billingInterval });
     return { success: false, message: "Période de facturation invalide." };
   }
 
@@ -162,6 +181,7 @@ export async function assignSubscriptionOfferAction(formData: FormData): Promise
   });
   if (error) {
     console.error("[Fidigo] Assign subscription offer failed:", error);
+    await logCommercialOutcome(tenantId, "subscription.assign", "ko", error.message || "Impossible d'affecter cette offre.", error.code || "ASSIGNMENT_REJECTED", { offer_id: offerId, billing_interval: billingInterval, starts_on: startsOn });
     return { success: false, message: error.message || "Impossible d'affecter cette offre." };
   }
 
