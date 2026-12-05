@@ -11,6 +11,8 @@ import {
 import { isLocale } from "@/lib/i18n/config";
 import { createClient } from "@/lib/supabase/server";
 import { isPlatformAdmin } from "@/lib/auth/platform-admin";
+import { getMerchantFeatureAccess } from "@/features/subscriptions/data/get-merchant-feature-access";
+import type { MerchantFeatureKey } from "@/features/subscriptions/types/merchant-features";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 type Props = {
@@ -39,6 +41,17 @@ async function SectionContent({ params, searchParams }: Props) {
   if (error || !data?.claims?.sub) redirect("/" + locale + "/login");
   if (await isPlatformAdmin()) redirect("/" + locale + "/super-admin");
 
+  const features = await getMerchantFeatureAccess();
+  const requiredFeature: Record<MerchantSection, MerchantFeatureKey> = {
+    customers: "customers",
+    rewards: "rewards",
+    history: "history",
+    program: "program",
+    settings: "branding",
+    scanner: "scanner",
+  };
+  if (!features.includes(requiredFeature[section as MerchantSection])) notFound();
+
   const [result, customersPage, historyPage] = await Promise.all([
     getMerchantDashboardData(locale),
     section === "customers"
@@ -53,6 +66,11 @@ async function SectionContent({ params, searchParams }: Props) {
         }, locale)
       : Promise.resolve(null),
   ]);
+
+  if (section === "program" && result.status === "ready") {
+    const programFeature = result.data.programType === "points" ? "program_points" : "program_stamps";
+    if (!features.includes(programFeature)) notFound();
+  }
 
   return (
     <MerchantSectionPage
