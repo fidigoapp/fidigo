@@ -80,28 +80,40 @@ export async function saveSubscriptionOfferAction(formData: FormData): Promise<O
   }
 
   const supabase = await createClient();
-  const rpcName = offerType === "custom" && isActive
-    ? "admin_upsert_and_assign_custom_subscription_offer"
-    : "admin_upsert_subscription_offer";
-  const rpcArgs = {
-    p_offer_id: offerId,
-    p_name: name,
-    p_description: description,
-    p_features: features,
-    p_monthly_price: monthlyPrice,
-    p_annual_price: annualPrice,
-    p_monthly_discount_percent: monthlyDiscount,
-    p_annual_discount_percent: annualDiscount,
-    p_offer_type: offerType,
-    p_tenant_id: tenantId,
-    p_is_active: isActive,
-    ...(rpcName === "admin_upsert_and_assign_custom_subscription_offer"
-      ? { p_billing_interval: billingInterval, p_start_date: startsOn }
-      : {}),
-  };
-  const { error } = rpcName === "admin_upsert_and_assign_custom_subscription_offer"
-    ? await supabase.rpc(rpcName, rpcArgs)
-    : await supabase.rpc(rpcName, rpcArgs);
+  let error;
+  if (offerType === "custom" && isActive) {
+    const result = await supabase.rpc("admin_upsert_and_assign_custom_subscription_offer", {
+      p_offer_id: offerId,
+      p_name: name,
+      p_description: description,
+      p_features: features,
+      p_monthly_price: monthlyPrice,
+      p_annual_price: annualPrice,
+      p_monthly_discount_percent: monthlyDiscount,
+      p_annual_discount_percent: annualDiscount,
+      p_offer_type: offerType,
+      p_tenant_id: tenantId,
+      p_is_active: isActive,
+      p_billing_interval: billingInterval,
+      p_start_date: startsOn,
+    });
+    error = result.error;
+  } else {
+    const result = await supabase.rpc("admin_upsert_subscription_offer", {
+      p_offer_id: offerId,
+      p_name: name,
+      p_description: description,
+      p_features: features,
+      p_monthly_price: monthlyPrice,
+      p_annual_price: annualPrice,
+      p_monthly_discount_percent: monthlyDiscount,
+      p_annual_discount_percent: annualDiscount,
+      p_offer_type: offerType,
+      p_tenant_id: tenantId,
+      p_is_active: isActive,
+    });
+    error = result.error;
+  }
 
   if (error) {
     console.error("[Fidigo] Save subscription offer failed:", error);
