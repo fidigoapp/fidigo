@@ -11,7 +11,7 @@ update public.tenant_subscriptions
  where starts_on is null;
 
 update public.subscription_offers
-   set features = array(select distinct feature_key from unnest(array['dashboard']::text[] || features) as feature_key)
+   set features = array['dashboard']::text[] || features
  where not ('dashboard' = any(features));
 
 alter table public.tenant_subscriptions
