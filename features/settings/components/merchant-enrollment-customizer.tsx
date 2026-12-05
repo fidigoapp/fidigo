@@ -37,7 +37,7 @@ export function MerchantEnrollmentCustomizer({
   const [logoLoadFailed, setLogoLoadFailed] = useState(false);
   const logoPreviewObjectUrl = useRef<string | null>(null);
   const [qrExpanded, setQrExpanded] = useState(false);
-  const [section, setSection] = useState<"identity" | "colors" | "card" | "form">("identity");
+  const [section, setSection] = useState<"identity" | "colors" | "card" | "form" | "install">("identity");
   const [message, setMessage] = useState("");
   const [saved, setSaved] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -158,6 +158,7 @@ export function MerchantEnrollmentCustomizer({
     colors: "Couleurs & style",
     card: "Carte fidélité",
     form: "Inscription",
+    install: "Installation de la carte",
     logo: "Logo du commerce",
     logoHint: "PNG, JPG ou WEBP · 2 Mo maximum",
     upload: "Choisir un logo",
@@ -208,6 +209,13 @@ export function MerchantEnrollmentCustomizer({
     email: "Adresse e-mail",
     birth: "Date de naissance",
     secure: "Chaque commerce conserve ses propres réglages.",
+    installButton: "Texte du bouton d’installation",
+    installInstalled: "Message lorsque la carte est installée",
+    installHelp: "Message d’aide sous le bouton",
+    installIos: "Instructions pour iPhone / Safari",
+    installAndroid: "Instructions pour Android / navigateur",
+    showInstall: "Afficher le bouton d’ajout à l’écran d’accueil",
+    installPreview: "Aperçu du bouton d’installation",
   } : {
     title: "فضاء التخصيص",
     subtitle: "اعمل هوية متناسقة بين التسجيل وبطاقة الوفاء.",
@@ -216,6 +224,7 @@ export function MerchantEnrollmentCustomizer({
     colors: "الألوان والتصميم",
     card: "بطاقة الوفاء",
     form: "التسجيل",
+    install: "تثبيت البطاقة",
     logo: "لوغو المحل",
     logoHint: "PNG أو JPG أو WEBP · أقصى حد 2 Mo",
     upload: "اختار لوغو",
@@ -266,6 +275,13 @@ export function MerchantEnrollmentCustomizer({
     email: "البريد الإلكتروني",
     birth: "تاريخ الولادة",
     secure: "كل محل عنده إعداداته الخاصة.",
+    installButton: "النص على زر التثبيت",
+    installInstalled: "الرسالة بعد تثبيت البطاقة",
+    installHelp: "رسالة المساعدة تحت الزر",
+    installIos: "تعليمات iPhone وSafari",
+    installAndroid: "تعليمات Android والمتصفح",
+    showInstall: "إظهار زر إضافة البطاقة للشاشة الرئيسية",
+    installPreview: "معاينة زر التثبيت",
   };
 
   const nav = [
@@ -273,6 +289,7 @@ export function MerchantEnrollmentCustomizer({
     { id: "colors", label: labels.colors },
     { id: "card", label: labels.card },
     { id: "form", label: labels.form },
+    { id: "install", label: labels.install },
   ] as const;
 
   const cardBackground = settings.cardStyle === "gradient"
@@ -295,7 +312,7 @@ export function MerchantEnrollmentCustomizer({
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 space-y-4">
-          <nav className="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label={labels.title}>
+          <nav className="grid grid-cols-2 gap-2 sm:grid-cols-5" aria-label={labels.title}>
             {nav.map((item) => (
               <button key={item.id} type="button" onClick={() => setSection(item.id)} className={`rounded-xl border px-3 py-2.5 text-sm font-semibold transition ${section === item.id ? "border-primary bg-primary text-primary-foreground shadow-sm" : "border-border bg-card hover:bg-muted"}`}>
                 {item.label}
@@ -375,6 +392,23 @@ export function MerchantEnrollmentCustomizer({
             </section>
           ) : null}
 
+          {section === "install" ? (
+            <section className="space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
+              <div><h4 className="font-semibold">{labels.install}</h4><p className="mt-1 text-sm text-secondary-text">{fr ? "Personnalisez le bouton et les consignes affichés sur la carte de fidélité du client." : "خصص الزر والتعليمات اللي يظهروا في بطاقة الحريف."}</p></div>
+              <Toggle label={labels.showInstall} checked={settings.showInstallButton} onChange={(value) => update("showInstallButton", value)} />
+              <Field label={labels.installButton} value={settings.installButtonText} onChange={(value) => update("installButtonText", value)} />
+              <Field label={labels.installInstalled} value={settings.installInstalledText} onChange={(value) => update("installInstalledText", value)} />
+              <Field label={labels.installHelp} value={settings.installHelpText} onChange={(value) => update("installHelpText", value)} multiline />
+              <Field label={labels.installIos} value={settings.installIosInstructions} onChange={(value) => update("installIosInstructions", value)} multiline />
+              <Field label={labels.installAndroid} value={settings.installAndroidInstructions} onChange={(value) => update("installAndroidInstructions", value)} multiline />
+              <div className="space-y-2 rounded-xl bg-muted/50 p-3">
+                <p className="text-xs font-semibold">{labels.installPreview}</p>
+                {settings.showInstallButton ? <div className="rounded-xl px-4 py-3 text-center text-sm font-semibold text-white shadow-sm" style={{ background: settings.brandColor, borderRadius: cornerRadius, fontFamily: settings.fontStyle === "classic" ? "Georgia, serif" : "inherit" }}>{settings.installButtonText || DEFAULT_MERCHANT_BRANDING.installButtonText}</div> : <p className="text-xs text-secondary-text">{fr ? "Le bouton est masqué." : "الزر مخفي."}</p>}
+                <p className="text-center text-xs text-secondary-text">{settings.installHelpText}</p>
+              </div>
+            </section>
+          ) : null}
+
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4">
             <div className="min-w-0">
               <p className="text-sm font-semibold">{saved ? labels.saved : labels.pending}</p>
@@ -418,6 +452,7 @@ export function MerchantEnrollmentCustomizer({
               </div>
             </div>
             <p className="mt-3 text-xs text-secondary-text">{labels.program} · {programType === "points" ? "Points" : programType === "stamps" ? "Tampons · " + stampsTarget : "—"}</p>
+            {settings.showInstallButton ? <div className="mt-4 space-y-2"><div className="rounded-xl px-3 py-3 text-center text-xs font-semibold text-white" style={{ background: settings.brandColor, borderRadius: cornerRadius }}>{settings.installButtonText || DEFAULT_MERCHANT_BRANDING.installButtonText}</div><p className="text-center text-[10px] leading-4 opacity-70">{settings.installHelpText}</p></div> : null}
           </section>
 
           <section className="rounded-2xl border border-border bg-card p-4">
