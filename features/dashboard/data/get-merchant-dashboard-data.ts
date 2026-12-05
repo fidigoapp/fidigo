@@ -29,6 +29,7 @@ export type MerchantDashboardData = {
     isActive: boolean;
     setupCompleted: boolean;
     rewardsCount: number;
+    rewards: { id: string; name: string; description: string | null; pointsCost: number | null; stampsCost: number | null }[];
     versionNumber: number;
     lifecycleStatus: "active" | "paused" | "transitioning" | "closed" | "archived";
     transitionEndsAt: string | null;
@@ -240,6 +241,13 @@ export async function getMerchantDashboardData(
         isActive: program.is_active,
         setupCompleted: Boolean(program.setup_completed_at),
         rewardsCount: (rewardsListResult.data ?? []).filter((reward) => reward.loyalty_program_id === program.id).length,
+        rewards: (rewardsListResult.data ?? []).filter((reward) => reward.loyalty_program_id === program.id && reward.is_active).map((reward) => ({
+          id: reward.id,
+          name: reward.name,
+          description: reward.description,
+          pointsCost: reward.points_cost,
+          stampsCost: reward.stamps_cost,
+        })),
         versionNumber: program.version_number ?? 1,
         lifecycleStatus: (program.lifecycle_status ?? (program.is_active ? "active" : "paused")) as "active" | "paused" | "transitioning" | "closed" | "archived",
         transitionEndsAt: program.transition_ends_at ?? null,
