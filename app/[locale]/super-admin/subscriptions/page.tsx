@@ -34,7 +34,7 @@ async function SubscriptionBillingContent({ params }: PageProps) {
     { data: generationRunRows, error: generationRunsError },
   ] = await Promise.all([
     supabase.from("tenants").select("id,name,status,phone").order("name", { ascending: true }),
-    supabase.from("tenant_subscriptions").select("tenant_id,offer_id,billing_interval,status,starts_on"),
+    supabase.from("tenant_subscriptions").select("tenant_id,offer_id,billing_interval,status,starts_on,contract_offer_name,contract_amount,contract_discount_percent,billing_anchor_day"),
     supabase.from("subscription_offers").select("id,name,monthly_price,annual_price,monthly_discount_percent,annual_discount_percent"),
     supabase.from("subscription_invoices").select("id,tenant_id,offer_name,billing_interval,period_start,period_end,due_date,subtotal,discount_percent,total_amount,status,generation_source").order("created_at", { ascending: false }),
     supabase.from("subscription_payments").select("id,invoice_id,amount,payment_method,reference,note,received_at,status,void_reason,voided_at,voided_by").order("received_at", { ascending: false }),
@@ -66,7 +66,7 @@ async function SubscriptionBillingContent({ params }: PageProps) {
       name: tenant.name,
       phone: tenant.phone ?? null,
       merchant_status: tenant.status,
-      offer_name: subscription ? offersById.get(subscription.offer_id)?.name ?? null : null,
+      offer_name: subscription ? subscription.contract_offer_name ?? offersById.get(subscription.offer_id)?.name ?? null : null,
       offer_monthly_price: subscription ? Number(offersById.get(subscription.offer_id)?.monthly_price ?? 0) : null,
       offer_annual_price: subscription ? Number(offersById.get(subscription.offer_id)?.annual_price ?? 0) : null,
       monthly_discount_percent: subscription ? Number(offersById.get(subscription.offer_id)?.monthly_discount_percent ?? 0) : 0,
@@ -74,6 +74,9 @@ async function SubscriptionBillingContent({ params }: PageProps) {
       billing_interval: (subscription?.billing_interval ?? "monthly") as "monthly" | "annual",
       subscription_status: (subscription?.status ?? null) as "active" | "suspended" | null,
       starts_on: subscription?.starts_on ?? null,
+      contract_amount: subscription?.contract_amount === null || subscription?.contract_amount === undefined ? null : Number(subscription.contract_amount),
+      contract_discount_percent: subscription?.contract_discount_percent === null || subscription?.contract_discount_percent === undefined ? null : Number(subscription.contract_discount_percent),
+      billing_anchor_day: subscription?.billing_anchor_day ?? null,
       invoices: invoices.map((invoice) => ({
         ...invoice,
         generation_source: invoice.generation_source as "manual" | "assignment" | "recurring",
