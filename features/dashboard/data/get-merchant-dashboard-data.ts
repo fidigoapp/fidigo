@@ -13,6 +13,7 @@ export type MerchantDashboardActivity = {
 };
 
 export type MerchantDashboardData = {
+  tenantId: string;
   tenantName: string;
   tenantSlug: string;
   accountName: string | null;
@@ -190,6 +191,7 @@ export async function getMerchantDashboardData(
   return {
     status: "ready",
     data: {
+      tenantId: tenant.id,
       tenantName: tenant.name,
       tenantSlug: tenant.slug,
       accountName: profileResult.data?.display_name ?? null,
