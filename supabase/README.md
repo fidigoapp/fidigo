@@ -311,6 +311,7 @@ Les migrations doivent être appliquées dans l'ordre chronologique de leur pré
 | 8 | `20261205110000_customer_card_status.sql` | Blocage/déblocage sécurisé d'une carte |
 | 9 | `20261205120000_reward_management.sql` | Modification et suppression contrôlée des récompenses |
 | 10 | `20261205130000_merchant_qr_card_lookup.sql` | Recherche sécurisée d'une carte à partir de son QR token |
+| 11 | `20261205140000_merchant_branding_settings.sql` | Préférences visuelles par commerce et stockage sécurisé des logos |
 
 ### Procédure d'application
 
