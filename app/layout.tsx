@@ -30,6 +30,10 @@ const redHatMono = Red_Hat_Mono({
 export const metadata: Metadata = {
   title: "Fidigo | Fidélisez vos clients",
   description: "La fidélité client, simplement.",
+  manifest: "/manifest.webmanifest",
+  applicationName: "Fidigo",
+  appleWebApp: { capable: true, title: "Fidigo", statusBarStyle: "default" },
+  themeColor: "#172554",
   icons: {
     icon: [{ url: "/logo-symbole-only.svg", type: "image/svg+xml" }],
     shortcut: ["/logo-symbole-only.svg"],
