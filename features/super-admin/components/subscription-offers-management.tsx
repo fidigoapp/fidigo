@@ -43,6 +43,8 @@ type Draft = {
   annualDiscount: string;
   offerType: "standard" | "custom";
   tenantId: string;
+  billingInterval: "monthly" | "annual";
+  startsOn: string;
   isActive: boolean;
 };
 
@@ -50,13 +52,15 @@ const emptyDraft: Draft = {
   id: "",
   name: "",
   description: "",
-  features: [],
+  features: ["dashboard"],
   monthlyPrice: "0",
   annualPrice: "0",
   monthlyDiscount: "0",
   annualDiscount: "0",
   offerType: "standard",
   tenantId: "",
+  billingInterval: "monthly",
+  startsOn: "",
   isActive: true,
 };
 
@@ -211,6 +215,7 @@ export function SubscriptionOffersManagement({
       ...emptyDraft,
       offerType: initialCustomTenantId ? "custom" : "standard",
       tenantId: initialCustomTenantId ?? "",
+      startsOn: defaultStartDate,
     });
     setFeedback("");
     setDialogOpen(true);
@@ -228,6 +233,8 @@ export function SubscriptionOffersManagement({
       annualDiscount: String(offer.annual_discount_percent ?? 0),
       offerType: offer.offer_type,
       tenantId: offer.tenant_id ?? "",
+      billingInterval: assignments.find((item) => item.offer_id === offer.id)?.billing_interval ?? "monthly",
+      startsOn: assignments.find((item) => item.offer_id === offer.id)?.starts_on ?? defaultStartDate,
       isActive: offer.is_active,
     });
     setFeedback("");
@@ -278,6 +285,7 @@ export function SubscriptionOffersManagement({
   }
 
   function toggleFeature(key: (typeof MERCHANT_FEATURES)[number]["key"], checked: boolean) {
+    if (key === "dashboard" && !checked) return;
     setDraft((current) => {
       const next = new Set(current.features);
       if (checked) next.add(key);
@@ -473,6 +481,19 @@ export function SubscriptionOffersManagement({
                     </select>
                   </label>
                 ) : <input type="hidden" name="tenantId" value="" />}
+                {draft.offerType === "custom" ? (
+                  <>
+                    <label className={labelClass}>{t.billingInterval}
+                      <select name="billingInterval" value={draft.billingInterval} onChange={(event) => setDraft((current) => ({ ...current, billingInterval: event.target.value as Draft["billingInterval"] }))} className={inputClass}>
+                        <option value="monthly">{t.monthly}</option>
+                        <option value="annual">{t.annual}</option>
+                      </select>
+                    </label>
+                    <label className={labelClass}>{t.startDate}
+                      <input type="date" name="startsOn" required value={draft.startsOn} onChange={(event) => setDraft((current) => ({ ...current, startsOn: event.target.value }))} className={inputClass} />
+                    </label>
+                  </>
+                ) : <input type="hidden" name="startsOn" value={defaultStartDate} />}
                 <label className={labelClass + " sm:col-span-2"}>{t.name}
                   <input name="name" required minLength={2} maxLength={120} value={draft.name} onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value }))} className={inputClass} />
                 </label>
