@@ -2,6 +2,7 @@ type OperationLog = {
   id: string;
   tenant_id: string | null;
   actor_user_id: string | null;
+  actor_name: string | null;
   action: string;
   outcome: "ok" | "ko" | "review" | "system_error";
   entity_type: string | null;
@@ -55,7 +56,7 @@ export function CommercialOperationLog({ logs, locale }: { logs: OperationLog[];
                 <span>{new Intl.DateTimeFormat(isArabic ? "ar-TN" : "fr-FR", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Tunis" }).format(new Date(log.created_at))}</span>
                 {log.reason_code ? <span>{isArabic ? "السبب" : "Motif"} : {log.reason_code}</span> : null}
                 {log.entity_type && log.entity_id ? <span>{log.entity_type} · {log.entity_id}</span> : null}
-                {log.actor_user_id ? <span>{isArabic ? "المسؤول" : "Administrateur"} : {log.actor_user_id}</span> : null}
+                {log.actor_user_id ? <span>{isArabic ? "المسؤول" : "Administrateur"} : {log.actor_name ?? log.actor_user_id}</span> : null}
               </div>
               {log.details && Object.keys(log.details).length > 0 ? (
                 <details className="mt-3">
