@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import QRCode from "qrcode";
 import { createClient } from "@/lib/supabase/server";
 import { isLocale } from "@/lib/i18n/config";
@@ -9,6 +10,7 @@ type Props = { params: Promise<{ locale: string; token: string }> };
 
 export default async function CustomerLoyaltyCardPage({ params }: Props) {
   const { locale, token } = await params;
+  await connection();
   if (!isLocale(locale) || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(token)) notFound();
 
   const supabase = await createClient();
