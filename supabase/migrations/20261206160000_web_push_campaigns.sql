@@ -125,6 +125,9 @@ begin
   if v_customer_id is null or v_tenant_id is null then
     raise exception 'Customer card not found' using errcode = 'P0002';
   end if;
+  if not public.tenant_has_feature(v_tenant_id, 'marketing_campaigns') then
+    raise exception 'Web Push is not included in this merchant offer' using errcode = '42501';
+  end if;
 
   insert into public.customer_push_subscriptions (
     tenant_id, customer_id, endpoint, p256dh_key, auth_key,
