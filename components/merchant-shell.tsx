@@ -23,6 +23,7 @@ import { LanguageSwitcher } from "@/components/language-switcher";
 import { SignOutButton } from "@/features/auth/components/sign-out-button";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import type { Locale } from "@/lib/i18n/config";
+import type { MerchantFeatureKey } from "@/features/subscriptions/types/merchant-features";
 import { cn } from "cn";
 
 type MerchantShellProps = {
@@ -30,9 +31,10 @@ type MerchantShellProps = {
   locale: Locale;
   merchantName?: string | null;
   accountName?: string | null;
+  features: MerchantFeatureKey[];
 };
 
-export function MerchantShell({ children, locale, merchantName, accountName }: MerchantShellProps) {
+export function MerchantShell({ children, locale, merchantName, accountName, features }: MerchantShellProps) {
   const [isNavigationOpen, setIsNavigationOpen] = useState(false);
   const pathname = usePathname();
   const basePath = "/" + locale;
@@ -42,13 +44,13 @@ export function MerchantShell({ children, locale, merchantName, accountName }: M
   const merchantInitial = merchantName?.trim().slice(0, 1) || "F";
   const accountInitial = accountName?.trim().slice(0, 1) || "F";
   const navigation = [
-    { label: t.overview, href: basePath, icon: LayoutDashboard },
-    { label: t.customers, href: basePath + "/customers", icon: UsersRound },
-    { label: locale === "fr" ? "Scanner QR" : "مسح QR", href: basePath + "/scanner", icon: QrCode },
-    { label: t.rewards, href: basePath + "/rewards", icon: Gift },
-    { label: t.transactions, href: basePath + "/history", icon: History },
-    { label: t.program, href: basePath + "/program", icon: BadgeCheck },
-  ];
+    { label: t.overview, href: basePath, icon: LayoutDashboard, feature: "dashboard" },
+    { label: t.customers, href: basePath + "/customers", icon: UsersRound, feature: "customers" },
+    { label: locale === "fr" ? "Scanner QR" : "مسح QR", href: basePath + "/scanner", icon: QrCode, feature: "scanner" },
+    { label: t.rewards, href: basePath + "/rewards", icon: Gift, feature: "rewards" },
+    { label: t.transactions, href: basePath + "/history", icon: History, feature: "history" },
+    { label: t.program, href: basePath + "/program", icon: BadgeCheck, feature: "program" },
+  ].filter((item) => features.includes(item.feature as MerchantFeatureKey));
 
   function closeNavigation() {
     setIsNavigationOpen(false);
