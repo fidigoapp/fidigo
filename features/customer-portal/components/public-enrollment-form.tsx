@@ -55,7 +55,7 @@ export function PublicEnrollmentForm({ locale, slug, tenantName, programName, pr
             {logoUrl ? <img src={logoUrl} alt="" className="size-14 rounded-2xl bg-white object-contain p-1 shadow-sm" /> : <span className="grid size-14 place-items-center rounded-2xl text-xl font-black text-white" style={{ background: settings.brandColor }}>F</span>}
             <div><p className="text-xs font-semibold uppercase tracking-wider opacity-60">Fidigo</p><h1 className="text-xl font-bold">{tenantName}</h1></div>
           </div>
-          <div className="rounded-3xl p-6 text-white shadow-xl" style={{ background: cardBackground, borderRadius: radius }}>
+          <div className="rounded-3xl p-6 shadow-xl" style={{ background: cardBackground, color: settings.cardStyle === "minimal" ? settings.textColor : "#FFFFFF", borderRadius: radius }}>
             <div className="flex items-center gap-2 text-sm opacity-80"><Sparkles className="size-4" />{labels.program}</div>
             <h2 className="mt-4 text-3xl font-bold">{labels.title}</h2>
             <p className="mt-3 text-sm leading-6 opacity-90">{labels.intro}</p>
