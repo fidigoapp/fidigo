@@ -3,6 +3,15 @@
 
 begin;
 
+alter table public.loyalty_programs
+  add column if not exists setup_completed_at timestamptz;
+
+-- Existing programs are treated as already configured; only new default programs
+-- created after this migration receive the first-login setup prompt.
+update public.loyalty_programs
+   set setup_completed_at = created_at
+ where setup_completed_at is null;
+
 create or replace function public.merchant_update_primary_loyalty_program(
   p_name text,
   p_program_type text,
@@ -101,6 +110,7 @@ begin
          points_per_tnd = p_points_per_tnd,
          stamps_target = p_stamps_target,
          reward_description = nullif(trim(coalesce(p_reward_description,'')), ''),
+         setup_completed_at = coalesce(setup_completed_at, now()),
          updated_at = now()
    where id = v_program_id
      and tenant_id = v_tenant_id;
