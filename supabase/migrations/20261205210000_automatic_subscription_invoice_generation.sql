@@ -69,7 +69,6 @@ begin
    where subscription.tenant_id = p_tenant_id
      and subscription.status = 'active'
      and offer.is_active = true
-     and tenant.status = 'active'
    for update of subscription;
 
   if not found then
@@ -219,7 +218,6 @@ begin
       join public.tenants tenant on tenant.id = subscription.tenant_id
      where subscription.status = 'active'
        and offer.is_active = true
-       and tenant.status = 'active'
      order by subscription.tenant_id
      for update of subscription
   loop
