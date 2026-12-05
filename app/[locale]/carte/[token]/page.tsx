@@ -32,6 +32,7 @@ async function CustomerLoyaltyCardContent({ params }: Props) {
   const card = data as {
     tenantName: string; customerName: string; programName: string | null; programType: "points" | "stamps";
     stampsTarget: number; pointsBalance: number; stampsBalance: number; qrToken: string; cardStatus: string;
+    programVersion?: number; programStatus?: "active" | "paused" | "transitioning" | "closed" | "archived"; transitionEndsAt?: string | null;
     logoUrl: string | null; settings: unknown;
     rewards: { name: string; description: string | null; pointsCost: number | null; stampsCost: number | null }[];
   };
@@ -66,7 +67,7 @@ async function CustomerLoyaltyCardContent({ params }: Props) {
         <InstallCardPwa locale={locale} settings={settings} />
         <section className="overflow-hidden p-5 shadow-xl" style={{ background: cardBackground, backgroundImage: cardPattern, backgroundSize: settings.cardPattern === "dots" ? "14px 14px" : "auto", color: cardTextColor, borderRadius: radius, fontFamily: settings.fontStyle === "classic" ? "Georgia, serif" : "inherit" }}>
           <div className="flex items-start justify-between gap-3">
-            <div><p className="text-xs opacity-75">{card.tenantName}</p><h1 className="mt-1 text-2xl font-bold">{settings.cardTitle}</h1><p className="mt-1 text-xs opacity-80">{card.programName || (isFrench ? "Programme fidélité" : "برنامج الوفاء")}</p></div>
+            <div><p className="text-xs opacity-75">{card.tenantName}</p><h1 className="mt-1 text-2xl font-bold">{settings.cardTitle}</h1><p className="mt-1 text-xs opacity-80">{card.programName || (isFrench ? "Programme fidélité" : "برنامج الوفاء")}{card.programVersion ? ` · v${card.programVersion}` : ""}</p></div>
             {card.logoUrl && settings.showLogoOnCard ? <img src={card.logoUrl} alt="" className="size-12 rounded-xl bg-white object-contain p-1" /> : null}
           </div>
           <div className="mt-7 flex items-end justify-between gap-3">
@@ -80,6 +81,9 @@ async function CustomerLoyaltyCardContent({ params }: Props) {
           <p className="text-sm font-bold">{isFrench ? "Bonjour" : "عسلامة"} {card.customerName}</p>
           <p className="mt-1 text-xs text-slate-500">{isFrench ? "Carte de fidélité personnelle" : "بطاقة الوفاء الشخصية"}</p>
           {card.cardStatus === "blocked" ? <p className="mt-3 rounded-xl bg-amber-50 p-3 text-xs text-amber-800">{isFrench ? "Cette carte est actuellement bloquée. Contactez le commerce." : "البطاقة موقوفة حاليا. اتصل بالمحل."}</p> : null}
+          {card.programStatus === "transitioning" ? <p className="mt-3 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900">{isFrench ? `Ce programme est en période de transition. Vous pouvez encore cumuler et utiliser vos avantages jusqu’au ${card.transitionEndsAt ? new Date(card.transitionEndsAt).toLocaleDateString("fr-FR") : "la date annoncée par le commerce"}.` : `البرنامج في فترة انتقالية. تنجم تواصل تجمع وتستعمل امتيازاتك حتى ${card.transitionEndsAt ? new Date(card.transitionEndsAt).toLocaleDateString("ar-TN") : "التاريخ اللي أعلن عليه المحل"}.`}</p> : null}
+          {card.programStatus === "closed" || card.programStatus === "archived" ? <p className="mt-3 rounded-xl bg-slate-100 p-3 text-xs leading-5 text-slate-700">{isFrench ? "Ce programme est clôturé. Votre carte et son historique sont conservés, mais aucune nouvelle opération n’est possible." : "البرنامج تسكّر. بطاقتك وتاريخ العمليات محفوظين، أما ما عادش تنجم تعمل عمليات جديدة."}</p> : null}
+          {card.programStatus === "paused" ? <p className="mt-3 rounded-xl bg-amber-50 p-3 text-xs text-amber-900">{isFrench ? "Ce programme est temporairement suspendu." : "البرنامج موقوف مؤقتا."}</p> : null}
         </section>
         <section className="space-y-3">
           <h2 className="font-bold">{isFrench ? "Récompenses disponibles" : "المكافآت المتوفرة"}</h2>
