@@ -47,6 +47,11 @@ async function SubscriptionOffersContent({ params, searchParams }: PageProps) {
     tenant_name: offer.tenant_id ? tenantNames.get(offer.tenant_id) ?? null : null,
   }));
 
+  const assignments = (subscriptionRows ?? []).map((subscription) => ({
+    ...subscription,
+    tenant_name: tenantNames.get(subscription.tenant_id) ?? "Commerce",
+  }));
+
   return (
     <main className="min-h-screen bg-[#f7f9fc]" dir={locale === "ar-TN" ? "rtl" : "ltr"} lang={locale}>
       <div className="flex min-h-screen">
@@ -98,6 +103,8 @@ async function SubscriptionOffersContent({ params, searchParams }: PageProps) {
               <SubscriptionOffersManagement
                 offers={offers}
                 merchants={(tenantRows ?? []).map((tenant) => ({ id: tenant.id, name: tenant.name }))}
+                assignments={assignments}
+                defaultStartDate={new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Tunis", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date())}
                 locale={locale}
                 initialCustomTenantId={(tenantRows ?? []).some((tenant) => tenant.id === requestedTenantId) ? requestedTenantId : null}
               />
