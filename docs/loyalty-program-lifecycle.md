@@ -92,6 +92,8 @@ Les clients déjà inscrits restent sur l'ancienne version pendant la transition
 ## 9. Interface commerçant
 La page de gestion présente les familles et leur version courante, les versions précédentes et leurs états, le nombre de clients/cartes concernés, les soldes et récompenses à honorer, la date de fin de transition et les actions disponibles selon le statut : modifier la présentation, créer une version, arrêter, consulter l'historique. La suppression physique n'est pas proposée.
 
+L'action « Arrêter le programme » demande une confirmation explicite et rappelle la période de transition de 30 jours avant de lancer la clôture.
+
 ## 10. Interface client
 La carte digitale affiche le programme et la version, la règle de gain applicable, le solde et la progression, les récompenses disponibles, le statut du programme et la date de fin si le programme est en transition. Le client est informé d'une nouvelle version ou d'un arrêt avec la date limite et les conséquences exactes. L'interface ne doit jamais afficher une carte comme active si la date de fin est passée.
 
