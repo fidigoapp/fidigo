@@ -7,7 +7,7 @@ import { getMerchantDashboardData } from "@/features/dashboard/data/get-merchant
 import { isLocale, locales } from "@/lib/i18n/config";
 import { createClient } from "@/lib/supabase/server";
 import { isPlatformAdmin } from "@/lib/auth/platform-admin";
-import { merchantHasFeature } from "@/features/subscriptions/data/get-merchant-feature-access";
+import { getMerchantFeatureAccess, merchantHasFeature } from "@/features/subscriptions/data/get-merchant-feature-access";
 
 type LocaleHomePageProps = {
   params: Promise<{ locale: string }>;
@@ -29,8 +29,8 @@ async function LocaleHomePageContent({ params }: LocaleHomePageProps) {
   if (await isPlatformAdmin()) redirect(`/${locale}/super-admin`);
   if (!(await merchantHasFeature("dashboard"))) notFound();
 
-  const dashboard = await getMerchantDashboardData(locale);
-  return <DashboardPage locale={locale} data={dashboard.status === "ready" ? dashboard.data : null} />;
+  const [dashboard, features] = await Promise.all([getMerchantDashboardData(locale), getMerchantFeatureAccess()]);
+  return <DashboardPage locale={locale} data={dashboard.status === "ready" ? dashboard.data : null} features={features} />;
 }
 
 export default function LocaleHomePage(props: LocaleHomePageProps) {
