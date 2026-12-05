@@ -174,3 +174,20 @@ La migration `20261205210000_automatic_subscription_invoice_generation.sql` doit
 Depuis le bloc « Alertes — factures en retard », l'action « Voir le détail » ouvre une modale sans quitter la page. Elle présente les informations du commerce disponibles dans les données chargées (nom, référence, offre, périodicité, statut et date de début), puis le détail de la facture concernée : période, date limite, montant initial, paiements confirmés, reste à payer et nombre de jours de retard. L'historique des paiements est affiché et le Super Admin peut enregistrer un règlement partiel ou complet depuis cette modale.
 
 Le téléphone de contact est stocké sur `tenants.phone`. La modale permet au Super Admin de le modifier et de l'enregistrer, puis d'utiliser « Appeler » pour lancer un appel (`tel:`). La migration 19 reprend le téléphone du compte propriétaire lorsqu'il existe ; ce numéro peut ensuite être remplacé par le numéro direct du commerce. Si aucun numéro n'est renseigné, compléter le champ avant d'appeler.
+
+
+## 15. Contrat tarifaire, historique et traçabilité
+
+La migration `20261205230000_commercial_contracts_and_audit.sql` introduit un tarif contractuel figé sur chaque abonnement. Les prochaines factures utilisent le montant et la remise enregistrés à l'affectation, même si le tarif du catalogue est modifié par la suite. Pour modifier le tarif d'un commerce déjà abonné, il faut effectuer une nouvelle opération commerciale explicite ; modifier simplement la fiche de l'offre ne doit pas être interprété comme un accord de changement de prix.
+
+L'historique `tenant_subscription_history` conserve les valeurs précédentes et nouvelles lors d'un changement d'abonnement. Le journal `commercial_operation_logs` centralise les événements commerciaux et financiers avec leur résultat, leur auteur, leur date, leur motif éventuel, leur message et leurs détails.
+
+Les triggers SQL enregistrent automatiquement les insertions et mises à jour de factures et de paiements. Les actions serveur doivent également journaliser les refus de validation et les erreurs RPC après le rollback, car une entrée créée dans une transaction qui échoue serait elle-même annulée.
+
+Statuts du journal :
+- `ok` : opération effectuée ;
+- `ko` : opération refusée par une règle ou une validation ;
+- `review` : répétition idempotente ou situation qui nécessite une vérification ;
+- `system_error` : erreur technique à investiguer.
+
+Cette étape ne fournit pas encore l'écran de consultation du journal ni le tableau de supervision des exécutions Cron. Elle ne prouve pas non plus que le job planifié est actif sur le projet Supabase.
