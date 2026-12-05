@@ -184,3 +184,8 @@ La présence du code ne prouve pas qu'une migration a été appliquée sur le pr
 ## Quotas d'utilisation des offres
 
 Les offres stockent `max_programs` et `max_customers` (entier positif ou `NULL` pour illimité). L'affectation copie ces valeurs dans `tenant_subscriptions.contract_max_programs` et `contract_max_customers`. Deux triggers PostgreSQL appliquent les plafonds à l'insertion dans `loyalty_programs` et `customers`. Les clients sont comptés une seule fois par commerce, indépendamment du nombre de programmes auxquels ils adhèrent. Les programmes désactivés restent comptabilisés. Les contrôles prennent un verrou transactionnel consultatif par commerce pour éviter les dépassements en cas de requêtes simultanées.
+
+
+## Création commerciale et configuration initiale du programme
+
+Le formulaire Super Admin transmet l'offre, la périodicité et la date de début. L'action serveur crée d'abord l'identité Auth et le commerce, puis affecte l'offre standard ou crée/affecte une offre personnalisée via les RPC administratives. L'affectation utilise le mécanisme de facturation existant pour générer la première facture. En cas d'échec, l'action tente de supprimer le commerce et l'utilisateur Auth. Le programme initial est configuré ensuite par le commerçant via une RPC qui résout son commerce à partir de son adhésion active et protège le type du programme après émission de cartes.
