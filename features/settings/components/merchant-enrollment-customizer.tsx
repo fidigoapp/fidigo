@@ -1,8 +1,19 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import QRCode from "qrcode";
 import { CalendarDays, Camera, Copy, Mail, Phone, UserRound } from "lucide-react";
+
+function Accordion({ id, title, expanded, onToggle, children }: { id: string; title: string; expanded: boolean; onToggle: () => void; children: ReactNode }) {
+  return (
+    <section className="overflow-hidden rounded-2xl border border-border bg-card">
+      <button type="button" onClick={onToggle} aria-expanded={expanded} className="flex w-full items-center justify-between gap-3 px-4 py-4 text-left font-semibold hover:bg-muted/40">
+        <span>{title}</span><span className="text-xl text-primary">{expanded ? "−" : "+"}</span>
+      </button>
+      {expanded ? <div className="border-t border-border p-4">{children}</div> : null}
+    </section>
+  );
+}
 
 type Props = {
   locale: "fr" | "ar";
@@ -92,22 +103,11 @@ export function MerchantEnrollmentCustomizer({ locale, tenantName, tenantSlug, p
     previewOnly: "معاينة فقط — الإعدادات واللوغو مازال ما تسجلوش.",
   };
 
-  function Accordion({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
-    return (
-      <section className="overflow-hidden rounded-2xl border border-border bg-card">
-        <button type="button" onClick={() => setExpanded(expanded === id ? "" : id)} aria-expanded={expanded === id} className="flex w-full items-center justify-between gap-3 px-4 py-4 text-left font-semibold hover:bg-muted/40">
-          <span>{title}</span><span className="text-xl text-primary">{expanded === id ? "−" : "+"}</span>
-        </button>
-        {expanded === id ? <div className="border-t border-border p-4">{children}</div> : null}
-      </section>
-    );
-  }
-
   return (
     <div className="space-y-4">
       <div><h3 className="text-base font-semibold">{labels.title}</h3><p className="mt-1 text-sm text-secondary-text">{labels.intro}</p></div>
 
-      <Accordion id="customize" title={labels.profile}>
+      <Accordion id="customize" title={labels.profile} expanded={expanded === "customize"} onToggle={() => setExpanded(expanded === "customize" ? "" : "customize")}>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
           <div className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-2xl border border-dashed border-border bg-muted">
             {logoPreview ? <img src={logoPreview} alt="Logo du commerce" className="size-full object-contain" /> : <Camera className="size-7 text-muted-foreground" />}
@@ -132,7 +132,7 @@ export function MerchantEnrollmentCustomizer({ locale, tenantName, tenantSlug, p
         <div className="mt-4"><label className="mb-1.5 block text-sm font-medium" htmlFor="fidigo-welcome">{labels.welcome}</label><input id="fidigo-welcome" value={welcome} onChange={(event) => setWelcome(event.target.value)} maxLength={100} className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary/30" /></div>
       </Accordion>
 
-      <Accordion id="fields" title={labels.form}>
+      <Accordion id="fields" title={labels.form} expanded={expanded === "fields"} onToggle={() => setExpanded(expanded === "fields" ? "" : "fields")}>
         <div className="space-y-3">
           <div className="flex items-center justify-between rounded-xl border border-border p-3"><span className="flex items-center gap-2 text-sm"><UserRound className="size-4" />{labels.first}</span><span className="text-xs font-semibold text-emerald-600">{labels.required}</span></div>
           <div className="flex items-center justify-between rounded-xl border border-border p-3"><span className="flex items-center gap-2 text-sm"><UserRound className="size-4" />{labels.last}</span><span className="text-xs font-semibold text-emerald-600">{labels.required}</span></div>
@@ -142,7 +142,7 @@ export function MerchantEnrollmentCustomizer({ locale, tenantName, tenantSlug, p
         </div>
       </Accordion>
 
-      <Accordion id="link" title={labels.link}>
+      <Accordion id="link" title={labels.link} expanded={expanded === "link"} onToggle={() => setExpanded(expanded === "link" ? "" : "link")}>
         <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-center">
           <div className="min-w-0"><p className="break-all rounded-lg bg-muted px-3 py-2 text-sm">{enrollmentUrl}</p><p className="mt-2 text-xs text-secondary-text">{labels.linkNote}</p><button type="button" onClick={async () => { try { await navigator.clipboard.writeText(enrollmentUrl); setCopied(true); window.setTimeout(() => setCopied(false), 1800); } catch { setCopied(false); } }} className="mt-3 inline-flex items-center gap-2 rounded-xl bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground"><Copy className="size-4" />{copied ? labels.copied : labels.copy}</button></div>
           {qr ? <img src={qr} alt="QR code du lien d'inscription proposé" className="mx-auto size-36 rounded-xl border bg-white p-2" /> : null}
