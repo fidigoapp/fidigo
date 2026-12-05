@@ -199,3 +199,10 @@ Le tableau de bord commerçant ne lit pas directement `tenant_subscriptions` : l
 La feature `loyalty-programs` expose désormais une page catalogue des programmes du commerce, avec consultation du détail, création, modification dans une modale et activation/désactivation. La lecture de la liste reste tenant-scoped via RLS. Les mutations passent par les RPC `merchant_create_loyalty_program`, `merchant_update_loyalty_program` et `merchant_set_loyalty_program_status`, qui résolvent le commerce depuis l'adhésion active du propriétaire/gestionnaire et vérifient les droits de l'offre. La limite contractuelle est appliquée par le trigger de quota PostgreSQL déjà en place. Le tableau de bord charge les paramètres de chaque programme et le nombre de récompenses associées.
 
 La gestion complète des adhésions clients multi-programmes et du QR unique par commerce n'est pas incluse dans cette étape. Les flux historiques de création de clients, de scanner et d'opérations restent à faire évoluer avant d'annoncer cette expérience complète.
+
+
+## Cycle de vie des programmes — modèle cible
+
+Le modèle cible sépare une famille de programme de ses versions de règles. Les cartes sont immuablement rattachées à une version ; les changements de règles créent une nouvelle version et ne déplacent ni soldes ni clients. L'ancienne version passe en transition (30 jours par défaut, 1 à 90 jours configurables), cesse d'accepter de nouvelles adhésions et continue d'accepter les opérations des cartes existantes jusqu'à l'échéance. Après échéance, les opérations sont refusées côté RPC même si la tâche de clôture planifiée est en retard ; la version est conservée en lecture seule. Le quota max_programs doit compter les familles, pas les versions. Les exigences détaillées, les états, l'audit et les critères d'acceptation sont dans [loyalty-program-lifecycle.md](loyalty-program-lifecycle.md).
+
+Ce modèle est une cible de conception. Les flux actuels d'inscription, de création manuelle, de scanner et de récompenses sélectionnent encore le premier programme actif dans certains parcours ; ils doivent être adaptés avant d'activer la gestion complète des familles et versions.
