@@ -62,13 +62,10 @@ function todayTunis() {
 }
 
 export function SubscriptionBillingManagement({
-  merchants, locale, defaultPeriodStart, defaultPeriodEnd, defaultDueDate,
+  merchants, locale,
 }: {
   merchants: Merchant[];
   locale: Locale;
-  defaultPeriodStart: string;
-  defaultPeriodEnd: string;
-  defaultDueDate: string;
 }) {
   const router = useRouter();
   const isArabic = locale === "ar-TN";
@@ -80,7 +77,7 @@ export function SubscriptionBillingManagement({
     noMerchants: "ما فماش محلات تطابق البحث.", selectMerchant: "اختار محل من القائمة",
     offer: "العرض", monthly: "شهري", annual: "سنوي", startsOn: "بداية الاشتراك",
     subscription: "الاشتراك", invoices: "الفواتير", noOfferAssigned: "المحل هذا ما عندوش عرض معيّن.",
-    assignOffer: "تعيين عرض", createInvoice: "إنشاء فاتورة", invoiceHelp: "النظام يحسب السعر والتخفيض حسب العرض. راجع الفترة قبل التأكيد.",
+    assignOffer: "تعيين عرض",
     total: "المبلغ", paid: "المخلّص", remaining: "الباقي",
     pending: "في الانتظار", partial: "خلاص جزئي", paidStatusLabel: "مخلّصة", overdueLabel: "متأخرة", cancelled: "ملغاة",
     recordPayment: "تسجيل خلاص", amount: "المبلغ (د.ت)", method: "طريقة الخلاص", cash: "كاش", transfer: "تحويل بنكي",
@@ -99,7 +96,7 @@ export function SubscriptionBillingManagement({
     noMerchants: "Aucun commerce ne correspond à ces filtres.", selectMerchant: "Sélectionnez un commerce dans la liste",
     offer: "Offre", monthly: "Mensuel", annual: "Annuel", startsOn: "Début de l’abonnement",
     subscription: "Abonnement", invoices: "Factures", noOfferAssigned: "Aucune offre n’est attribuée à ce commerce.",
-    assignOffer: "Attribuer une offre", createInvoice: "Créer une facture", invoiceHelp: "Le prix et la remise sont calculés depuis l’offre. Vérifiez la période avant de confirmer.",
+    assignOffer: "Attribuer une offre",
     total: "Montant", paid: "Payé", remaining: "Reste à payer",
     pending: "En attente", partial: "Partiel", paidStatusLabel: "Payée", overdueLabel: "En retard", cancelled: "Annulée",
     recordPayment: "Enregistrer un paiement", amount: "Montant (TND)", method: "Mode de paiement", cash: "Espèces", transfer: "Virement bancaire",
