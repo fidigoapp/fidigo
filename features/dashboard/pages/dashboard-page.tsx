@@ -67,7 +67,7 @@ export function DashboardPage({ locale, data, features }: DashboardPageProps) {
               ))}
             </section>
 
-            <section className="grid gap-4">
+            {features.includes("history") ? <section className="grid gap-4">
               <Card id="members">
                 <CardHeader>
                   <CardTitle>{t.recentActivity}</CardTitle>
@@ -113,7 +113,7 @@ export function DashboardPage({ locale, data, features }: DashboardPageProps) {
                 </CardContent>
               </Card>
 
-            </section>
+            </section> : null}
 
 
           </>
