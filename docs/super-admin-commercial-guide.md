@@ -202,3 +202,39 @@ Dans **Abonnements et paiements**, le panneau **Journal des opérations commerci
 - **Erreur système** : erreur technique remontée par une action instrumentée.
 
 Ouvrir **Détails de l’opération** pour consulter les métadonnées enregistrées. Les créations/mises à jour de factures et de paiements sont inscrites automatiquement. Les formulaires d'offre, l'affectation d'abonnement et les opérations de paiement ont également une première instrumentation des refus. Le panneau « Surveillance de la facturation automatique » affiche les dix dernières exécutions : commerces examinés, factures créées, erreurs et statut. Il affiche une alerte si aucune exécution n'a été enregistrée depuis plus de 36 heures. Les erreurs sont enregistrées par commerce et n'empêchent pas volontairement le traitement des autres abonnements. Une absence totale d'exécution reste à contrôler via Supabase Cron : le panneau signale l'absence de runs enregistrés, mais n'envoie pas encore d'alerte externe. Le journal des opérations n'est pas encore exhaustif pour toutes les actions Super Admin.
+
+
+## 16. Recette obligatoire avant ouverture commerciale
+
+Ces scénarios doivent être exécutés sur un projet Supabase de test après application ordonnée des migrations. Ils ne sont pas déclarés réussis par la simple présence du code.
+
+### Contrats et affectations
+- [ ] Affecter une offre standard mensuelle : une seule première facture doit être créée avec le tarif contractuel et une échéance à J+15.
+- [ ] Répéter exactement la même affectation : aucune nouvelle facture ni nouvel abonnement ne doit être créé ; l'événement doit être visible comme répétition idempotente.
+- [ ] Changer d'offre après une période déjà facturée : le chevauchement est refusé avec un motif explicite et un événement KO persistant.
+- [ ] Créer une offre personnalisée active : offre, affectation, historique et première facture doivent réussir ensemble ; provoquer volontairement un échec doit annuler l'ensemble.
+- [ ] Modifier le prix catalogue d'une offre existante : le tarif contractuel des abonnements déjà affectés ne doit pas changer.
+- [ ] Vérifier l'historique avant/après, l'auteur, la date et les détails de chaque changement.
+
+### Périodes et génération automatique
+- [ ] Vérifier les débuts au 28, 29, 30 et 31 du mois.
+- [ ] Vérifier le cycle janvier/février/mars et les mois de 30 jours : le jour d'ancrage ne doit pas dériver.
+- [ ] Vérifier le 29 février sur une année bissextile et le cycle annuel suivant.
+- [ ] Exécuter deux fois la génération quotidienne : aucune facture ne doit être dupliquée.
+- [ ] Vérifier qu'une facture annulée réserve toujours sa période et qu'elle n'est pas recréée automatiquement.
+- [ ] Provoquer une erreur sur un commerce : les autres commerces doivent continuer à être traités et le run doit apparaître en statut partiel.
+- [ ] Vérifier les compteurs du run, les erreurs par commerce et l'alerte si aucune exécution n'a été enregistrée depuis 36 heures.
+
+### Paiements et annulations
+- [ ] Envoyer deux fois la même clé d'idempotence avec le même paiement : le même identifiant de règlement doit être retourné.
+- [ ] Réutiliser la clé avec un autre montant ou une autre facture : la requête doit être refusée.
+- [ ] Enregistrer plusieurs paiements partiels : le solde doit être recalculé en base.
+- [ ] Dépasser le solde restant : le paiement est refusé, aucun règlement n'est ajouté et l'événement KO est visible.
+- [ ] Annuler un règlement : le motif, l'auteur et la date doivent être conservés et affichés ; le solde et le statut de facture doivent être recalculés.
+- [ ] Réessayer d'annuler le même règlement : l'opération est refusée et expliquée.
+
+### Sécurité et cohérence
+- [ ] Vérifier qu'un utilisateur non Super Admin ne peut ni lire ni écrire les journaux commerciaux, l'historique ou les runs.
+- [ ] Vérifier qu'aucune donnée de commerce n'est acceptée comme preuve d'autorisation depuis le navigateur.
+- [ ] Comparer les totaux de factures, paiements confirmés et soldes restants avec les calculs SQL.
+- [ ] Vérifier que les migrations 17 à 20 sont appliquées une seule fois et que le job pg_cron est réellement présent et actif.
