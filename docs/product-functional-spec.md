@@ -32,7 +32,7 @@ Fonctions présentes dans le dépôt :
 - création, modification, activation, désactivation et suppression d'offres ;
 - offres standards et offres personnalisées liées à un commerce ;
 - affectation d'une offre avec périodicité mensuelle ou annuelle et date de début dans le flux de la migration 17 ;
-- création de factures internes de suivi ;
+- génération automatique de la première facture lors de l'affectation d'une offre et des factures suivantes par tâche planifiée ;
 - enregistrement de paiements partiels ou complets en espèces ou par virement ;
 - annulation auditée d'un paiement.
 
