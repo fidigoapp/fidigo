@@ -255,3 +255,14 @@ La création du commerce par le Super Admin crée un programme initial avec des 
 
 
 Le tableau de bord commerçant affiche la consommation actuelle de l'offre : nombre de programmes et nombre de clients inscrits, comparés à leurs plafonds contractuels. Une limite `NULL` est présentée comme illimitée. La lecture des plafonds passe par une RPC dédiée qui ne révèle pas les autres données de facturation.
+
+
+### Gestion des programmes de fidélité côté commerçant
+
+La page « Mes programmes de fidélité » affiche les programmes du commerce sous forme de cartes. Chaque carte indique le nom, le type (points ou tampons), les règles principales, la récompense et le statut. Le commerçant peut ouvrir le détail d'un programme, puis ouvrir une modale de modification. La création est proposée uniquement lorsque le quota contractuel n'est pas atteint. Les programmes peuvent être activés ou désactivés ; ils restent comptabilisés dans le quota même lorsqu'ils sont désactivés.
+
+La création, la modification et le changement de statut passent par des RPC PostgreSQL qui déterminent le commerce depuis l'adhésion active du propriétaire ou du gestionnaire. Les quotas restent appliqués par le trigger d'insertion existant. Le type points/tampons ne peut pas être modifié si des cartes ou des récompenses sont déjà rattachées au programme. Les programmes et leurs soldes sont indépendants.
+
+Pour un programme à tampons, l'interface explique la règle : un tampon est ajouté par visite et le commerçant définit le nombre de tampons à collecter pour obtenir la récompense (ex. : 10 tampons = une boisson offerte). Pour un programme à points, le commerçant définit le nombre de points attribués par dinar dépensé.
+
+Cette livraison fournit le catalogue, le détail, la création, la modification et l'activation/désactivation des programmes. Elle ne finalise pas encore l'adhésion d'un même client à plusieurs programmes, le QR client unique multi-programmes ni le sélecteur de programme dans le scanner : ces parcours restent une évolution distincte.
