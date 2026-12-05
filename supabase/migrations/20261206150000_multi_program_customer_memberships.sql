@@ -100,6 +100,71 @@ $;
 
 revoke all on function public.protect_used_loyalty_program_rules() from public, anon, authenticated;
 
+-- The RPC must follow the same zero-customer rule as the database trigger:
+-- rewards configured before the first enrollment do not lock earning rules.
+create or replace function public.merchant_update_loyalty_program(
+  p_program_id uuid,
+  p_name text,
+  p_program_type text,
+  p_points_per_tnd integer,
+  p_stamps_target integer,
+  p_reward_description text default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $
+declare
+  v_user_id uuid := auth.uid();
+  v_tenant_id uuid;
+begin
+  if v_user_id is null then raise exception 'Authentication required' using errcode = '42501'; end if;
+  if p_program_id is null or p_name is null or char_length(trim(p_name)) not between 2 and 120
+     or p_program_type not in ('points','stamps')
+     or p_points_per_tnd not between 1 and 1000
+     or p_stamps_target not between 2 and 100
+     or char_length(coalesce(p_reward_description,'')) > 500 then
+    raise exception 'Invalid loyalty program settings' using errcode = '22023';
+  end if;
+
+  select membership.tenant_id into v_tenant_id
+    from public.tenant_members membership
+    join public.tenants tenant on tenant.id = membership.tenant_id and tenant.status = 'active'
+   where membership.user_id = v_user_id
+     and membership.status = 'active'
+     and membership.role in ('owner','manager')
+   order by membership.created_at desc
+   limit 1;
+
+  if v_tenant_id is null
+     or not public.tenant_has_feature(v_tenant_id, 'program')
+     or not public.tenant_has_feature(v_tenant_id, case when p_program_type = 'points' then 'program_points' else 'program_stamps' end) then
+    raise exception 'Merchant access or program feature denied' using errcode = '42501';
+  end if;
+
+  perform 1 from public.loyalty_programs
+   where id = p_program_id and tenant_id = v_tenant_id
+   for update;
+  if not found then raise exception 'Loyalty program not found' using errcode = 'P0002'; end if;
+
+  update public.loyalty_programs
+     set name = trim(p_name),
+         program_type = p_program_type,
+         points_per_tnd = p_points_per_tnd,
+         stamps_target = p_stamps_target,
+         reward_description = nullif(trim(coalesce(p_reward_description,'')), ''),
+         setup_completed_at = coalesce(setup_completed_at, now()),
+         updated_at = now()
+   where id = p_program_id and tenant_id = v_tenant_id;
+
+  return p_program_id;
+end;
+$;
+
+revoke all on function public.merchant_update_loyalty_program(uuid,text,text,integer,integer,text) from public, anon;
+grant execute on function public.merchant_update_loyalty_program(uuid,text,text,integer,integer,text) to authenticated;
+
 create or replace function public.public_get_enrollment_config(p_slug text)
 returns jsonb
 language plpgsql
@@ -307,7 +372,8 @@ begin
    order by membership.created_at desc
    limit 1;
 
-  if v_tenant_id is null or not public.tenant_has_feature(v_tenant_id, 'customers') then
+  if v_tenant_id is null or not public.tenant_has_feature(v_tenant_id, 'customers')
+     or not public.tenant_has_feature(v_tenant_id, 'manual_customer_add') then
     raise exception 'Merchant access denied' using errcode = '42501';
   end if;
 
