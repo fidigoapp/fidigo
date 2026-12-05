@@ -24,6 +24,12 @@ function tunisianDate(offsetDays = 0) {
   return date.toISOString().slice(0, 10);
 }
 
+function addDays(dateString: string, days: number) {
+  const date = new Date(dateString + "T12:00:00Z");
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
 function addMonths(dateString: string, months: number) {
   const [year, month, day] = dateString.split("-").map(Number);
   const targetMonth = new Date(Date.UTC(year, month - 1 + months, 1));
@@ -104,7 +110,7 @@ async function SubscriptionBillingContent({ params }: PageProps) {
   const t = getAdminDictionary(locale);
   const periodStart = tunisianDate();
   const periodEnd = addMonths(periodStart, 1);
-  const dueDate = tunisianDate(7);
+  const dueDate = addDays(periodEnd, 15);
 
   return (
     <main className="min-h-screen bg-[#f7f9fc]" dir={locale === "ar-TN" ? "rtl" : "ltr"} lang={locale}>
