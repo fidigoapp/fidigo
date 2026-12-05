@@ -26,7 +26,7 @@ function friendlyAssignmentError(error: { code?: string; message?: string }) {
 }
 
 
-async function logCommercialOutcome(tenantId: string | null, action: string, outcome: "ko" | "review" | "system_error", message: string, reasonCode: string, details: Record<string, unknown> = {}) {
+async function logCommercialOutcome(tenantId: string | null, action: string, outcome: "ok" | "ko" | "review" | "system_error", message: string, reasonCode: string, details: Record<string, unknown> = {}) {
   try {
     const supabase = await createClient();
     const { error } = await supabase.rpc("admin_log_commercial_operation", {
@@ -144,7 +144,7 @@ export async function saveSubscriptionOfferAction(formData: FormData): Promise<O
 
 export async function setSubscriptionOfferStatusAction(offerId: string, isActive: boolean): Promise<OfferActionResult> {
   if (!(await isPlatformAdmin())) return { success: false, message: "Accès refusé." };
-  if (!uuidPattern.test(offerId)) return { success: false, message: "Offre invalide." };
+  if (!uuidPattern.test(offerId)) { await logCommercialOutcome(null, "offer.status", "ko", "Identifiant d’offre invalide.", "INVALID_OFFER_ID"); return { success: false, message: "Offre invalide." }; }
 
   const supabase = await createClient();
   const { error } = await supabase.rpc("admin_set_subscription_offer_status", {
@@ -153,9 +153,11 @@ export async function setSubscriptionOfferStatusAction(offerId: string, isActive
   });
   if (error) {
     console.error("[Fidigo] Update subscription offer status failed:", error);
+    await logCommercialOutcome(null, "offer.status", "system_error", error.message || "Impossible de modifier le statut.", error.code || "OFFER_STATUS_FAILED", { offer_id: offerId, is_active: isActive });
     return { success: false, message: error.message || "Impossible de modifier le statut." };
   }
 
+  await logCommercialOutcome(null, "offer.status", "ok", isActive ? "Offre activée dans le catalogue." : "Offre retirée des nouvelles affectations.", "OFFER_STATUS_UPDATED", { offer_id: offerId, is_active: isActive });
   revalidatePath("/fr/super-admin/offers");
   revalidatePath("/ar-TN/super-admin/offers");
   return { success: true, message: isActive ? "Offre activée." : "Offre désactivée." };
@@ -163,15 +165,17 @@ export async function setSubscriptionOfferStatusAction(offerId: string, isActive
 
 export async function deleteSubscriptionOfferAction(offerId: string): Promise<OfferActionResult> {
   if (!(await isPlatformAdmin())) return { success: false, message: "Accès refusé." };
-  if (!uuidPattern.test(offerId)) return { success: false, message: "Offre invalide." };
+  if (!uuidPattern.test(offerId)) { await logCommercialOutcome(null, "offer.delete", "ko", "Identifiant d’offre invalide.", "INVALID_OFFER_ID"); return { success: false, message: "Offre invalide." }; }
 
   const supabase = await createClient();
   const { error } = await supabase.rpc("admin_delete_subscription_offer", { p_offer_id: offerId });
   if (error) {
     console.error("[Fidigo] Delete subscription offer failed:", error);
+    await logCommercialOutcome(null, "offer.delete", "ko", error.message || "Impossible de supprimer cette offre.", error.code || "OFFER_DELETE_REJECTED", { offer_id: offerId });
     return { success: false, message: error.message || "Impossible de supprimer cette offre." };
   }
 
+  await logCommercialOutcome(null, "offer.delete", "ok", "Offre supprimée du catalogue.", "OFFER_DELETED", { offer_id: offerId });
   revalidatePath("/fr/super-admin/offers");
   revalidatePath("/ar-TN/super-admin/offers");
   return { success: true, message: "Offre supprimée." };
