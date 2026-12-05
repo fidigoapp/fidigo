@@ -41,6 +41,8 @@ async function CustomerLoyaltyCardContent({ params }: Props) {
   const { data, error } = await supabase.rpc("public_get_loyalty_card", { p_public_token: token });
   if (error || !data || typeof data !== "object") notFound();
 
+  const { data: pushEnabled } = await supabase.rpc("public_push_notifications_enabled", { p_public_token: token });
+
   const profile = data as {
     tenantName: string;
     customerName: string;
@@ -73,7 +75,7 @@ async function CustomerLoyaltyCardContent({ params }: Props) {
           <div><p className="text-xs font-semibold uppercase tracking-wider opacity-50">Fidigo</p><p className="font-bold">{profile.tenantName}</p></div>
         </header>
         <InstallCardPwa locale={locale} settings={settings} />
-        <PushNotificationsConsent locale={locale} publicToken={token} brandColor={settings.brandColor} />
+        {pushEnabled === true ? <PushNotificationsConsent locale={locale} publicToken={token} brandColor={settings.brandColor} /> : null}
         <section className="rounded-2xl border border-black/5 bg-white p-4 shadow-sm">
           <p className="text-sm font-bold">{isFrench ? "Bonjour" : "عسلامة"} {profile.customerName}</p>
           <p className="mt-1 text-xs text-slate-500">{isFrench ? "Votre espace fidélité pour ce commerce" : "فضاء الوفاء متاعك في المحل"}</p>
