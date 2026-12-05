@@ -159,14 +159,14 @@ language sql
 stable
 security definer
 set search_path = public, pg_temp
-as $
+as $$
   select exists (
     select 1
       from public.customers customer
      where customer.public_token = p_public_token
        and public.tenant_has_feature(customer.tenant_id, 'marketing_campaigns')
   );
-$;
+$$;
 
 create or replace function public.public_revoke_push_subscription(
   p_public_token uuid,
@@ -283,7 +283,7 @@ returns table (
 language plpgsql
 security definer
 set search_path = public, pg_temp
-as $
+as $$
 declare
   v_user_id uuid := auth.uid();
   v_tenant_id uuid;
@@ -315,7 +315,7 @@ begin
    order by campaign.created_at desc
    limit 100;
 end;
-$;
+$$;
 
 create or replace function public.merchant_cancel_marketing_campaign(p_campaign_id uuid)
 returns boolean
