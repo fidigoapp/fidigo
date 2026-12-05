@@ -412,7 +412,8 @@ Cette migration dépend de la migration 17 et automatise les échéances :
 - fixe la date limite au quinzième jour après la fin de période ;
 - ajoute `generate_due_subscription_invoices()` pour créer les périodes suivantes à partir du lendemain de la dernière période facturée ;
 - installe un job Supabase `pg_cron` quotidien à 00:10 UTC (heure de Tunis prise en compte dans le calcul métier) ;
-- continue les générations malgré les factures impayées et évite les doublons grâce à l'unicité commerce/période.
+- continue les générations malgré les factures impayées et évite les doublons grâce à l'unicité commerce/période ;
+- refuse une nouvelle affectation dont la période initiale chevaucherait une période déjà facturée, afin d'éviter une double facturation.
 
 La fonction planifiée est inaccessible aux rôles `anon` et `authenticated`. Le job Cron l'exécute côté base. Les montants sont calculés depuis l'offre active côté PostgreSQL. La génération de factures ne prélève aucun paiement et ne suspend pas le commerce.
 
