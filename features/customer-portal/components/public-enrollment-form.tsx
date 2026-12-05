@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, LoaderCircle, Sparkles } from "lucide-react";
 import { registerPublicCustomerAction } from "@/features/customer-portal/actions/register-public-customer";
@@ -31,7 +31,7 @@ export function PublicEnrollmentForm({ locale, slug, tenantName, programName, pr
     ? `linear-gradient(135deg, ${settings.brandColor}, ${settings.accentColor})`
     : settings.cardStyle === "classic" ? settings.brandColor : settings.backgroundColor;
 
-  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+  const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setMessage("");
     startTransition(async () => {
