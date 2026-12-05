@@ -96,7 +96,7 @@ export function SubscriptionOffersManagement({
     editTitle: "تعديل العرض",
     name: "اسم العرض",
     description: "الوصف",
-    featuresHelp: "اختار الخصائص اللي يشملها العرض.",
+    featuresHelp: "اختار الخصائص اللي يشملها العرض. تخصيص التسجيل يستحق زادة تخصيص البطاقة والتسجيل عبر QR، والتثبيت يستحق تخصيص البطاقة.",
     assign: "تعيين العرض",
     assignToMerchant: "تعيين لتاجر",
     billingInterval: "طريقة الدفع",
@@ -144,7 +144,7 @@ export function SubscriptionOffersManagement({
     editTitle: "Modifier l'offre",
     name: "Nom de l'offre",
     description: "Description",
-    featuresHelp: "Cochez uniquement les fonctionnalités incluses dans cette offre.",
+    featuresHelp: "Cochez uniquement les fonctionnalités incluses. La personnalisation de l'inscription nécessite aussi la personnalisation de la carte et l'inscription QR ; l'installation nécessite la personnalisation de la carte.",
     assign: "Affecter",
     assignToMerchant: "Affecter à un commerce",
     billingInterval: "Facturation",
@@ -253,6 +253,27 @@ export function SubscriptionOffersManagement({
     setBusy(false);
     setFeedback(result.message || t.error);
     if (result.success) router.refresh();
+  }
+
+  function toggleFeature(key: (typeof MERCHANT_FEATURES)[number]["key"], checked: boolean) {
+    setDraft((current) => {
+      const next = new Set(current.features);
+      if (checked) next.add(key);
+      else next.delete(key);
+
+      if (checked && key === "enrollment_customization") {
+        next.add("branding");
+        next.add("qr_enrollment");
+      }
+      if (checked && key === "pwa_install") next.add("branding");
+      if (!checked && key === "branding") {
+        next.delete("enrollment_customization");
+        next.delete("pwa_install");
+      }
+      if (!checked && key === "qr_enrollment") next.delete("enrollment_customization");
+
+      return { ...current, features: [...next] };
+    });
   }
 
   function featureLabel(key: string) {
@@ -418,12 +439,7 @@ export function SubscriptionOffersManagement({
                           name="features"
                           value={feature.key}
                           checked={draft.features.includes(feature.key)}
-                          onChange={(event) => setDraft((current) => ({
-                            ...current,
-                            features: event.target.checked
-                              ? [...current.features, feature.key]
-                              : current.features.filter((key) => key !== feature.key),
-                          }))}
+                          onChange={(event) => toggleFeature(feature.key, event.target.checked)}
                           className="mt-0.5 size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
                         />
                         <span className="min-w-0">
