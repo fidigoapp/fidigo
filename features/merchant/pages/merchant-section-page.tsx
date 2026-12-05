@@ -14,7 +14,7 @@ import type { MerchantCustomerPage, MerchantDashboardData, MerchantHistoryPage }
 
 export type MerchantSection = "customers" | "rewards" | "history" | "program" | "settings" | "scanner" | "campaigns";
 
-export function MerchantSectionPage({ locale, data, section, features, customersPage, customerSearch, customerStatus, historyPage, historyFilters, campaigns }: {
+export function MerchantSectionPage({ locale, data, section, features, customersPage, customerSearch, customerStatus, historyPage, historyFilters, campaigns, marketingStats }: {
   locale: Locale;
   features: MerchantFeatureKey[];
   data: MerchantDashboardData | null;
@@ -25,6 +25,7 @@ export function MerchantSectionPage({ locale, data, section, features, customers
   historyPage: MerchantHistoryPage | null;
   historyFilters: { search: string; type: string; from: string; to: string };
   campaigns?: Parameters<typeof MerchantMarketingCampaigns>[0]["campaigns"];
+  marketingStats?: { active_subscriptions: number; total_campaigns: number; total_delivered: number } | null;
 }) {
   const t = getDictionary(locale);
   const fr = locale === "fr";
@@ -59,7 +60,7 @@ export function MerchantSectionPage({ locale, data, section, features, customers
           limit={data.usage.maxPrograms}
         />
       ) : section === "campaigns" ? (
-        <MerchantMarketingCampaigns locale={locale} campaigns={campaigns ?? []} programs={data.programs.map(program => ({ id: program.id, name: program.name, programType: program.programType }))} />
+        <MerchantMarketingCampaigns locale={locale} campaigns={campaigns ?? []} stats={marketingStats ?? null} programs={data.programs.map(program => ({ id: program.id, name: program.name, programType: program.programType }))} />
       ) : section === "settings" ? (
         <MerchantSettingsHub locale={locale} features={features} />
       ) : (
