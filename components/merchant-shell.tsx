@@ -68,7 +68,7 @@ export function MerchantShell({ children, locale, merchantName, accountName, fea
           <div className="mx-auto flex max-w-[1600px] flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="min-w-0">
               <p className="flex items-center gap-2 text-sm font-bold"><span className="inline-block size-2 rounded-full bg-amber-600" />{locale === "fr" ? "Mode Super Admin actif" : "وضع المشرف العام مفعّل"}</p>
-              <p className="mt-0.5 text-xs text-amber-900/80">{locale === "fr" ? "Vous consultez et gérez cet espace avec votre compte administrateur. Vos actions sont journalisées." : "أنت تتصفح وتدير هذا الفضاء بحساب المشرف العام. يتم تسجيل العمليات."}</p>
+              <p className="mt-0.5 text-xs text-amber-900/80">{locale === "fr" ? "Vous consultez et gérez cet espace avec votre identité Super Admin. Les opérations sensibles restent associées à votre compte." : "أنت تتصفح وتدير هذا الفضاء بحساب المشرف العام. يتم تسجيل العمليات."}</p>
             </div>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <label className="flex items-center gap-2 text-xs font-semibold">
