@@ -158,7 +158,12 @@ Abonnement :
 
 Ne pas confondre le statut de la facture et le statut d'accès du commerce.
 
-### 6.5 Limites importantes
+### 6.5 Tableau de recouvrement et alertes
+Le tableau Super Admin calcule les montants restant à récupérer et encaissés, les échéances proches et les factures en retard. Une facture est en retard si sa date limite est dépassée et qu'un solde reste dû. L'alerte rouge donne accès au détail par facture : commerce, période, montant total, paiements confirmés, solde, échéance et nombre de jours de retard. « Voir le détail » ouvre la fiche du commerce et l'historique des règlements.
+
+Ces alertes sont calculées lorsque la page est chargée ou actualisée. Elles ne constituent pas encore une notification externe automatique.
+
+### 6.6 Limites importantes
 - Les factures sont des enregistrements internes de suivi. Elles ne sont pas envoyées automatiquement et ne constituent pas des factures fiscales.
 - Aucun paiement en ligne n'est actuellement disponible.
 - Aucun prélèvement automatique, renouvellement automatique ou rapprochement bancaire n'est à annoncer.
