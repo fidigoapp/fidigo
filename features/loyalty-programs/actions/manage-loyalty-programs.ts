@@ -55,7 +55,7 @@ async function saveProgram(formData: FormData, programId?: string): Promise<Prog
     if (error.code === "23505") return { success: false, message: "Un programme porte déjà ce nom. Choisissez un autre nom." };
     if (error.code === "23514" && error.message.includes("FIDIGO_PROGRAM_VERSION_REQUIRED")) return { success: false, message: "Ce programme a déjà des clients ou de l’activité. Créez une nouvelle version pour changer ses règles." };
     if (error.code === "23514") return { success: false, message: "Cette modification n’est pas autorisée pour le statut actuel du programme." };
-    if (error.code === "P0001" || error.message.includes("FIDIGO_PROGRAM_QUOTA_REACHED")) return { success: false, message: "La limite de programmes de votre offre est atteinte." };
+    if (error.code === "P0001" || error.message?.includes("FIDIGO_PROGRAM_QUOTA_REACHED")) return { success: false, message: "La limite de programmes de votre offre est atteinte." };
     if (error.code === "42501") return { success: false, message: "Votre offre ne permet pas cette opération ou votre session n'est plus valide." };
     return { success: false, message: "Impossible d'enregistrer le programme. Vérifiez les informations et réessayez." };
   }
