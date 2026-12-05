@@ -219,7 +219,7 @@ export function MerchantShell({ children, locale, merchantName, accountName, fea
               <Bell aria-hidden="true" />
               <span className="absolute end-2 top-2 size-2 rounded-full bg-accent" />
             </Button>
-            <SignOutButton locale={locale} />
+            {!adminWorkspace ? <SignOutButton locale={locale} /> : null}
             <span className="hidden h-8 border-s border-border sm:block" />
             <span className="hidden text-sm font-medium sm:block">{accountLabel}</span>
             <span className="grid size-8 place-items-center rounded-full bg-primary-container text-xs font-semibold text-primary sm:hidden">{accountInitial}</span>
