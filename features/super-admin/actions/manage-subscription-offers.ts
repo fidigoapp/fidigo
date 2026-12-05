@@ -121,7 +121,7 @@ export async function assignSubscriptionOfferAction(formData: FormData): Promise
   if (!uuidPattern.test(tenantId) || !uuidPattern.test(offerId)) {
     return { success: false, message: "Commerce ou offre invalide." };
   }
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(startsOn) || Number.isNaN(Date.parse(`${startsOn}T12:00:00Z`))) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(startsOn) || Number.isNaN(Date.parse(`${startsOn}T12:00:00Z`))) {
     return { success: false, message: "La date de début est invalide." };
   }
   if (billingInterval !== "monthly" && billingInterval !== "annual") {
