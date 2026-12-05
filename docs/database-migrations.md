@@ -15,11 +15,12 @@ Dans Supabase Dashboard > SQL Editor, sur un projet de développement :
 7. Exécuter `supabase/migrations/20261205100000_customer_birthdate_email.sql`.
 8. Exécuter `supabase/migrations/20261205110000_customer_card_status.sql`.
 9. Exécuter `supabase/migrations/20261205120000_reward_management.sql`.
-10. Vérifier la présence des tables individuelles, des tables Super Admin et des tables collectives décrites dans `supabase/README.md`.
-11. Vérifier que RLS est activé sur chacune de ces tables.
-12. Tester avec deux comptes commerçants distincts : aucun ne doit pouvoir lire les données de l'autre commerce. Vérifier également qu'un commerce non partenaire ne peut pas consulter le catalogue d'un réseau auquel il n'appartient pas.
+10. Exécuter `supabase/migrations/20261205130000_merchant_qr_card_lookup.sql`.
+11. Vérifier la présence des tables individuelles, des tables Super Admin et des tables collectives décrites dans `supabase/README.md`.
+12. Vérifier que RLS est activé sur chacune de ces tables.
+13. Tester avec deux comptes commerçants distincts : aucun ne doit pouvoir lire les données de l'autre commerce. Vérifier également qu'un commerce non partenaire ne peut pas consulter le catalogue d'un réseau auquel il n'appartient pas.
 
-Les neuf migrations doivent être appliquées dans l'ordre indiqué ci-dessus sur le même projet Supabase. La migration tenant core constitue la base multi-commerce ; les migrations Super Admin, réseau collectif et gestion des commerçants s'appuient sur cette architecture.
+Les dix migrations doivent être appliquées dans l'ordre indiqué ci-dessus sur le même projet Supabase. La migration tenant core constitue la base multi-commerce ; les migrations Super Admin, réseau collectif et gestion des commerçants s'appuient sur cette architecture.
 
 ## Ce que fournit la migration tenant core
 
@@ -88,9 +89,18 @@ Les Server Actions `createCustomerAction`, `createRewardAction`, `addPointsActio
 - Les RPC déterminent le commerce depuis l'utilisateur connecté et vérifient l'appartenance de la récompense au commerce ; aucun identifiant de commerce fourni par le navigateur n'est utilisé.
 - Les modifications passent par des fonctions SQL sécurisées et des Server Actions authentifiées.
 
+
+## Ce que fournit la migration de lecture QR commerçant
+
+- Ajoute la RPC authentifiée `merchant_get_card_by_qr`, qui retrouve une carte depuis son jeton QR aléatoire.
+- La recherche est limitée au commerce actif auquel appartient le membre connecté ; un QR d'un autre commerce ne révèle aucune information client.
+- Le scanner utilise la caméra du téléphone ou de l'ordinateur et permet aussi une saisie manuelle du jeton pour les tests.
+- Le QR de chaque carte est affiché dans la fiche client. Le jeton QR ne contient aucune donnée personnelle ; il sert uniquement de clé de recherche côté serveur.
+- Les points et tampons continuent de passer par les RPC atomiques existantes. Une carte bloquée ne peut pas recevoir d'opération.
+
 ## Important : pas encore prêt pour les données réelles
 
-Ces migrations constituent une fondation de schéma et de lecture isolée. Les opérations individuelles, la création de clients et la création de récompenses disposent maintenant de RPC et de Server Actions, mais doivent être testées après application de la migration. La lecture de QR par caméra, l'inscription à un réseau, l'association d'un client local à un membre collectif, le crédit/débit du portefeuille collectif et les échanges de récompenses collectifs restent à développer.
+Ces migrations constituent une fondation de schéma et de lecture isolée. Les opérations individuelles, la création de clients et la création de récompenses disposent maintenant de RPC et de Server Actions, mais doivent être testées après application de la migration. L'inscription à un réseau, l'association d'un client local à un membre collectif, le crédit/débit du portefeuille collectif et les échanges de récompenses collectifs restent à développer.
 
 Pour la migration tenant core, vérifier en particulier que les lectures sont isolées entre deux commerces et que les écritures métier ne peuvent pas contourner les opérations serveur. Ne pas utiliser les données réelles avant que ces contrôles soient terminés.
 
