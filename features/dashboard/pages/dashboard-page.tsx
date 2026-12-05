@@ -1,4 +1,5 @@
-import { CreditCard, Gift, History, UsersRound } from "lucide-react";
+import { CreditCard, Gift, History, UsersRound, Settings2 } from "lucide-react";
+import Link from "next/link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import {
@@ -66,6 +67,20 @@ export function DashboardPage({ locale, data, features }: DashboardPageProps) {
                 </Card>
               ))}
             </section>
+
+            {data.stats.customers === 0 && data.programName === "Programme de fidélité" ? (
+              <Card className="border-primary/20 bg-primary/5">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-base"><Settings2 className="size-5 text-primary" />{locale === "fr" ? "Bienvenue sur Fidigo : configurez votre programme" : "مرحبا بيك في Fidigo: حضّر برنامج الوفاء متاعك"}</CardTitle>
+                  <CardDescription>{locale === "fr" ? "Avant d'inscrire vos premiers clients, choisissez votre mode de fidélité, donnez un nom à votre programme et définissez votre récompense." : "قبل ما تسجل أول حرفاءك، اختار طريقة الوفاء واسم البرنامج والمكافأة."}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <Link href={`/${locale}/program`} className="inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90">
+                    {locale === "fr" ? "Configurer mon programme" : "إعداد برنامج الوفاء"}
+                  </Link>
+                </CardContent>
+              </Card>
+            ) : null}
 
             {features.includes("history") ? <section className="grid gap-4">
               <Card id="members">
