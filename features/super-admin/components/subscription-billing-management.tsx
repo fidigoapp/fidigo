@@ -159,7 +159,7 @@ export function SubscriptionBillingManagement({
     const matchesSearch = merchant.name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase());
     const matchesOffer = offerFilter === "all" || merchant.offer_name === offerFilter;
     const hasUnpaid = merchant.invoices.some((invoice) => ["pending", "partial"].includes(invoice.status) && invoice.status !== "cancelled");
-    const hasOverdue = merchant.invoices.some((invoice) => invoiceStatus(invoice) === "overdue");
+    const hasOverdue = merchant.invoices.some((invoice) => invoice.status !== "cancelled" && invoice.status !== "paid" && invoice.due_date < today);
     const matchesStatus = statusFilter === "all"
       || (statusFilter === "active" && merchant.subscription_status === "active")
       || (statusFilter === "suspended" && merchant.subscription_status === "suspended")
