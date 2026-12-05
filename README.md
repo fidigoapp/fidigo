@@ -70,6 +70,7 @@ Consulter :
 - [Documentation fonctionnelle et état réel des fonctionnalités](docs/product-functional-spec.md)
 - [Guide Super Admin : offres, abonnements et paiements](docs/super-admin-commercial-guide.md)
 - [Prompt Stitch : refonte UX Super Admin](docs/stitch-super-admin-ux-prompt.md)
+- [État d'avancement et roadmap](docs/roadmap.md)
 - [Architecture technique](docs/architecture.md)
 - [Accès Super Admin](docs/super-admin-access.md)
 
