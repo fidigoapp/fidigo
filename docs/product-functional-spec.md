@@ -120,7 +120,7 @@ La fonctionnalité dashboard est le droit minimal obligatoire. Les droits sont c
 
 Certaines fonctionnalités ont des dépendances : l'ajout manuel nécessite la gestion des clients ; la personnalisation de l'inscription nécessite la personnalisation de la carte et l'inscription QR ; l'installation nécessite la personnalisation de la carte.
 
-**Limite actuelle :** la matrice de droits fonctionnels est présente. Les quotas numériques par offre (par exemple nombre maximal de clients actifs) ne doivent pas être considérés comme opérationnels tant qu'un contrôle de consommation côté serveur et son affichage n'ont pas été implémentés et testés.
+**Quotas commerciaux (migration 21 et 22) :** chaque offre définit `max_programs` et `max_customers`. Une valeur entière positive fixe le plafond ; `NULL` signifie « illimité ». Lors de l'affectation, les valeurs sont copiées dans `tenant_subscriptions.contract_max_programs` et `contract_max_customers` : modifier le catalogue ne change donc pas les contrats existants. Le quota de clients compte les lignes distinctes de `customers` du commerce, tous programmes confondus. Le quota de programmes compte tous les programmes du commerce, y compris les programmes désactivés, afin d'éviter le contournement par désactivation. Des triggers PostgreSQL contrôlent les insertions côté serveur et sérialisent les créations par commerce. Les valeurs sont configurables dans le catalogue Super Admin ; l'affichage de consommation et le parcours de création du commerce avec attribution immédiate de l'offre restent à finaliser.
 
 ## 6. Parcours commercial — offre, abonnement, facturation
 
