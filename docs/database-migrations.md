@@ -516,3 +516,19 @@ Les identifiants de commerce ne sont jamais fournis par le navigateur comme preu
 - La désactivation/réactivation manuelle est synchronisée avec l'état de cycle de vie et interdit de réactiver une ancienne version lorsqu'une autre version de la même famille est active.
 
 **Ordre :** migration 26 après migration 25, elle-même après les migrations 21 à 24. Ne pas appliquer avant d'avoir confirmé l'état réel de ces migrations dans Supabase.
+
+### 27. Adhésions multiples et QR client unique
+
+**Fichier :** `20261206150000_multi_program_customer_memberships.sql`
+
+- Ajoute un `qr_token` et un `public_token` au profil client : un seul QR et un seul lien privé par client et commerce.
+- Conserve les anciens jetons des cartes pour reconnaître les QR et liens déjà distribués.
+- Autorise plusieurs cartes indépendantes pour un même client, une par programme/version ; les soldes, récompenses et historiques restent séparés.
+- Supprime la contrainte historique « un programme par commerce » si elle est encore présente.
+- L'inscription publique expose le catalogue des programmes actifs acceptant de nouveaux membres et exige la sélection d'au moins un programme.
+- L'ajout manuel utilise la même sélection multi-programmes.
+- Le QR du client retrouve son profil et toutes ses cartes ; le scanner doit sélectionner une carte avant toute opération.
+- La page carte publique affiche les cartes du client sous un même lien et un QR partagé.
+- Les règles de points/tampons restent modifiables tant qu'aucune carte client n'a été créée ; le catalogue de récompenses seul ne verrouille plus les règles.
+
+**Ordre :** migration 27 après les migrations 21 à 26. Elle remplace les signatures RPC de création client et de lecture QR ; vérifier les migrations précédentes avant exécution. Le SQL présent dans Git n'est pas la preuve qu'il a été appliqué dans Supabase.
