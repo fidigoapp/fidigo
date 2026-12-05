@@ -68,6 +68,21 @@ export function DashboardPage({ locale, data, features }: DashboardPageProps) {
               ))}
             </section>
 
+            <section className="grid gap-4 md:grid-cols-2" aria-label={locale === "fr" ? "Utilisation de votre offre" : "استهلاك العرض"}>
+              <UsageLimitCard
+                label={locale === "fr" ? "Programmes de fidélité" : "برامج الوفاء"}
+                used={data.usage.programs}
+                limit={data.usage.maxPrograms}
+                locale={locale}
+              />
+              <UsageLimitCard
+                label={locale === "fr" ? "Clients inscrits" : "الحرفاء المسجلين"}
+                used={data.usage.customers}
+                limit={data.usage.maxCustomers}
+                locale={locale}
+              />
+            </section>
+
             {!data.programSetupCompleted ? (
               <Card className="border-primary/20 bg-primary/5">
                 <CardHeader>
@@ -134,5 +149,29 @@ export function DashboardPage({ locale, data, features }: DashboardPageProps) {
           </>
         )}
       </div>
+  );
+}
+
+
+function UsageLimitCard({ label, used, limit, locale }: { label: string; used: number; limit: number | null; locale: Locale }) {
+  const numberLocale = locale === "fr" ? "fr-TN" : "ar-TN";
+  const percentage = limit === null ? null : Math.min(100, Math.round((used / Math.max(limit, 1)) * 100));
+  return (
+    <Card>
+      <CardHeader className="pb-2">
+        <CardDescription>{label}</CardDescription>
+        <CardTitle className="text-2xl tabular-nums">
+          {used.toLocaleString(numberLocale)} / {limit === null ? (locale === "fr" ? "Illimité" : "غير محدود") : limit.toLocaleString(numberLocale)}
+        </CardTitle>
+      </CardHeader>
+      {percentage !== null ? (
+        <CardContent>
+          <div className="h-2 overflow-hidden rounded-full bg-muted">
+            <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${percentage}%` }} />
+          </div>
+          <p className="mt-2 text-xs text-secondary-text">{percentage}% {locale === "fr" ? "utilisé" : "مستعمل"}</p>
+        </CardContent>
+      ) : null}
+    </Card>
   );
 }
