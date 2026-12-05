@@ -115,18 +115,18 @@ begin
 
   if found then
     if v_previous.created_membership then
-      delete from public.tenant_members
-       where tenant_id = v_previous.tenant_id
-         and user_id = v_admin_id
-         and is_platform_admin_access = true;
+      delete from public.tenant_members as membership
+       where membership.tenant_id = v_previous.tenant_id
+         and membership.user_id = v_admin_id
+         and membership.is_platform_admin_access = true;
     else
-      update public.tenant_members
+      update public.tenant_members as membership
          set role = v_previous.previous_role,
              status = v_previous.previous_status,
              created_at = v_previous.previous_created_at,
              is_platform_admin_access = coalesce(v_previous.previous_is_platform_admin_access, false)
-       where tenant_id = v_previous.tenant_id
-         and user_id = v_admin_id;
+       where membership.tenant_id = v_previous.tenant_id
+         and membership.user_id = v_admin_id;
     end if;
   end if;
   delete from public.platform_admin_workspace_sessions
@@ -141,9 +141,9 @@ begin
 
   -- Clean up a temporary support membership left behind after an expired session.
   if coalesce(v_existing_admin_access, false) then
-    delete from public.tenant_members
-     where tenant_id = p_tenant_id and user_id = v_admin_id
-       and is_platform_admin_access = true;
+    delete from public.tenant_members as membership
+     where membership.tenant_id = p_tenant_id and membership.user_id = v_admin_id
+       and membership.is_platform_admin_access = true;
     v_existing_status := null;
   end if;
 
@@ -151,9 +151,9 @@ begin
     if v_existing_status <> 'active' then
       raise exception 'An inactive membership already exists for this administrator and merchant' using errcode = '42501';
     end if;
-    update public.tenant_members
+    update public.tenant_members as membership
        set role = 'platform_admin', is_platform_admin_access = true, created_at = now()
-     where tenant_id = p_tenant_id and user_id = v_admin_id;
+     where membership.tenant_id = p_tenant_id and membership.user_id = v_admin_id;
   else
     insert into public.tenant_members (
       tenant_id, user_id, role, status, is_platform_admin_access
@@ -231,18 +231,18 @@ begin
    where admin_user_id = v_admin_id;
 
   if v_session.created_membership then
-    delete from public.tenant_members
-     where tenant_id = v_session.tenant_id
-       and user_id = v_admin_id
-       and is_platform_admin_access = true;
+    delete from public.tenant_members as membership
+     where membership.tenant_id = v_session.tenant_id
+       and membership.user_id = v_admin_id
+       and membership.is_platform_admin_access = true;
   else
-    update public.tenant_members
+    update public.tenant_members as membership
        set role = v_session.previous_role,
            status = v_session.previous_status,
            created_at = v_session.previous_created_at,
            is_platform_admin_access = coalesce(v_session.previous_is_platform_admin_access, false)
-     where tenant_id = v_session.tenant_id
-       and user_id = v_admin_id;
+     where membership.tenant_id = v_session.tenant_id
+       and membership.user_id = v_admin_id;
   end if;
 
   insert into public.platform_admin_audit_logs (
