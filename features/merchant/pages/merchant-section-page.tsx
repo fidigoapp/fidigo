@@ -1,4 +1,3 @@
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { MerchantCustomers } from "@/features/customers/components/merchant-customers";
 import { MerchantHistory } from "@/features/transactions/components/merchant-history";
