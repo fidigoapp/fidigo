@@ -39,6 +39,8 @@ type MerchantCustomersProps = {
   customers: Customer[];
   rewards: Reward[];
   showRewardCreation?: boolean;
+  canCreateCustomer?: boolean;
+  canUseScanner?: boolean;
   totalCustomers: number;
   currentPage: number;
   pageSize: number;
@@ -47,13 +49,14 @@ type MerchantCustomersProps = {
 };
 
 function CustomerDetails({
-  customer, rewards, programType, locale, stampsTarget,
+  customer, rewards, programType, locale, stampsTarget, canUseScanner,
 }: {
   customer: Customer;
   rewards: Reward[];
   programType: "points" | "stamps" | null;
   locale: "fr" | "ar-TN";
   stampsTarget: number;
+  canUseScanner: boolean;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -178,7 +181,7 @@ function CustomerDetails({
           ) : null}
         </div>
 
-        {customer.cardId && active && programType ? (
+        {customer.cardId && active && programType && canUseScanner ? (
           <div className="space-y-4">
             <div>
               <p className="mb-2 text-sm font-semibold">{isFrench ? "Ajouter de la fidélité" : "زيد في الوفاء"}</p>
@@ -238,7 +241,7 @@ function CustomerDetails({
   );
 }
 
-export function MerchantCustomers({ locale, programType, stampsTarget, customers, rewards, showRewardCreation = true, totalCustomers, currentPage, pageSize, initialSearch, initialStatus }: MerchantCustomersProps) {
+export function MerchantCustomers({ locale, programType, stampsTarget, customers, rewards, showRewardCreation = true, canCreateCustomer = true, canUseScanner = true, totalCustomers, currentPage, pageSize, initialSearch, initialStatus }: MerchantCustomersProps) {
   const router = useRouter();
   const pathname = usePathname();
   const [isPending, startTransition] = useTransition();
@@ -321,10 +324,10 @@ export function MerchantCustomers({ locale, programType, stampsTarget, customers
               <Gift aria-hidden="true" /> {isFrench ? "Nouvelle récompense" : "مكافأة جديدة"}
             </Button>
           ) : null}
-          <Button onClick={() => setShowCustomerForm(!showCustomerForm)}>
+          {canCreateCustomer ? <Button onClick={() => setShowCustomerForm(!showCustomerForm)}>
             {showCustomerForm ? <X aria-hidden="true" /> : <UserPlus aria-hidden="true" />}
             {showCustomerForm ? (isFrench ? "Fermer" : "سكر") : (isFrench ? "Ajouter un client" : "زيد حريف")}
-          </Button>
+          </Button> : null}
         </div>
       </div>
 
@@ -447,7 +450,7 @@ export function MerchantCustomers({ locale, programType, stampsTarget, customers
           </CardContent>
         </Card>
         {selectedCustomer ? (
-          <CustomerDetails key={selectedCustomer.id} customer={selectedCustomer} rewards={rewards} programType={programType} locale={locale} stampsTarget={stampsTarget} />
+          <CustomerDetails key={selectedCustomer.id} customer={selectedCustomer} rewards={rewards} programType={programType} locale={locale} stampsTarget={stampsTarget} canUseScanner={canUseScanner} />
         ) : (
           <Card className="flex min-h-64 items-center justify-center shadow-sm">
             <CardContent className="text-center text-sm text-muted-foreground">{isFrench ? "Sélectionnez un client pour voir sa carte." : "اختار حريف باش تشوف بطاقتو."}</CardContent>
