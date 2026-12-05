@@ -176,9 +176,9 @@ begin
   ) values (
     v_tenant_id, auth.uid(), v_action, 'ok', v_entity_type, v_entity_id, v_message, v_details
   );
-  return coalesce(new, old);
+  return new;
 end;
-$$;
+$;
 
 drop trigger if exists subscription_invoices_commercial_log on public.subscription_invoices;
 create trigger subscription_invoices_commercial_log
@@ -297,6 +297,7 @@ declare
   v_current public.tenant_subscriptions%rowtype;
   v_period_end date;
   v_event_type text := 'assigned';
+  v_previous_snapshot jsonb;
 begin
   if v_actor is null or not public.is_platform_admin() then
     raise exception 'Platform administrator access required' using errcode = '42501';
@@ -368,19 +369,11 @@ begin
 
   if found then
     v_event_type := 'changed';
-    insert into public.tenant_subscription_history (
-      tenant_id, subscription_id, event_type, previous_snapshot, new_snapshot, actor_user_id
-    ) values (
-      p_tenant_id, v_current.id, v_event_type,
-      jsonb_build_object('offer_id', v_current.offer_id, 'billing_interval', v_current.billing_interval,
-        'status', v_current.status, 'starts_on', v_current.starts_on,
-        'offer_name', v_current.contract_offer_name, 'contract_amount', v_current.contract_amount,
-        'contract_discount_percent', v_current.contract_discount_percent),
-      jsonb_build_object('offer_id', p_offer_id, 'billing_interval', p_billing_interval,
-        'status', 'active', 'starts_on', p_start_date, 'offer_name', v_offer.name,
-        'contract_amount', case when p_billing_interval = 'annual' then v_offer.annual_price else v_offer.monthly_price end,
-        'contract_discount_percent', case when p_billing_interval = 'annual' then v_offer.annual_discount_percent else v_offer.monthly_discount_percent end),
-      v_actor
+    v_previous_snapshot := jsonb_build_object(
+      'offer_id', v_current.offer_id, 'billing_interval', v_current.billing_interval,
+      'status', v_current.status, 'starts_on', v_current.starts_on,
+      'offer_name', v_current.contract_offer_name, 'contract_amount', v_current.contract_amount,
+      'contract_discount_percent', v_current.contract_discount_percent
     );
   end if;
 
@@ -408,9 +401,9 @@ begin
   perform public.create_subscription_invoice_internal(p_tenant_id, p_start_date, v_period_end, 'assignment', v_actor);
 
   insert into public.tenant_subscription_history (
-    tenant_id, subscription_id, event_type, new_snapshot, actor_user_id
+    tenant_id, subscription_id, event_type, previous_snapshot, new_snapshot, actor_user_id
   )
-  select p_tenant_id, subscription.id, v_event_type,
+  select p_tenant_id, subscription.id, v_event_type, v_previous_snapshot,
     jsonb_build_object('offer_id', p_offer_id, 'billing_interval', p_billing_interval,
       'status', 'active', 'starts_on', p_start_date, 'offer_name', v_offer.name,
       'contract_amount', case when p_billing_interval = 'annual' then v_offer.annual_price else v_offer.monthly_price end,
