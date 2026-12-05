@@ -47,6 +47,8 @@ Les migrations utilisent des tables, fonctions, contraintes et politiques RLS qu
 | 16 | `20261205190000_fix_admin_workspace_tenant_ambiguity.sql` | Correction des fonctions d'accès temporaire Super Admin |
 | 17* | `20261205200000_subscription_start_dates_and_access_gate.sql` | Date de début d'abonnement et contrôle d'accès sans offre active (branche PR19) |
 | 18* | `20261205210000_automatic_subscription_invoice_generation.sql` | Première facture à l'affectation, génération récurrente mensuelle/annuelle par pg_cron et échéance à J+15 (branche PR19) |\n| 19* | `20261205220000_merchant_contact_phone.sql` | Téléphone de contact du commerce pour le suivi des impayés (branche PR19) |\n| 20* | `20261205230000_commercial_contracts_and_audit.sql` | Tarif contractuel figé, historique des abonnements et journal unifié des opérations commerciales/financières (branche PR19) |
+| 21 | `20261206090000_subscription_usage_limits.sql` | Limites de programmes et de clients sur les offres, instantanés contractuels et contrôles de quota PostgreSQL | 
+| 22 | `20261206100000_quota_aware_offer_management.sql` | RPC Super Admin pour créer/modifier les offres avec leurs limites numériques ou illimitées |
 
 ---
 
@@ -450,3 +452,20 @@ Cette migration renforce trois fondations :
 
 
 Le trigger de journalisation des paiements utilise une expression `CASE` SQL sur plusieurs lignes (pas des séquences littérales `\\n`). Si une ancienne copie de la migration 20 a été copiée avant le correctif du 5 décembre 2026, reprendre la version actuelle de la branche avant exécution.
+### 21. Quotas d'utilisation des abonnements
+
+**Fichier :** `20261206090000_subscription_usage_limits.sql`
+
+- Ajoute `max_programs` et `max_customers` au catalogue `subscription_offers`.
+- Ajoute `contract_max_programs` et `contract_max_customers` à `tenant_subscriptions` et copie les limites lors de l'affectation.
+- `NULL` signifie illimité ; les limites sont des entiers strictement positifs.
+- Un trigger contrôle le nombre de clients distincts dans `customers`, tous programmes confondus.
+- Un trigger contrôle le nombre total de programmes, actifs ou désactivés.
+- Les contrôles sont faits dans PostgreSQL et sérialisés par commerce pour empêcher les dépassements concurrents.
+
+### 22. Gestion des offres avec quotas
+
+**Fichier :** `20261206100000_quota_aware_offer_management.sql`
+
+Ajoute les RPC Super Admin qui enregistrent les deux limites avec l'offre. La création d'une offre personnalisée et son affectation initiale restent atomiques. Les anciens RPC restent présents pour compatibilité ; l'interface actuelle utilise les nouvelles signatures avec quotas.
+
