@@ -69,7 +69,7 @@ export async function createMerchantLogoUploadAction(extension: "png" | "jpg" | 
   const path = tenantId + "/logo-" + randomUUID() + "." + extension;
   const { data, error } = await supabase.storage
     .from("merchant-branding")
-    .createSignedUploadUrl(path, { upsert: true });
+    .createSignedUploadUrl(path, { upsert: false });
 
   if (error || !data?.token) {
     // Surface the Storage API diagnostic so configuration and policy errors
