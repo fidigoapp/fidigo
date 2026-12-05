@@ -380,7 +380,7 @@ export async function getMerchantCustomersPage(
 
   let query = context.supabase
     .from("customers")
-    .select("id, full_name, phone", { count: "exact" })
+    .select("id, full_name, phone, qr_token", { count: "exact" })
     .eq("tenant_id", context.tenantId)
     .order("created_at", { ascending: false });
 
@@ -411,7 +411,7 @@ export async function getMerchantCustomersPage(
         fullName: customer.full_name,
         phone: customer.phone,
         cardId: card?.id ?? null,
-        qrToken: card?.qr_token ?? null,
+        qrToken: customer.qr_token ?? card?.qr_token ?? null,
         pointsBalance: card?.points_balance ?? 0,
         stampsBalance: card?.stamps_balance ?? 0,
         cardStatus: card?.status ?? null,
