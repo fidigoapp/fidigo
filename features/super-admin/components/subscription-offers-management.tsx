@@ -366,7 +366,7 @@ export function SubscriptionOffersManagement({
                       </ul>
                     ) : <p className="text-sm text-slate-400">{t.noFeatures}</p>}
                   </div>
-                  {offer.offer_type === "standard" ? (
+                  {offer.offer_type === "standard" && offer.is_active ? (
                     <form onSubmit={assignOffer} className="mt-5 flex flex-wrap items-end gap-2 rounded-lg bg-slate-50 p-3">
                       <input type="hidden" name="offerId" value={offer.id} />
                       <label className="min-w-[170px] flex-1 text-xs font-medium text-slate-600">{t.assignToMerchant}
