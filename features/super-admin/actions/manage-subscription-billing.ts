@@ -55,7 +55,7 @@ export async function recordSubscriptionPaymentAction(formData: FormData): Promi
   if (!Number.isFinite(amount) || amount <= 0 || amount > 100000000) return { success: false, message: "Le montant doit être supérieur à zéro." };
   if (method !== "cash" && method !== "bank_transfer") return { success: false, message: "Mode de paiement invalide." };
   if (reference.length > 160 || note.length > 1000) return { success: false, message: "La référence ou la note est trop longue." };
-  const receivedAtPattern = /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$/;
+  const receivedAtPattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
   if (receivedAt && !receivedAtPattern.test(receivedAt)) return { success: false, message: "Date de paiement invalide." };
   // datetime-local is interpreted as Tunisian local time (UTC+01:00), not the server timezone.
   const parsedDate = receivedAt ? new Date(`${receivedAt}:00+01:00`) : new Date();
