@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Banknote, CalendarDays, CheckCircle2, ChevronDown, CircleDollarSign, Search, Store, Wallet, XCircle } from "lucide-react";
 import type { Locale } from "@/lib/i18n/config";
+import { updateMerchantPhoneAction } from "@/features/super-admin/actions/manage-merchant-contact";
 import {
   recordSubscriptionPaymentAction,
   voidSubscriptionPaymentAction,
@@ -37,6 +38,7 @@ type Invoice = {
 type Merchant = {
   id: string;
   name: string;
+  phone: string | null;
   merchant_status: string;
   offer_name: string | null;
   offer_monthly_price: number | null;
@@ -87,7 +89,7 @@ export function SubscriptionBillingManagement({
     loading: "جاري الحفظ...", success: "تمت العملية.", error: "صار خطأ. عاود حاول.",
     billingPeriod: "فترة الفوترة", invoice: "فاتورة", due: "آخر أجل", chooseMerchant: "اختار محل",
     goOffers: "امشي لإدارة العروض", cancel: "إلغاء",
-    details: "تفاصيل الاشتراك", automaticInvoice: "فاتورة آلية", manualInvoice: "فاتورة يدوية",
+    details: "تفاصيل الاشتراك", phone: "رقم الهاتف", call: "اتصل", noPhone: "غير مسجل", automaticInvoice: "فاتورة آلية", manualInvoice: "فاتورة يدوية",
   } : {
     title: "Suivi des abonnements et paiements", subtitle: "Sélectionnez un commerce pour gérer son offre, ses factures et ses règlements.",
     merchants: "Commerces", active: "Abonnements actifs", unpaid: "Factures à régler", overdue: "Factures en retard",
@@ -106,7 +108,7 @@ export function SubscriptionBillingManagement({
     loading: "Enregistrement...", success: "Opération effectuée.", error: "Une erreur est survenue. Réessayez.",
     billingPeriod: "Période de facturation", invoice: "Facture", due: "À payer avant le", chooseMerchant: "Choisir un commerce",
     goOffers: "Gérer les offres", cancel: "Annuler",
-    details: "Détails de l’abonnement", automaticInvoice: "Facture automatique", manualInvoice: "Facture manuelle",
+    details: "Détails de l’abonnement", phone: "Téléphone du commerce", call: "Appeler", noPhone: "Non renseigné", automaticInvoice: "Facture automatique", manualInvoice: "Facture manuelle",
   };
 
   const [search, setSearch] = useState("");
@@ -118,6 +120,7 @@ export function SubscriptionBillingManagement({
   const [openPaymentFor, setOpenPaymentFor] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState("");
+  const [phoneDraft, setPhoneDraft] = useState("");
 
   const today = todayTunis();
   const offers = useMemo(() => [...new Set(merchants.map((merchant) => merchant.offer_name).filter((value): value is string => Boolean(value)))].sort(), [merchants]);
@@ -233,7 +236,7 @@ export function SubscriptionBillingManagement({
               <div><p className="text-[10px] text-slate-400">Montant facture</p><p className="text-sm font-semibold">{money(invoice.total_amount)} TND</p></div>
               <div><p className="text-[10px] text-slate-400">Déjà payé</p><p className="text-sm font-semibold">{money(paidAmount(invoice))} TND</p></div>
               <div><p className="text-[10px] text-slate-400">Reste · échéance</p><p className="text-sm font-bold text-rose-700">{money(remaining)} TND</p><p className="text-xs text-slate-500">{date(invoice.due_date)} · {days} j de retard</p></div>
-              <button type="button" onClick={() => { setSelectedMerchantId(merchant.id); setSelectedOverdueInvoiceId(invoice.id); setOpenPaymentFor(invoice.id); setFeedback(""); setShowOverdueModal(true); }} className="inline-flex h-9 items-center justify-center rounded-lg border border-rose-200 px-3 text-xs font-semibold text-rose-700 hover:bg-rose-50">Voir le détail</button>
+              <button type="button" onClick={() => { setSelectedMerchantId(merchant.id); setSelectedOverdueInvoiceId(invoice.id); setOpenPaymentFor(invoice.id); setFeedback(""); setPhoneDraft(merchant.phone ?? ""); setShowOverdueModal(true); }} className="inline-flex h-9 items-center justify-center rounded-lg border border-rose-200 px-3 text-xs font-semibold text-rose-700 hover:bg-rose-50">Voir le détail</button>
             </article>)}
           </div>}
         </section>
@@ -260,8 +263,14 @@ export function SubscriptionBillingManagement({
                   <Info label="Périodicité" value={selectedMerchant.billing_interval === "annual" ? "Annuelle" : "Mensuelle"} />
                   <Info label="Statut de l’abonnement" value={selectedMerchant.subscription_status === "active" ? "Actif" : selectedMerchant.subscription_status === "suspended" ? "Suspendu" : "Non attribué"} />
                   <Info label="Début de l’abonnement" value={selectedMerchant.starts_on ? date(selectedMerchant.starts_on) : "Non renseigné"} />
-                  <div className="sm:col-span-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">
-                    Numéro de téléphone : non disponible dans les données actuellement chargées pour cette fiche commerce. Aucun numéro n’est affiché pour éviter une information erronée.
+                  <div className="sm:col-span-2 rounded-lg border border-slate-200 bg-white p-3">
+                    <p className="text-xs font-medium text-slate-500">{t.phone}</p>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <input dir="ltr" inputMode="tel" value={phoneDraft} onChange={(event) => setPhoneDraft(event.target.value)} placeholder="+216 20 123 456" className="h-10 min-w-0 flex-1 rounded-lg border border-slate-200 px-3 text-sm" />
+                      <button type="button" onClick={async () => { setBusy(true); const result = await updateMerchantPhoneAction(selectedMerchant.id, phoneDraft); setBusy(false); setFeedback(result.message); if (result.success) router.refresh(); }} disabled={busy} className="h-10 rounded-lg border border-slate-200 px-3 text-sm font-semibold text-slate-700 disabled:opacity-50">{isArabic ? "حفظ الرقم" : "Enregistrer"}</button>
+                      {phoneDraft.trim() ? <a href={"tel:" + phoneDraft.replace(/[^+0-9]/g, "")} className="inline-flex h-10 items-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-700">{t.call}</a> : null}
+                    </div>
+                    <p className="mt-2 text-xs text-slate-400">{isArabic ? "يمكنك تعديل الرقم ثم الاتصال مباشرة." : "Modifiez le numéro si nécessaire, puis appelez directement."}</p>
                   </div>
                 </div>
               </section>
