@@ -66,6 +66,15 @@ export function SubscriptionBillingManagement({
   const t = isArabic ? {
     title: "الاشتراكات والمدفوعات",
     subtitle: "تابع الفواتير والخلاصات متاع كل محل.",
+    workflowTitle: "كيفاش تخدم متابعة الاشتراك؟",
+    workflowCopy: "العرض يحدّد السعر والفترة. الفاتورة تسجّل المبلغ المطلوب، وبعدها تسجّل الخلاص كي تقبض الفلوس.",
+    step1Title: "1. العرض",
+    step1Copy: "تثبّت من العرض المعيّن للمحل والسعر الشهري أو السنوي.",
+    step2Title: "2. الفاتورة",
+    step2Copy: "أنشئ فاتورة لفترة محدّدة. النظام يحسب السعر والخصم من العرض.",
+    step3Title: "3. الخلاص",
+    step3Copy: "سجّل المبلغ المقبوض. تنجم تسجّل خلاص جزئي وبعد تكمل الباقي.",
+    internalNote: "ملاحظة: الفاتورة هنا سجلّ داخلي لمتابعة الخلاص، ما تتبعثش آلياً للمحل وماهيش فاتورة جبائية.
     search: "فتّش على محل...",
     noMerchant: "ما فماش محلات.",
     noOffer: "ما فماش عرض معيّن",
@@ -118,6 +127,15 @@ export function SubscriptionBillingManagement({
   } : {
     title: "Abonnements et paiements",
     subtitle: "Suivez les échéances, les règlements et les soldes de chaque commerce.",
+    workflowTitle: "Comment gérer un abonnement ?",
+    workflowCopy: "L’offre définit le prix et la fréquence. La facture enregistre ce que le commerçant doit payer. Vous enregistrez ensuite chaque règlement reçu.",
+    step1Title: "1. Vérifier l’offre",
+    step1Copy: "Vérifiez l’offre attribuée au commerce et son tarif mensuel ou annuel.",
+    step2Title: "2. Créer une facture",
+    step2Copy: "Choisissez la période à facturer. Le montant et la remise sont calculés depuis l’offre.",
+    step3Title: "3. Enregistrer le paiement",
+    step3Copy: "Saisissez le montant réellement reçu. Vous pouvez enregistrer un paiement partiel puis le solde plus tard.",
+    internalNote: "Important : cette facture est un suivi interne des paiements. Elle n’est pas envoyée automatiquement au commerçant et ne remplace pas une facture fiscale.
     search: "Rechercher un commerce...",
     noMerchant: "Aucun commerce trouvé.",
     noOffer: "Aucune offre attribuée",
@@ -238,6 +256,24 @@ export function SubscriptionBillingManagement({
       </div>
 
       {feedback ? <p role="status" className="rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-800">{feedback}</p> : null}
+
+      <section className="rounded-2xl border border-blue-100 bg-white p-5 shadow-sm sm:p-6">
+        <h2 className="text-base font-bold text-slate-900">{t.workflowTitle}</h2>
+        <p className="mt-1 text-sm leading-6 text-slate-600">{t.workflowCopy}</p>
+        <div className="mt-4 grid gap-3 md:grid-cols-3">
+          {[
+            { title: t.step1Title, copy: t.step1Copy },
+            { title: t.step2Title, copy: t.step2Copy },
+            { title: t.step3Title, copy: t.step3Copy },
+          ].map((step) => (
+            <div key={step.title} className="rounded-xl bg-slate-50 p-4">
+              <h3 className="text-sm font-semibold text-slate-800">{step.title}</h3>
+              <p className="mt-1 text-sm leading-5 text-slate-600">{step.copy}</p>
+            </div>
+          ))}
+        </div>
+        <p className="mt-4 border-t border-slate-100 pt-3 text-xs leading-5 text-slate-500">{t.internalNote}</p>
+      </section>
 
       <div className="grid gap-5">
         {visibleMerchants.length === 0 ? <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">{t.noMerchant}</div> : null}
