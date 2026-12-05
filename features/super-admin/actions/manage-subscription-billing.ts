@@ -7,6 +7,18 @@ import { createClient } from "@/lib/supabase/server";
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export type SubscriptionBillingActionResult = { success: boolean; message: string };
 
+function friendlyPaymentError(error: { code?: string; message?: string }) {
+  const message = error.message?.toLowerCase() ?? "";
+  if (message.includes("exceeds the remaining invoice balance")) return "Paiement refusé : le montant dépasse le solde restant de cette facture.";
+  if (message.includes("cancelled invoice")) return "Paiement refusé : cette facture est annulée et ne peut plus recevoir de règlement.";
+  if (message.includes("idempotency key already used")) return "Cette référence de tentative a déjà été utilisée pour un autre règlement. Rechargez la fiche avant de recommencer.";
+  if (error.code === "P0002") return "Paiement refusé : la facture ou le règlement demandé est introuvable.";
+  if (error.code === "42501") return "Paiement refusé : vous ne disposez pas des droits Super Admin nécessaires.";
+  if (error.code === "22023") return "Paiement refusé : vérifiez le montant, la devise, le mode de paiement et les informations saisies.";
+  return "Impossible d’effectuer le règlement. Consultez le journal commercial pour le motif et la référence technique.";
+}
+
+
 async function logBillingFailure(tenantId: string | null, action: string, message: string, reasonCode: string, details: Record<string, unknown> = {}) {
   try {
     const supabase = await createClient();
@@ -73,8 +85,9 @@ export async function recordSubscriptionPaymentAction(formData: FormData): Promi
   });
   if (error) {
     console.error("[Fidigo] Record subscription payment failed:", error);
-    await logBillingFailure(null, "payment.record", error.message || "Impossible d'enregistrer le paiement.", error.code || "PAYMENT_REJECTED", { invoice_id: invoiceId, amount, payment_method: method });
-    return { success: false, message: error.message || "Impossible d'enregistrer le paiement." };
+    const friendlyMessage = friendlyPaymentError(error);
+    await logBillingFailure(null, "payment.record", friendlyMessage, error.code || "PAYMENT_REJECTED", { invoice_id: invoiceId, amount, payment_method: method, database_message: error.message });
+    return { success: false, message: friendlyMessage };
   }
   refreshBillingPages();
   return { success: true, message: "Paiement enregistré." };
