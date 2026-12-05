@@ -9,6 +9,7 @@ Cette documentation sépare les besoins, le produit livré, les procédures d'ex
 | [Documentation fonctionnelle](product-functional-spec.md) | Inventaire des fonctions présentes, règles métier, limites et éléments non disponibles |
 | [Guide commercial Super Admin](super-admin-commercial-guide.md) | Affectation des offres, dates, factures et paiements |
 | [Brief Stitch UX](stitch-super-admin-ux-prompt.md) | Prompt complet pour concevoir les écrans Super Admin |
+| [État d'avancement et roadmap](roadmap.md) | Fonctionnalités codées, validations restantes et prochaines évolutions |
 | [Architecture](architecture.md) | Organisation du code, langues et sécurité |
 | [Migrations Supabase](database-migrations.md) | Ordre, rôle et procédure d'exécution des migrations |
 | [Accès Super Admin](super-admin-access.md) | Authentification, autorisation et support |
