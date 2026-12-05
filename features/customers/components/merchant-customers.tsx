@@ -46,7 +46,7 @@ type Reward = {
   stampsCost: number | null;
 };
 
-type ProgramOption = { id: string; name: string; programType: "points" | "stamps"; pointsPerTnd: number; stampsTarget: number; description: string | null };
+type ProgramOption = { id: string; name: string; programType: "points" | "stamps"; pointsPerTnd: number; stampsTarget: number; description: string | null; rewards: { name: string; pointsCost: number | null; stampsCost: number | null }[] };
 
 type MerchantCustomersProps = {
   locale: "fr" | "ar-TN";
@@ -393,6 +393,7 @@ export function MerchantCustomers({ locale, programOptions, programType, stampsT
                       <span className="block font-semibold">{program.name}</span>
                       <span className="block text-xs text-muted-foreground">{program.programType === "points" ? (isFrench ? program.pointsPerTnd + " point(s) par dinar" : program.pointsPerTnd + " نقطة لكل دينار") : (isFrench ? program.stampsTarget + " tampons pour la récompense" : program.stampsTarget + " طابع للمكافأة")}</span>
                       {program.description ? <span className="mt-1 block text-xs text-muted-foreground">{program.description}</span> : null}
+                      {program.rewards.length ? <span className="mt-1 block text-xs text-muted-foreground">{isFrench ? "Récompenses : " : "المكافآت: "}{program.rewards.map((reward) => reward.name + " (" + (program.programType === "points" ? reward.pointsCost : reward.stampsCost) + ")").join(" · ")}</span> : null}
                     </span>
                   </label>
                 )) : <p className="text-sm text-muted-foreground">{isFrench ? "Aucun programme n'accepte actuellement de nouveaux clients." : "ما فما حتى برنامج يقبل حرفاء جدد توّة."}</p>}
