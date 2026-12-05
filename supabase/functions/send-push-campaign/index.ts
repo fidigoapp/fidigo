@@ -118,27 +118,30 @@ async function sendCampaign(campaignId: string) {
     : null;
 
   if (customerIds.length > 0 && (explicitCustomerIds.length > 0 || inactiveDays !== null || minPoints !== null || maxPoints !== null || birthdayWithinDays !== null)) {
-    const [customersResult, cardsResult, transactionsResult] = await Promise.all([
+    const allCardsResult = await supabase.from("loyalty_cards")
+      .select("id, customer_id, points_balance, status")
+      .eq("tenant_id", typedCampaign.tenant_id)
+      .in("customer_id", customerIds);
+    if (allCardsResult.error) throw allCardsResult.error;
+    const allCards = allCardsResult.data ?? [];
+    const cardIds = allCards.map((card) => card.id);
+    const [customersResult, transactionsResult] = await Promise.all([
       supabase.from("customers").select("id, birth_date, created_at").eq("tenant_id", typedCampaign.tenant_id).in("id", customerIds),
-      supabase.from("loyalty_cards").select("customer_id, points_balance").eq("tenant_id", typedCampaign.tenant_id).eq("status", "active").in("customer_id", customerIds),
-      supabase.from("loyalty_transactions").select("created_at, loyalty_card_id").eq("tenant_id", typedCampaign.tenant_id).in("loyalty_card_id",
-        (await supabase.from("loyalty_cards").select("id").eq("tenant_id", typedCampaign.tenant_id).in("customer_id", customerIds)).data?.map((card) => card.id) ?? []
-      ).order("created_at", { ascending: false }),
+      cardIds.length
+        ? supabase.from("loyalty_transactions").select("created_at, loyalty_card_id").eq("tenant_id", typedCampaign.tenant_id).in("loyalty_card_id", cardIds).order("created_at", { ascending: false })
+        : Promise.resolve({ data: [], error: null }),
     ]);
     if (customersResult.error) throw customersResult.error;
-    if (cardsResult.error) throw cardsResult.error;
     if (transactionsResult.error) throw transactionsResult.error;
 
     const customerById = new Map((customersResult.data ?? []).map((customer) => [customer.id, customer]));
     const pointsByCustomer = new Map<string, number>();
-    for (const card of cardsResult.data ?? []) {
-      pointsByCustomer.set(card.customer_id, (pointsByCustomer.get(card.customer_id) ?? 0) + card.points_balance);
+    for (const card of allCards) {
+      if (card.status === "active") pointsByCustomer.set(card.customer_id, (pointsByCustomer.get(card.customer_id) ?? 0) + card.points_balance);
     }
     const lastVisitByCustomer = new Map<string, string>();
     const cardOwnerById = new Map<string, string>();
-    const allCardsResult = await supabase.from("loyalty_cards").select("id, customer_id").eq("tenant_id", typedCampaign.tenant_id).in("customer_id", customerIds);
-    if (allCardsResult.error) throw allCardsResult.error;
-    for (const card of allCardsResult.data ?? []) cardOwnerById.set(card.id, card.customer_id);
+    for (const card of allCards) cardOwnerById.set(card.id, card.customer_id);
     for (const transaction of transactionsResult.data ?? []) {
       const ownerId = cardOwnerById.get(transaction.loyalty_card_id);
       if (ownerId && !lastVisitByCustomer.has(ownerId)) lastVisitByCustomer.set(ownerId, transaction.created_at);
