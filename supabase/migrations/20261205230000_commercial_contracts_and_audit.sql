@@ -446,6 +446,7 @@ set search_path = public, pg_temp
 as $
 declare
   v_offer_id uuid;
+  v_previous_offer_id uuid;
 begin
   if auth.uid() is null or not public.is_platform_admin() then
     raise exception 'Platform administrator access required' using errcode = '42501';
@@ -455,12 +456,20 @@ begin
     raise exception 'Invalid custom offer assignment parameters' using errcode = '22023';
   end if;
 
+  select subscription.offer_id into v_previous_offer_id
+    from public.tenant_subscriptions subscription
+   where subscription.tenant_id = p_tenant_id
+   for update;
+
   v_offer_id := public.admin_upsert_subscription_offer(
     p_offer_id, p_name, p_description, p_features, p_monthly_price, p_annual_price,
     p_monthly_discount_percent, p_annual_discount_percent, p_offer_type, p_tenant_id, p_is_active
   );
 
-  if coalesce(p_is_active, true) then
+  -- Editing an already assigned custom offer must not reset its contract price
+  -- or start date. A new custom offer assignment remains fully atomic.
+  if coalesce(p_is_active, true)
+     and (v_previous_offer_id is null or v_previous_offer_id <> v_offer_id) then
     perform public.admin_assign_subscription_offer(
       p_tenant_id, v_offer_id, p_billing_interval, p_start_date
     );
