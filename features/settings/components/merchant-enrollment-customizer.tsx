@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import QRCode from "qrcode";
 import { useEffect } from "react";
 import { Check, Copy, ImagePlus, LoaderCircle, Printer, RotateCcw, Save, Sparkles, X } from "lucide-react";
@@ -35,6 +35,7 @@ export function MerchantEnrollmentCustomizer({
   const [logoUrl, setLogoUrl] = useState(initialLogoUrl ?? "");
   const [logoPreviewUrl, setLogoPreviewUrl] = useState(initialLogoUrl ?? "");
   const [logoLoadFailed, setLogoLoadFailed] = useState(false);
+  const logoPreviewObjectUrl = useRef<string | null>(null);
   const [qrExpanded, setQrExpanded] = useState(false);
   const [section, setSection] = useState<"identity" | "colors" | "card" | "form">("identity");
   const [message, setMessage] = useState("");
@@ -47,6 +48,9 @@ export function MerchantEnrollmentCustomizer({
 
   useEffect(() => {
     setOrigin(window.location.origin);
+    return () => {
+      if (logoPreviewObjectUrl.current) URL.revokeObjectURL(logoPreviewObjectUrl.current);
+    };
   }, []);
 
   const enrollmentUrl = useMemo(() => origin + "/" + locale + "/inscription/" + tenantSlug, [origin, locale, tenantSlug]);
@@ -91,7 +95,9 @@ export function MerchantEnrollmentCustomizer({
       return;
     }
 
+    if (logoPreviewObjectUrl.current) URL.revokeObjectURL(logoPreviewObjectUrl.current);
     const localPreviewUrl = URL.createObjectURL(file);
+    logoPreviewObjectUrl.current = localPreviewUrl;
     setLogoPreviewUrl(localPreviewUrl);
     setLogoLoadFailed(false);
     startLogoTransition(async () => {
@@ -100,8 +106,6 @@ export function MerchantEnrollmentCustomizer({
         // The image bytes travel directly from this browser to Supabase Storage.
         const authorization = await createMerchantLogoUploadAction(extension);
         if (!authorization.success) {
-          setLogoPreviewUrl(logoUrl);
-          URL.revokeObjectURL(localPreviewUrl);
           setMessage(authorization.message);
           return;
         }
@@ -115,29 +119,21 @@ export function MerchantEnrollmentCustomizer({
           });
 
         if (uploadError) {
-          setLogoPreviewUrl(logoUrl);
-          URL.revokeObjectURL(localPreviewUrl);
           setMessage(fr ? "Le téléversement a échoué. Réessayez." : "فشل رفع اللوغو. عاود حاول.");
           return;
         }
 
         const persisted = await saveMerchantLogoUrlAction(authorization.path);
         if (!persisted.success) {
-          setLogoPreviewUrl(logoUrl);
-          URL.revokeObjectURL(localPreviewUrl);
           setMessage(persisted.message);
           return;
         }
 
         setLogoUrl(persisted.url);
-        setLogoPreviewUrl(persisted.url);
-        setLogoLoadFailed(false);
-        URL.revokeObjectURL(localPreviewUrl);
+        // Keep the local preview visible for this session; the saved URL is loaded on refresh.
         setMessage(fr ? "Logo enregistré et aperçu actualisé." : "تم حفظ الشعار وتحديث المعاينة.");
         setSaved(false);
       } catch {
-        setLogoPreviewUrl(logoUrl);
-        URL.revokeObjectURL(localPreviewUrl);
         setMessage(fr ? "Une erreur est survenue pendant le téléversement." : "صار خطأ وقت رفع اللوغو.");
       }
     });
