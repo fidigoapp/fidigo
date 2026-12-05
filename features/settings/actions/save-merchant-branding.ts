@@ -28,10 +28,13 @@ export async function saveMerchantBrandingAction(input: unknown): Promise<Action
   const { supabase, tenantId } = await getActiveMerchantTenantId();
   if (!tenantId) return { success: false, message: "Session commerçant invalide. Reconnectez-vous." };
 
-  const settings = normalizeMerchantBranding(input);
+  const payload = input && typeof input === "object" ? input as { settings?: unknown; logoUrl?: unknown } : {};
+  const settings = normalizeMerchantBranding(payload.settings ?? input);
+  const logoUrl = typeof payload.logoUrl === "string" && payload.logoUrl.length <= 2048 ? payload.logoUrl : null;
   const { error } = await supabase.from("merchant_branding_settings").upsert({
     tenant_id: tenantId,
     settings: settings as unknown as Record<string, unknown>,
+    logo_url: logoUrl,
     updated_at: new Date().toISOString(),
   }, { onConflict: "tenant_id" });
 
@@ -64,5 +67,10 @@ export async function uploadMerchantLogoAction(formData: FormData): Promise<{ su
   if (error) return { success: false, message: "Le téléversement du logo a échoué. Vérifiez la migration et réessayez." };
 
   const { data } = supabase.storage.from("merchant-branding").getPublicUrl(path);
+  const { data: existing } = await supabase.from("merchant_branding_settings").select("tenant_id").eq("tenant_id", tenantId).maybeSingle();
+  const persist = existing
+    ? await supabase.from("merchant_branding_settings").update({ logo_url: data.publicUrl, updated_at: new Date().toISOString() }).eq("tenant_id", tenantId)
+    : await supabase.from("merchant_branding_settings").insert({ tenant_id: tenantId, logo_url: data.publicUrl, settings: {} });
+  if (persist.error) return { success: false, message: "Le logo est téléversé mais son association au commerce a échoué. Enregistrez vos réglages puis réessayez." };
   return { success: true, url: data.publicUrl };
 }
