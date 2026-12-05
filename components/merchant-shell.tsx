@@ -194,7 +194,7 @@ export function MerchantShell({ children, locale, merchantName, accountName, fea
       </aside>
 
       <div className="md:ps-64">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-border bg-card px-4 sm:px-6 lg:px-8">
+        <header className="sticky top-[104px] z-20 flex h-16 items-center justify-between border-b border-border bg-card px-4 sm:top-[76px] sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <Button
               aria-controls="merchant-navigation"
