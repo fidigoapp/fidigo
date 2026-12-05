@@ -49,6 +49,7 @@ export async function updateRewardAction(input: {
 }
 
 export async function deleteRewardAction(id: string): Promise<RewardActionResult> {
+  if (!(await merchantHasFeature("rewards"))) return { success: false, message: "Fonctionnalité non incluse dans votre offre." };
   if (!UUID_PATTERN.test(id)) {
     return { success: false, message: "Récompense invalide." };
   }
