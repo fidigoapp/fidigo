@@ -128,7 +128,8 @@ begin
   if (new.program_type is distinct from old.program_type
       or new.points_per_tnd is distinct from old.points_per_tnd
       or new.stamps_target is distinct from old.stamps_target)
-     and (
+     and (old.lifecycle_status in ('transitioning','closed','archived')
+       or 
        exists (select 1 from public.loyalty_cards c
                 where c.tenant_id = old.tenant_id
                   and c.loyalty_program_id = old.id)
@@ -230,11 +231,11 @@ begin
   end if;
   if p_program_id is null
      or p_name is null or char_length(trim(p_name)) not between 2 and 120
-     or p_program_type not in ('points','stamps')
-     or p_points_per_tnd not between 1 and 1000
-     or p_stamps_target not between 2 and 100
+     or p_program_type is null or p_program_type not in ('points','stamps')
+     or p_points_per_tnd is null or p_points_per_tnd not between 1 and 1000
+     or p_stamps_target is null or p_stamps_target not between 2 and 100
      or char_length(coalesce(p_reward_description,'')) > 500
-     or p_transition_days not between 1 and 90 then
+     or p_transition_days is null or p_transition_days not between 1 and 90 then
     raise exception 'Invalid new program version settings' using errcode = '22023';
   end if;
 
@@ -317,7 +318,7 @@ declare
   v_end timestamptz;
 begin
   if auth.uid() is null or p_program_id is null
-     or p_transition_days not between 1 and 90 then
+     or p_transition_days is null or p_transition_days not between 1 and 90 then
     raise exception 'Invalid program closure request' using errcode='22023';
   end if;
 
