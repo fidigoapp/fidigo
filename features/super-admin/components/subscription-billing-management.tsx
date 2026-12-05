@@ -135,7 +135,7 @@ export function SubscriptionBillingManagement({
     step2Copy: "Choisissez la période à facturer. Le montant et la remise sont calculés depuis l’offre.",
     step3Title: "3. Enregistrer le paiement",
     step3Copy: "Saisissez le montant réellement reçu. Vous pouvez enregistrer un paiement partiel puis le solde plus tard.",
-    internalNote: "Important : cette facture est un suivi interne des paiements. Elle n’est pas envoyée automatiquement au commerçant et ne remplace pas une facture fiscale.
+    internalNote: "Important : cette facture est un suivi interne des paiements. Elle n’est pas envoyée automatiquement au commerçant et ne remplace pas une facture fiscale.",
     search: "Rechercher un commerce...",
     noMerchant: "Aucun commerce trouvé.",
     noOffer: "Aucune offre attribuée",
