@@ -7,7 +7,14 @@ type Campaign = {
   title: string;
   message: string;
   target_url: string | null;
-  audience_filter: { program_ids?: string[] };
+  audience_filter: {
+    program_ids?: string[];
+    customer_ids?: string[];
+    inactive_days?: number;
+    min_points?: number;
+    max_points?: number;
+    birthday_within_days?: number;
+  };
   status: string;
   scheduled_at: string | null;
 };
