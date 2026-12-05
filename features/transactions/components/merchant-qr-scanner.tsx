@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, useTransition, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import { Html5Qrcode } from "html5-qrcode";
 import { Camera, CameraOff, Coins, RefreshCw, Stamp } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -41,7 +41,7 @@ export function MerchantQrScanner({ locale }: { locale: "fr" | "ar-TN" }) {
     } finally {
       processingRef.current = false;
     }
-  }, []);
+  }, [fr]);
 
   useEffect(() => {
     if (!cameraActive) return;
