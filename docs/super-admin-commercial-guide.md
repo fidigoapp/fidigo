@@ -213,7 +213,7 @@ Ces scénarios doivent être exécutés sur un projet Supabase de test après ap
 - [ ] Répéter exactement la même affectation : aucune nouvelle facture ni nouvel abonnement ne doit être créé ; l'événement doit être visible comme répétition idempotente.
 - [ ] Changer d'offre après une période déjà facturée : le chevauchement est refusé avec un motif explicite et un événement KO persistant.
 - [ ] Créer une offre personnalisée active : offre, affectation, historique et première facture doivent réussir ensemble ; provoquer volontairement un échec doit annuler l'ensemble.
-- [ ] Modifier le prix catalogue d'une offre existante : le tarif contractuel des abonnements déjà affectés ne doit pas changer.
+- [ ] Modifier le prix catalogue d'une offre existante : le tarif contractuel des abonnements déjà affectés ne doit pas changer.\n- [ ] Modifier les fonctionnalités du catalogue : les droits des contrats existants restent identiques ; seuls les nouveaux contrats reçoivent le nouveau périmètre.\n- [ ] Désactiver une offre : les contrats existants gardent leurs droits et leur facturation, mais une nouvelle affectation est refusée.
 - [ ] Vérifier l'historique avant/après, l'auteur, la date et les détails de chaque changement.
 
 ### Périodes et génération automatique
