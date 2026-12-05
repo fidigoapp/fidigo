@@ -484,7 +484,7 @@ La migration `20261205170000_super_admin_merchant_workspace.sql` permet au Super
 
 Le flux est explicite et limité :
 - `admin_start_merchant_workspace(p_tenant_id)` vérifie le compte Super Admin et le statut actif du commerce, ferme l'éventuelle session de support précédente, puis ouvre une session pour un seul commerce.
-- Une appartenance technique temporaire est ajoutée à `tenant_members` avec le rôle `platform_admin` et le marqueur `is_platform_admin_access = true`. Elle est créée uniquement par la fonction SQL sécurisée et supprimée à la sortie.
+- Une appartenance technique temporaire est ajoutée à `tenant_members` avec le rôle `platform_admin` et le marqueur `is_platform_admin_access = true`. Elle est créée uniquement par la fonction SQL sécurisée ; si une appartenance existait déjà, son rôle et ses valeurs d’origine sont restaurés à la sortie.
 - `admin_get_active_merchant_workspace()` retourne le commerce actuellement sélectionné uniquement au Super Admin authentifié.
 - `admin_end_merchant_workspace()` ferme la session et supprime l'appartenance temporaire créée pour cette session.
 - La session expire automatiquement après deux heures. Les politiques RLS et `is_active_tenant_member(...)` n'acceptent l'appartenance technique que si la session existe, n'a pas expiré et que le compte Super Admin est toujours actif.
