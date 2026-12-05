@@ -7,7 +7,8 @@ Ce guide décrit la configuration du module de notifications navigateur. Le cons
 - Migration 28 : abonnements, campagnes, journal de livraison, RPC publiques de consentement/révocation et RPC commerçant.
 - Carte client : bouton d'activation/révocation des notifications, affiché uniquement si l'offre du commerce inclut `marketing_campaigns`.
 - Service Worker `public/sw.js` : affichage des notifications et ouverture du lien interne à Fidigo.
-- Espace commerçant `/campaigns` : tableau de campagnes avec recherche, filtre par statut et pagination (10 lignes par page), ouverture d’une modale de création, programmation, envoi immédiat des brouillons et annulation.\n- Ciblage avancé : tous les abonnés, programmes, clients sélectionnés individuellement, inactivité depuis un nombre de jours, solde total de points minimum/maximum et anniversaires aujourd’hui ou dans les 7/15/30 prochains jours. Les critères choisis se cumulent (ET).
+- Espace commerçant `/campaigns` : tableau de campagnes avec recherche, filtre par statut et pagination (10 lignes par page), ouverture d’une modale de création, programmation, envoi immédiat des brouillons et annulation.
+- Ciblage avancé : tous les abonnés, programmes, clients sélectionnés individuellement, inactivité depuis un nombre de jours, solde total de points minimum/maximum et anniversaires aujourd’hui ou dans les 7/15/30 prochains jours. Les critères choisis se cumulent (ET).
 - Edge Function `send-push-campaign` : distribution Web Push, comptage des envois/échecs et révocation des endpoints expirés.
 
 ## Configuration nécessaire
@@ -56,7 +57,11 @@ L'appel doit être authentifié avec le jeton service_role dans l'en-tête Autho
 
 ## Limites de la première version
 
-- Les critères de ciblage sont combinés en logique ET. Les notifications ne sont envoyées qu’aux clients qui ont un abonnement Web Push actif et qui correspondent à tous les critères sélectionnés.\n- Le filtre « inactivité » utilise la date de la dernière transaction de fidélité enregistrée ; à défaut, la date de création du profil client. Il ne représente pas une présence physique détectée en magasin.\n- Le filtre de points additionne les soldes de points des cartes actives du client dans ce commerce.\n- Le filtre anniversaire repose sur `customers.birth_date` et compare les anniversaires à venir en UTC. Les clients sans date de naissance ne sont pas inclus.\n- Le sélecteur individuel charge au maximum les 500 premiers clients du commerce ; une recherche s’effectue dans cette liste chargée. La liste des campagnes récupérée par la RPC est limitée à 100 entrées, avec pagination locale de 10 lignes.
+- Les critères de ciblage sont combinés en logique ET. Les notifications ne sont envoyées qu’aux clients qui ont un abonnement Web Push actif et qui correspondent à tous les critères sélectionnés.
+- Le filtre « inactivité » utilise la date de la dernière transaction de fidélité enregistrée ; à défaut, la date de création du profil client. Il ne représente pas une présence physique détectée en magasin.
+- Le filtre de points additionne les soldes de points des cartes actives du client dans ce commerce.
+- Le filtre anniversaire repose sur `customers.birth_date` et compare les anniversaires à venir en UTC. Les clients sans date de naissance ne sont pas inclus.
+- Le sélecteur individuel charge au maximum les 500 premiers clients du commerce ; une recherche s’effectue dans cette liste chargée. La liste des campagnes récupérée par la RPC est limitée à 100 entrées, avec pagination locale de 10 lignes.
 - Les statistiques sont les résultats techniques de livraison renvoyés par le fournisseur push ; elles ne prouvent pas qu'une notification a été lue ou cliquée.
 - Les navigateurs et appareils doivent prendre en charge les notifications Web Push. Sur iOS, les conditions d'installation et de permission dépendent de la version d'iOS et du navigateur.
 - Les campagnes programmées ne partent pas tant que l'ordonnanceur n'appelle pas la fonction.
