@@ -150,7 +150,7 @@ async function sendCampaign(campaignId: string) {
     const now = new Date();
     const birthdayMatches = (birthDate: string | null, days: number) => {
       if (!birthDate) return false;
-      const [, monthText, dayText] = birthDate.match(/^(\\d{4})-(\\d{2})-(\\d{2})$/) ?? [];
+      const [, monthText, dayText] = birthDate.match(/^(\d{4})-(\d{2})-(\d{2})$/) ?? [];
       if (!monthText || !dayText) return false;
       for (let offset = 0; offset <= days; offset += 1) {
         const candidate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + offset));
