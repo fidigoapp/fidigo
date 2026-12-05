@@ -6,9 +6,10 @@ import { useEffect } from "react";
 import { Check, Copy, ImagePlus, LoaderCircle, RotateCcw, Save, Sparkles } from "lucide-react";
 import { saveMerchantBrandingAction, uploadMerchantLogoAction } from "@/features/settings/actions/save-merchant-branding";
 import { DEFAULT_MERCHANT_BRANDING, type MerchantBrandingSettings } from "@/features/settings/types/merchant-branding";
+import type { Locale } from "@/lib/i18n/config";
 
 type Props = {
-  locale: "fr" | "ar";
+  locale: Locale;
   tenantName: string;
   tenantSlug: string;
   programName: string | null;
