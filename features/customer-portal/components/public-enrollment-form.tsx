@@ -69,6 +69,7 @@ export function PublicEnrollmentForm({ locale, slug, tenantName, programs, logoU
           <div><h2 className="text-xl font-bold">{labels.join}</h2><p className="mt-1 text-sm text-slate-500">{fr ? "Quelques informations suffisent." : "شوية معلومات وبرك."}</p></div>
           <section className="space-y-3">
             <div><h3 className="text-sm font-bold">{labels.program}</h3><p className="mt-1 text-xs text-slate-500">{fr ? "Vous pouvez sélectionner plusieurs programmes. Chaque carte garde son propre solde." : "تنجم تختار أكثر من برنامج. كل بطاقة عندها رصيدها الخاص."}</p></div>
+            {programs.length === 0 ? <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{fr ? "Aucun programme n'accepte actuellement de nouveaux clients. Contactez le commerce pour plus d'informations." : "ما فما حتى برنامج يقبل حرفاء جدد توّة. اتصل بالمحل لمزيد المعلومات."}</p> : null}
             {programs.map((program) => {
               const selected = selectedProgramIds.includes(program.id);
               return (
@@ -91,7 +92,7 @@ export function PublicEnrollmentForm({ locale, slug, tenantName, programs, logoU
           {settings.askEmail ? <Field label={labels.email} value={email} onChange={setEmail} required type="email" autoComplete="email" /> : null}
           {settings.askBirthDate ? <Field label={labels.birth} value={birthDate} onChange={setBirthDate} required type="date" /> : null}
           {message ? <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{message}</p> : null}
-          <button type="submit" disabled={pending || selectedProgramIds.length === 0} className="flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:opacity-90 disabled:opacity-60" style={{ background: settings.brandColor }}>
+          <button type="submit" disabled={pending || selectedProgramIds.length === 0 || programs.length === 0} className="flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:opacity-90 disabled:opacity-60" style={{ background: settings.brandColor }}>
             {pending ? <LoaderCircle className="size-4 animate-spin" /> : <ArrowRight className="size-4" />}
             {pending ? labels.loading : (fr ? (selectedProgramIds.length === 1 ? "Créer ma carte" : "Créer mes " + selectedProgramIds.length + " cartes") : (selectedProgramIds.length === 1 ? "إنشاء بطاقتي" : "إنشاء " + selectedProgramIds.length + " بطاقات"))}
           </button>
