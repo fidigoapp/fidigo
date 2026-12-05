@@ -28,6 +28,10 @@ async function SettingsDetailContent({ params }: Props) {
   const result = await getMerchantDashboardData(locale);
   if (result.status !== "ready") notFound();
   const merchant = result.data;
+  if (subsection === "program") {
+    const programFeature = merchant.programType === "points" ? "program_points" : "program_stamps";
+    if (!(await merchantHasFeature(programFeature))) notFound();
+  }
   const { data: brandingRow } = await supabase
     .from("merchant_branding_settings")
     .select("settings, logo_url")
