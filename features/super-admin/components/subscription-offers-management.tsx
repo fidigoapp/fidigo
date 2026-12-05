@@ -137,6 +137,11 @@ export function SubscriptionOffersManagement({
     allOffers: "كل العروض",
     noAssignedMerchants: "ما فما حتى محل مربوط بالعرض هذا.",
     startDate: "تاريخ بداية الاشتراك",
+    assignOfferTitle: "تعيين عرض لمحل",
+    assignOfferHelp: "اختار المحل والعرض وفترة الاشتراك وتاريخ البداية. العرض الجديد يعوّض العرض الحالي.",
+    linkedShops: "المحلات المرتبطة",
+    assignNew: "تعيين عرض",
+    noMerchantsAvailable: "ما فماش محلات متاحة.",
   } : {
     title: "Gestion des offres",
     subtitle: "Créez, personnalisez et gérez les offres d'abonnement Fidigo.",
@@ -190,9 +195,16 @@ export function SubscriptionOffersManagement({
     allOffers: "Toutes les offres",
     noAssignedMerchants: "Aucun commerce n’est encore associé à cette offre.",
     startDate: "Date de début de l’abonnement",
+    assignOfferTitle: "Attribuer une offre à un commerce",
+    assignOfferHelp: "Choisissez le commerce, l’offre, la périodicité et la date de début. Cette affectation remplacera l’offre actuelle du commerce.",
+    linkedShops: "Commerces associés",
+    assignNew: "Attribuer une offre",
+    noMerchantsAvailable: "Aucun commerce disponible.",
   };
 
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [assignmentOpen, setAssignmentOpen] = useState(false);
+  const [expandedOfferId, setExpandedOfferId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState("");
@@ -281,7 +293,7 @@ export function SubscriptionOffersManagement({
     const result = await assignSubscriptionOfferAction(formData);
     setBusy(false);
     setFeedback(result.message || t.error);
-    if (result.success) router.refresh();
+    if (result.success) { setAssignmentOpen(false); router.refresh(); }
   }
 
   function toggleFeature(key: (typeof MERCHANT_FEATURES)[number]["key"], checked: boolean) {
@@ -405,43 +417,29 @@ export function SubscriptionOffersManagement({
                       </ul>
                     ) : <p className="text-sm text-slate-400">{t.noFeatures}</p>}
                   </div>
-                  <div className="mt-5 rounded-lg border border-slate-100 bg-slate-50 p-3">
-                    <div className="mb-2 flex items-center justify-between gap-2">
-                      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t.assignedMerchants}</p>
-                      <span className="rounded-full bg-white px-2 py-1 text-xs font-semibold text-slate-700">{assignments.filter((item) => item.offer_id === offer.id).length}</span>
+                  <div className="mt-5 flex items-center justify-between gap-3 rounded-lg bg-slate-50 px-3 py-2.5">
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-slate-700">{t.linkedShops}</p>
+                      <p className="text-xs text-slate-500">{assignments.filter((item) => item.offer_id === offer.id).length} · {t.assignedMerchants}</p>
                     </div>
-                    {assignments.some((item) => item.offer_id === offer.id) ? (
-                      <ul className="space-y-2">
-                        {assignments.filter((item) => item.offer_id === offer.id).map((item) => (
-                          <li key={item.tenant_id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                            <span className="flex min-w-0 items-center gap-2 font-medium text-slate-800"><Store className="size-3.5 shrink-0 text-slate-400" />{item.tenant_name}</span>
-                            <span className="text-xs text-slate-500">{item.billing_interval === "annual" ? t.annual : t.monthly} · {item.starts_on}</span>
-                            <span className={item.status === "active" ? "rounded-full bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-700" : "rounded-full bg-amber-50 px-2 py-1 text-[11px] font-semibold text-amber-700"}>{item.status === "active" ? t.active : t.inactive}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : <p className="text-sm text-slate-500">{t.noAssignedMerchants}</p>}
+                    <button type="button" onClick={() => setExpandedOfferId(expandedOfferId === offer.id ? null : offer.id)} className="shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+                      {expandedOfferId === offer.id ? t.cancel : t.linkedShops}
+                    </button>
                   </div>
-                  {offer.offer_type === "standard" && offer.is_active ? (
-                    <form onSubmit={assignOffer} className="mt-5 flex flex-wrap items-end gap-2 rounded-lg bg-slate-50 p-3">
-                      <input type="hidden" name="offerId" value={offer.id} />
-                      <label className="min-w-[170px] flex-1 text-xs font-medium text-slate-600">{t.assignToMerchant}
-                        <select name="tenantId" required defaultValue="" className={inputClass}>
-                          <option value="" disabled>{t.chooseMerchant}</option>
-                          {merchants.map((merchant) => <option key={merchant.id} value={merchant.id}>{merchant.name}</option>)}
-                        </select>
-                      </label>
-                      <label className="text-xs font-medium text-slate-600">{t.billingInterval}
-                        <select name="billingInterval" defaultValue="monthly" className={inputClass}>
-                          <option value="monthly">{t.monthly}</option>
-                          <option value="annual">{t.annual}</option>
-                        </select>
-                      </label>
-                      <label className="min-w-[150px] text-xs font-medium text-slate-600">{t.startDate}
-                        <input type="date" name="startsOn" required defaultValue={defaultStartDate} className={inputClass} />
-                      </label>
-                      <button type="submit" disabled={busy || !merchants.length || !offer.is_active} className="h-11 rounded-lg bg-blue-600 px-4 text-xs font-semibold text-white disabled:opacity-50">{t.assign}</button>
-                    </form>
+                  {expandedOfferId === offer.id ? (
+                    <div className="mt-2 rounded-lg border border-slate-100 p-3">
+                      {assignments.some((item) => item.offer_id === offer.id) ? (
+                        <ul className="space-y-2">
+                          {assignments.filter((item) => item.offer_id === offer.id).map((item) => (
+                            <li key={item.tenant_id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                              <span className="flex min-w-0 items-center gap-2 font-medium text-slate-800"><Store className="size-3.5 shrink-0 text-slate-400" />{item.tenant_name}</span>
+                              <span className="text-xs text-slate-500">{item.billing_interval === "annual" ? t.annual : t.monthly} · {item.starts_on}</span>
+                              <span className={item.status === "active" ? "rounded-full bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-700" : "rounded-full bg-amber-50 px-2 py-1 text-[11px] font-semibold text-amber-700"}>{item.status === "active" ? t.active : t.inactive}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : <p className="text-sm text-slate-500">{t.noAssignedMerchants}</p>}
+                    </div>
                   ) : null}
                   <div className="mt-5 flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-4">
                     <button type="button" disabled={busy} onClick={() => void changeStatus(offer)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">{offer.is_active ? t.disable : t.enable}</button>
@@ -453,6 +451,34 @@ export function SubscriptionOffersManagement({
           </div>
         )}
       </section>
+
+      {assignmentOpen ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-3 sm:p-5" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) setAssignmentOpen(false); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="assign-dialog-title" className="w-full max-w-xl rounded-2xl bg-white p-5 shadow-2xl sm:p-7">
+            <div className="mb-5 flex items-start justify-between gap-3">
+              <div><h2 id="assign-dialog-title" className="text-xl font-bold text-slate-900">{t.assignOfferTitle}</h2><p className="mt-1 text-sm leading-6 text-slate-500">{t.assignOfferHelp}</p></div>
+              <button type="button" disabled={busy} onClick={() => setAssignmentOpen(false)} aria-label={t.cancel} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"><X className="size-5" /></button>
+            </div>
+            <form onSubmit={assignOffer} className="space-y-4">
+              <label className={labelClass}>{t.chooseMerchant}
+                <select name="tenantId" required defaultValue="" className={inputClass}><option value="" disabled>{t.chooseMerchant}</option>{merchants.map((merchant) => <option key={merchant.id} value={merchant.id}>{merchant.name}</option>)}</select>
+              </label>
+              <label className={labelClass}>{t.filterByOffer}
+                <select name="offerId" required defaultValue="" className={inputClass}><option value="" disabled>{t.allOffers}</option>{offers.filter((offer) => offer.offer_type === "standard" && offer.is_active).map((offer) => <option key={offer.id} value={offer.id}>{offer.name} · {money(discounted(offer.monthly_price, offer.monthly_discount_percent))} TND / mois</option>)}</select>
+              </label>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className={labelClass}>{t.billingInterval}<select name="billingInterval" defaultValue="monthly" className={inputClass}><option value="monthly">{t.monthly}</option><option value="annual">{t.annual}</option></select></label>
+                <label className={labelClass}>{t.startDate}<input type="date" name="startsOn" required defaultValue={defaultStartDate} className={inputClass} /></label>
+              </div>
+              {feedback ? <p role="alert" className="rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-700">{feedback}</p> : null}
+              <div className="flex flex-col-reverse justify-end gap-2 border-t border-slate-100 pt-4 sm:flex-row">
+                <button type="button" disabled={busy} onClick={() => setAssignmentOpen(false)} className="rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700">{t.cancel}</button>
+                <button type="submit" disabled={busy || !merchants.length || !offers.some((offer) => offer.offer_type === "standard" && offer.is_active)} className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-60">{busy ? t.saving : t.assign}</button>
+              </div>
+            </form>
+          </section>
+        </div>
+      ) : null}
 
       {dialogOpen ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-3 sm:p-5" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) setDialogOpen(false); }}>
