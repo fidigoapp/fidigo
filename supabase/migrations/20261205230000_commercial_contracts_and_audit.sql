@@ -207,6 +207,15 @@ $$;
 revoke all on function public.admin_log_commercial_operation(uuid,text,text,text,text,text,text,jsonb,uuid) from public, anon;
 grant execute on function public.admin_log_commercial_operation(uuid,text,text,text,text,text,text,jsonb,uuid) to authenticated;
 
+-- Preserve payment cancellation evidence as first-class payment data.
+alter table public.subscription_payments
+  add column if not exists void_reason text,
+  add column if not exists voided_at timestamptz,
+  add column if not exists voided_by uuid references auth.users(id) on delete set null;
+alter table public.subscription_payments
+  add constraint subscription_payment_void_reason_length
+    check (void_reason is null or char_length(void_reason) between 3 and 500);
+
 -- Every persisted invoice/payment change gets a timeline entry, including
 -- automatic jobs where auth.uid() is null.
 create or replace function public.log_commercial_financial_change()
@@ -242,7 +251,7 @@ begin
     v_entity_type := 'payment';
     v_entity_id := coalesce(new.id, old.id)::text;
     v_action := case when tg_op = 'INSERT' then 'payment.recorded' else 'payment.updated' end;
-    v_message := case when tg_op = 'INSERT' then 'Paiement enregistré' else 'Paiement modifié ou annulé' end;
+    v_message := case when tg_op = 'INSERT' then 'Paiement enregistré'\n      when new.status = 'voided' then 'Paiement annulé : ' || coalesce(new.void_reason, 'motif non renseigné')\n      else 'Paiement modifié' end;
     v_details := jsonb_build_object(
       'invoice_id', coalesce(new.invoice_id, old.invoice_id),
       'amount', coalesce(new.amount, old.amount),
@@ -758,6 +767,54 @@ end;
 $$;
 revoke all on function public.generate_due_subscription_invoices() from public, anon, authenticated;
 grant execute on function public.generate_due_subscription_invoices() to postgres;
+
+
+create or replace function public.admin_void_subscription_payment(p_payment_id uuid, p_reason text)
+returns void
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $
+declare
+  v_actor uuid := auth.uid();
+  v_payment public.subscription_payments%rowtype;
+  v_paid numeric(12,3);
+begin
+  if v_actor is null or not public.is_platform_admin() then
+    raise exception 'Platform administrator access required' using errcode = '42501';
+  end if;
+  if p_payment_id is null or p_reason is null or char_length(trim(p_reason)) not between 3 and 500 then
+    raise exception 'A reason is required to void a payment' using errcode = '22023';
+  end if;
+
+  select * into v_payment from public.subscription_payments where id = p_payment_id for update;
+  if not found then raise exception 'Payment not found' using errcode = 'P0002'; end if;
+  if v_payment.status = 'voided' then raise exception 'Payment is already voided' using errcode = '22023'; end if;
+
+  perform 1 from public.subscription_invoices where id = v_payment.invoice_id for update;
+  update public.subscription_payments
+     set status = 'voided', void_reason = trim(p_reason), voided_at = now(), voided_by = v_actor
+   where id = p_payment_id;
+
+  select coalesce(sum(payment.amount), 0) into v_paid
+    from public.subscription_payments payment
+   where payment.invoice_id = v_payment.invoice_id and payment.status = 'confirmed';
+
+  update public.subscription_invoices
+     set status = case when status = 'cancelled' then 'cancelled'
+                       when v_paid >= total_amount then 'paid'
+                       when v_paid > 0 then 'partial'
+                       else 'pending' end,
+         updated_at = now()
+   where id = v_payment.invoice_id;
+
+  insert into public.platform_admin_audit_logs (actor_user_id, action, target_type, target_id, metadata)
+  values (v_actor, 'subscription_payment.voided', 'subscription_payment', p_payment_id::text,
+    jsonb_build_object('invoice_id', v_payment.invoice_id, 'tenant_id', v_payment.tenant_id, 'reason', trim(p_reason)));
+end;
+$;
+revoke all on function public.admin_void_subscription_payment(uuid,text) from public, anon;
+grant execute on function public.admin_void_subscription_payment(uuid,text) to authenticated;
 
 -- Custom offer creation and first assignment must commit or roll back together.
 create or replace function public.admin_upsert_and_assign_custom_subscription_offer(
