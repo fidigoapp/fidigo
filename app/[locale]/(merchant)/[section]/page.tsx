@@ -11,6 +11,9 @@ import {
 import { isLocale } from "@/lib/i18n/config";
 import { createClient } from "@/lib/supabase/server";
 import { isPlatformAdmin } from "@/lib/auth/platform-admin";
+import { getAdminWorkspaceContext } from "@/lib/auth/admin-workspace";
+import { getMerchantFeatureAccess } from "@/features/subscriptions/data/get-merchant-feature-access";
+import type { MerchantFeatureKey } from "@/features/subscriptions/types/merchant-features";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 type Props = {
@@ -37,7 +40,25 @@ async function SectionContent({ params, searchParams }: Props) {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getClaims();
   if (error || !data?.claims?.sub) redirect("/" + locale + "/login");
-  if (await isPlatformAdmin()) redirect("/" + locale + "/super-admin");
+
+  // A platform admin may browse merchant routes only while an explicit,
+  // database-verified workspace session is active. Do not redirect an active
+  // support session back to the Super Admin dashboard on every section route.
+  const platformAdmin = await isPlatformAdmin();
+  if (platformAdmin && !(await getAdminWorkspaceContext())) {
+    redirect("/" + locale + "/super-admin");
+  }
+
+  const features = await getMerchantFeatureAccess();
+  const requiredFeature: Partial<Record<MerchantSection, MerchantFeatureKey>> = {
+    customers: "customers",
+    rewards: "rewards",
+    history: "history",
+    program: "program",
+    scanner: "scanner",
+  };
+  const sectionFeature = requiredFeature[section as MerchantSection];
+  if (sectionFeature && !features.includes(sectionFeature)) notFound();
 
   const [result, customersPage, historyPage] = await Promise.all([
     getMerchantDashboardData(locale),
@@ -54,9 +75,15 @@ async function SectionContent({ params, searchParams }: Props) {
       : Promise.resolve(null),
   ]);
 
+  if ((section === "program" || section === "scanner") && result.status === "ready") {
+    const programFeature = result.data.programType === "points" ? "program_points" : "program_stamps";
+    if (!features.includes(programFeature)) notFound();
+  }
+
   return (
     <MerchantSectionPage
       locale={locale}
+      features={features}
       section={section as MerchantSection}
       data={result.status === "ready" ? result.data : null}
       customersPage={customersPage}

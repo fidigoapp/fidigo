@@ -12,21 +12,23 @@ import {
 import type { Locale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import type { MerchantDashboardData } from "../data/get-merchant-dashboard-data";
+import type { MerchantFeatureKey } from "@/features/subscriptions/types/merchant-features";
 
 type DashboardPageProps = {
   locale: Locale;
   data: MerchantDashboardData | null;
+  features: MerchantFeatureKey[];
 };
 
-export function DashboardPage({ locale, data }: DashboardPageProps) {
+export function DashboardPage({ locale, data, features }: DashboardPageProps) {
   const t = getDictionary(locale);
 
   const metrics = data
     ? [
-        { label: t.totalCustomers, value: data.stats.customers, icon: UsersRound },
-        { label: t.activeLoyaltyCards, value: data.stats.cards, icon: CreditCard },
-        { label: t.activeRewards, value: data.stats.rewards, icon: Gift },
-        { label: t.rewardsUsed, value: data.stats.redemptions, icon: History },
+        ...(features.includes("customers") ? [{ label: t.totalCustomers, value: data.stats.customers, icon: UsersRound }] : []),
+        ...(features.includes("customers") || features.includes("scanner") ? [{ label: t.activeLoyaltyCards, value: data.stats.cards, icon: CreditCard }] : []),
+        ...(features.includes("rewards") ? [{ label: t.activeRewards, value: data.stats.rewards, icon: Gift }] : []),
+        ...(features.includes("rewards") || features.includes("history") ? [{ label: t.rewardsUsed, value: data.stats.redemptions, icon: History }] : []),
       ]
     : [];
 
@@ -65,7 +67,7 @@ export function DashboardPage({ locale, data }: DashboardPageProps) {
               ))}
             </section>
 
-            <section className="grid gap-4">
+            {features.includes("history") ? <section className="grid gap-4">
               <Card id="members">
                 <CardHeader>
                   <CardTitle>{t.recentActivity}</CardTitle>
@@ -111,7 +113,7 @@ export function DashboardPage({ locale, data }: DashboardPageProps) {
                 </CardContent>
               </Card>
 
-            </section>
+            </section> : null}
 
 
           </>

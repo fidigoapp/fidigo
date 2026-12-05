@@ -2,8 +2,11 @@
 
 import { useActionState, useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { createMerchantAction, type CreateMerchantState } from "@/features/super-admin/actions/create-merchant";
 import { updateMerchantStatusAction, type UpdateMerchantStatusState } from "@/features/super-admin/actions/update-merchant-status";
+import { assignSubscriptionOfferAction } from "@/features/super-admin/actions/manage-subscription-offers";
+import { startAdminMerchantWorkspaceAction } from "@/features/super-admin/actions/merchant-workspace";
 import { Search, Store, ShieldCheck, Clock3, Ban, ChevronDown, X, Users, ExternalLink, Activity, Gift, Layers3 } from "lucide-react";
 import type { Locale } from "@/lib/i18n/config";
 import { getAdminDictionary } from "@/lib/i18n/admin-dictionaries";
@@ -20,7 +23,13 @@ export type AdminMerchant = {
   programType: string | null;
   programActive: boolean;
   customerCount: number;
+  subscriptionOfferId: string;
+  subscriptionOfferName: string | null;
+  billingInterval: string;
+  subscriptionStatus: string;
 };
+
+type AdminOfferOption = { id: string; name: string; offerType: "standard" | "custom"; tenantId: string | null };
 
 type PlatformStats = {
   totalCustomers: number;
@@ -29,7 +38,7 @@ type PlatformStats = {
   activePrograms: number;
 };
 
-export function MerchantsManagement({ merchants, locale, platformStats }: { merchants: AdminMerchant[]; locale: Locale; platformStats: PlatformStats }) {
+export function MerchantsManagement({ merchants, locale, platformStats, assignableOffers, customOffers }: { merchants: AdminMerchant[]; locale: Locale; platformStats: PlatformStats; assignableOffers: AdminOfferOption[]; customOffers: AdminOfferOption[] }) {
   const t = getAdminDictionary(locale);
   const router = useRouter();
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -51,6 +60,10 @@ export function MerchantsManagement({ merchants, locale, platformStats }: { merc
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [programFilter, setProgramFilter] = useState("all");
+  const [offerBusy, setOfferBusy] = useState(false);
+  const [offerFeedback, setOfferFeedback] = useState("");
+  const [workspaceBusy, setWorkspaceBusy] = useState(false);
+  const [workspaceFeedback, setWorkspaceFeedback] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(merchants[0]?.id ?? null);
   const filtered = useMemo(() => merchants.filter((merchant) => {
     const term = search.trim().toLocaleLowerCase();
@@ -60,12 +73,40 @@ export function MerchantsManagement({ merchants, locale, platformStats }: { merc
     return matchesSearch && matchesStatus && matchesProgram;
   }), [merchants, search, statusFilter, programFilter]);
   const selected = filtered.find((merchant) => merchant.id === selectedId) ?? filtered[0] ?? null;
+  const availableOffersForSelected = selected
+    ? [...assignableOffers, ...customOffers.filter((offer) => offer.tenantId === selected.id)]
+    : [];
   const counts = {
     total: merchants.length,
     active: merchants.filter((merchant) => merchant.status === "active").length,
     pending: merchants.filter((merchant) => merchant.status === "pending").length,
     suspended: merchants.filter((merchant) => merchant.status === "suspended").length,
   };
+
+  async function openSelectedMerchantWorkspace() {
+    if (!selected) return;
+    setWorkspaceBusy(true);
+    setWorkspaceFeedback("");
+    const result = await startAdminMerchantWorkspaceAction(selected.id);
+    setWorkspaceBusy(false);
+    if (result.success) {
+      router.push("/" + locale);
+      router.refresh();
+    } else {
+      setWorkspaceFeedback(result.message);
+    }
+  }
+
+  async function assignOfferToSelected(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selected) return;
+    setOfferBusy(true);
+    setOfferFeedback("");
+    const result = await assignSubscriptionOfferAction(new FormData(event.currentTarget));
+    setOfferBusy(false);
+    setOfferFeedback(result.message);
+    if (result.success) startRefresh(() => router.refresh());
+  }
 
   function statusLabel(status: string) {
     if (status === "active") return t.statusActive;
@@ -223,12 +264,39 @@ export function MerchantsManagement({ merchants, locale, platformStats }: { merc
                 <Detail label={t.programColumn} value={selected.programName} />
                 <Detail label={t.programTypeLabel} value={programLabel(selected.programType)} />
                 <Detail label={t.customersColumn} value={selected.customerCount.toLocaleString(locale === "ar-TN" ? "ar-TN" : "fr-FR")} />
+                <Detail label={locale === "ar-TN" ? "العرض الحالي" : "Offre actuelle"} value={selected.subscriptionOfferName ?? (locale === "ar-TN" ? "ما فماش عرض" : "Aucune offre")} />
+                <Detail label={locale === "ar-TN" ? "الفوترة" : "Facturation"} value={selected.billingInterval === "annual" ? (locale === "ar-TN" ? "سنوي" : "Annuelle") : (locale === "ar-TN" ? "شهرية" : "Mensuelle")} />
                 <Detail label={t.programStateLabel} value={selected.programActive ? t.programActive : t.programInactive} />
                 <Detail label={t.createdAtLabel} value={new Date(selected.createdAt).toLocaleDateString(locale === "ar-TN" ? "ar-TN" : "fr-FR")} />
               </div>
-              <div className="mt-5 flex items-center gap-2 rounded-lg bg-[#14213d] px-4 py-3 text-sm font-semibold text-white">
-                <ExternalLink className="size-4" /> {t.merchantWorkspaceUnavailable}
-              </div>
+              <Link href={`/${locale}/super-admin/offers?tenantId=${selected.id}`} className="mt-4 inline-flex w-full items-center justify-center rounded-lg border border-violet-200 bg-violet-50 px-4 py-2.5 text-sm font-semibold text-violet-800 transition hover:bg-violet-100">
+                {locale === "ar-TN" ? "إنشاء عرض مخصص لهذا التاجر" : "Créer une offre personnalisée pour ce commerçant"}
+              </Link>
+              <form key={selected.id + selected.subscriptionOfferId} onSubmit={assignOfferToSelected} className="mt-5 rounded-xl border border-blue-100 bg-blue-50/60 p-4">
+                <h3 className="text-sm font-bold text-slate-900">{locale === "ar-TN" ? "تغيير عرض الاشتراك" : "Modifier l'offre du commerçant"}</h3>
+                <p className="mt-1 text-xs leading-5 text-slate-600">{locale === "ar-TN" ? "اختار عرض عام أو عرض مخصص للمحل هذا." : "Choisissez une offre standard ou une offre personnalisée créée pour ce commerce."}</p>
+                <input type="hidden" name="tenantId" value={selected.id} />
+                <label className="mt-3 block text-xs font-medium text-slate-700">{locale === "ar-TN" ? "العرض" : "Offre"}
+                  <select name="offerId" required defaultValue={selected.subscriptionOfferId} className={fieldClass}>
+                    <option value="" disabled>{locale === "ar-TN" ? "اختار عرض" : "Choisir une offre"}</option>
+                    {availableOffersForSelected.map((offer) => <option key={offer.id} value={offer.id}>{offer.name}{offer.offerType === "custom" ? (locale === "ar-TN" ? " · مخصص" : " · Personnalisée") : ""}</option>)}
+                  </select>
+                </label>
+                <label className="mt-3 block text-xs font-medium text-slate-700">{locale === "ar-TN" ? "الفوترة" : "Facturation"}
+                  <select name="billingInterval" defaultValue={selected.billingInterval} className={fieldClass}>
+                    <option value="monthly">{locale === "ar-TN" ? "شهري" : "Mensuelle"}</option>
+                    <option value="annual">{locale === "ar-TN" ? "سنوي" : "Annuelle"}</option>
+                  </select>
+                </label>
+                <button type="submit" disabled={offerBusy || refreshPending || availableOffersForSelected.length === 0} className="mt-3 w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{offerBusy ? (locale === "ar-TN" ? "جاري الحفظ..." : "Enregistrement...") : (locale === "ar-TN" ? "تطبيق العرض" : "Appliquer l'offre")}</button>
+                {offerFeedback ? <p role="status" className={`mt-3 rounded-lg p-3 text-xs ${offerFeedback.includes("succès") || offerFeedback.includes("affectée") ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"}`}>{offerFeedback}</p> : null}
+                {availableOffersForSelected.length === 0 ? <p className="mt-2 text-xs text-amber-700">{locale === "ar-TN" ? "ما فماش عروض نشطة. أنشئ عرض في إدارة العروض." : "Aucune offre active disponible. Créez une offre dans Gestion des offres."}</p> : null}
+              </form>
+              <button type="button" onClick={openSelectedMerchantWorkspace} disabled={workspaceBusy || selected.status !== "active"} className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#14213d] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#20365f] disabled:cursor-not-allowed disabled:opacity-50">
+                <ExternalLink className="size-4" /> {workspaceBusy ? (locale === "ar-TN" ? "جاري الدخول..." : "Ouverture...") : (locale === "ar-TN" ? "الدخول إلى فضاء التاجر" : "Accès à l’espace commerçant")}
+              </button>
+              {workspaceFeedback ? <p role="alert" className="mt-2 rounded-lg bg-red-50 p-3 text-xs text-red-800">{workspaceFeedback}</p> : null}
+              {selected.status !== "active" ? <p className="mt-2 text-xs text-amber-700">{locale === "ar-TN" ? "يلزم تفعيل التاجر قبل الدخول إلى فضائه." : "Le commerçant doit être actif pour ouvrir son espace."}</p> : null}
               <p className="mt-3 text-xs leading-5 text-slate-500">{t.detailSecurityNote}</p>
               <form action={statusAction} className="mt-5 border-t border-slate-100 pt-5">
                 <input type="hidden" name="tenantId" value={selected.id} />

@@ -1,0 +1,140 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { isPlatformAdmin } from "@/lib/auth/platform-admin";
+import { createClient } from "@/lib/supabase/server";
+import { isMerchantFeatureKey } from "@/features/subscriptions/types/merchant-features";
+
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export type OfferActionResult = { success: boolean; message: string };
+
+export async function saveSubscriptionOfferAction(formData: FormData): Promise<OfferActionResult> {
+  if (!(await isPlatformAdmin())) return { success: false, message: "Accès refusé." };
+
+  const idValue = String(formData.get("offerId") ?? "").trim();
+  const offerId = idValue || null;
+  const name = String(formData.get("name") ?? "").trim();
+  const description = String(formData.get("description") ?? "").trim();
+  const selectedFeatures = new Set(formData.getAll("features").map((item) => String(item).trim()).filter(Boolean));
+  if (selectedFeatures.has("enrollment_customization")) {
+    selectedFeatures.add("branding");
+    selectedFeatures.add("qr_enrollment");
+  }
+  if (selectedFeatures.has("pwa_install")) selectedFeatures.add("branding");
+  if (selectedFeatures.has("manual_customer_add")) selectedFeatures.add("customers");
+  const features = [...selectedFeatures];
+  const monthlyPrice = Number(formData.get("monthlyPrice"));
+  const annualPrice = Number(formData.get("annualPrice"));
+  const monthlyDiscount = Number(formData.get("monthlyDiscount") || 0);
+  const annualDiscount = Number(formData.get("annualDiscount") || 0);
+  const offerType = String(formData.get("offerType") ?? "standard");
+  const tenantValue = String(formData.get("tenantId") ?? "").trim();
+  const tenantId = tenantValue || null;
+  const isActive = String(formData.get("isActive") ?? "true") === "true";
+
+  if (offerId && !uuidPattern.test(offerId)) return { success: false, message: "Offre invalide." };
+  if (name.length < 2 || name.length > 120) return { success: false, message: "Le nom doit contenir entre 2 et 120 caractères." };
+  if (description.length > 1000) return { success: false, message: "La description est trop longue (1 000 caractères maximum)." };
+  if (features.length > 30 || features.some((item) => !isMerchantFeatureKey(item))) {
+    return { success: false, message: "Sélectionnez uniquement les fonctionnalités proposées par Fidigo." };
+  }
+  if (![monthlyPrice, annualPrice].every((value) => Number.isFinite(value) && value >= 0 && value <= 1000000)) {
+    return { success: false, message: "Les prix doivent être des montants valides en TND." };
+  }
+  if (![monthlyDiscount, annualDiscount].every((value) => Number.isFinite(value) && value >= 0 && value <= 100)) {
+    return { success: false, message: "Les réductions doivent être comprises entre 0 et 100 %." };
+  }
+  if (offerType !== "standard" && offerType !== "custom") return { success: false, message: "Type d'offre invalide." };
+  if ((offerType === "custom" && !uuidPattern.test(tenantId ?? "")) || (offerType === "standard" && tenantId)) {
+    return { success: false, message: "Une offre personnalisée doit être associée à un commerce." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_upsert_subscription_offer", {
+    p_offer_id: offerId,
+    p_name: name,
+    p_description: description,
+    p_features: features,
+    p_monthly_price: monthlyPrice,
+    p_annual_price: annualPrice,
+    p_monthly_discount_percent: monthlyDiscount,
+    p_annual_discount_percent: annualDiscount,
+    p_offer_type: offerType,
+    p_tenant_id: tenantId,
+    p_is_active: isActive,
+  });
+
+  if (error) {
+    console.error("[Fidigo] Save subscription offer failed:", error);
+    return { success: false, message: error.message || "Impossible d'enregistrer cette offre." };
+  }
+
+  revalidatePath("/fr/super-admin/offers");
+  revalidatePath("/ar-TN/super-admin/offers");
+  return { success: true, message: offerId ? "Offre mise à jour." : "Offre créée." };
+}
+
+export async function setSubscriptionOfferStatusAction(offerId: string, isActive: boolean): Promise<OfferActionResult> {
+  if (!(await isPlatformAdmin())) return { success: false, message: "Accès refusé." };
+  if (!uuidPattern.test(offerId)) return { success: false, message: "Offre invalide." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_set_subscription_offer_status", {
+    p_offer_id: offerId,
+    p_is_active: isActive,
+  });
+  if (error) {
+    console.error("[Fidigo] Update subscription offer status failed:", error);
+    return { success: false, message: error.message || "Impossible de modifier le statut." };
+  }
+
+  revalidatePath("/fr/super-admin/offers");
+  revalidatePath("/ar-TN/super-admin/offers");
+  return { success: true, message: isActive ? "Offre activée." : "Offre désactivée." };
+}
+
+export async function deleteSubscriptionOfferAction(offerId: string): Promise<OfferActionResult> {
+  if (!(await isPlatformAdmin())) return { success: false, message: "Accès refusé." };
+  if (!uuidPattern.test(offerId)) return { success: false, message: "Offre invalide." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_delete_subscription_offer", { p_offer_id: offerId });
+  if (error) {
+    console.error("[Fidigo] Delete subscription offer failed:", error);
+    return { success: false, message: error.message || "Impossible de supprimer cette offre." };
+  }
+
+  revalidatePath("/fr/super-admin/offers");
+  revalidatePath("/ar-TN/super-admin/offers");
+  return { success: true, message: "Offre supprimée." };
+}
+
+export async function assignSubscriptionOfferAction(formData: FormData): Promise<OfferActionResult> {
+  if (!(await isPlatformAdmin())) return { success: false, message: "Accès refusé." };
+
+  const tenantId = String(formData.get("tenantId") ?? "").trim();
+  const offerId = String(formData.get("offerId") ?? "").trim();
+  const billingInterval = String(formData.get("billingInterval") ?? "monthly");
+  if (!uuidPattern.test(tenantId) || !uuidPattern.test(offerId)) {
+    return { success: false, message: "Commerce ou offre invalide." };
+  }
+  if (billingInterval !== "monthly" && billingInterval !== "annual") {
+    return { success: false, message: "Période de facturation invalide." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_assign_subscription_offer", {
+    p_tenant_id: tenantId,
+    p_offer_id: offerId,
+    p_billing_interval: billingInterval,
+  });
+  if (error) {
+    console.error("[Fidigo] Assign subscription offer failed:", error);
+    return { success: false, message: error.message || "Impossible d'affecter cette offre." };
+  }
+
+  revalidatePath("/fr/super-admin/offers");
+  revalidatePath("/ar-TN/super-admin/offers");
+  return { success: true, message: "Offre affectée au commerce." };
+}

@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { merchantHasFeature } from "@/features/subscriptions/data/get-merchant-feature-access";
 
 export type ScannedLoyaltyCard = {
   cardId: string;
@@ -32,6 +33,7 @@ export async function lookupScannedCardAction(value: string): Promise<
   | { success: true; card: ScannedLoyaltyCard; message: string }
   | { success: false; message: string }
 > {
+  if (!(await merchantHasFeature("scanner"))) return { success: false, message: "Le scanner QR n'est pas inclus dans votre offre." };
   const token = extractQrToken(value);
   if (!token) {
     return { success: false, message: "QR code invalide. Scannez le QR de la carte Fidigo." };

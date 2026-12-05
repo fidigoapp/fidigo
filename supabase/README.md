@@ -58,6 +58,7 @@ flowchart TB
 | `tenant_members` | Appartenance utilisateur-commerce | utilisateur, commerce, rôle et statut |
 | `platform_admins` | Administrateurs de la plateforme | compte autorisé, actif/inactif |
 | `platform_admin_audit_logs` | Journal des actions Super Admin | auteur, action, cible et métadonnées |
+| `subscription_offers` | Catalogue des offres standards et personnalisées | prix mensuel/annuel, remises distinctes, fonctionnalités, statut et commerce cible pour une offre personnalisée |
 
 ### Fidélité individuelle
 
@@ -313,6 +314,8 @@ Les migrations doivent être appliquées dans l'ordre chronologique de leur pré
 | 10 | `20261205130000_merchant_qr_card_lookup.sql` | Recherche sécurisée d'une carte à partir de son QR token |
 | 11 | `20261205140000_merchant_branding_settings.sql` | Préférences visuelles par commerce et stockage sécurisé des logos |
 | 12 | `20261205150000_public_customer_enrollment.sql` | Inscription publique, jeton de carte personnel et lecture publique limitée de la carte |
+| 13 | `20261205160000_subscription_offers_admin.sql` | Catalogue Super Admin des offres standards/personnalisées, prix, remises, activation/désactivation, suppression et audit |
+| 14 | `20261205170000_super_admin_merchant_workspace.sql` | Accès temporaire et audité du Super Admin à un espace commerçant, sélection/changement de commerce, sortie et expiration après 2 heures |
 
 ### Procédure d'application
 
@@ -343,6 +346,9 @@ Pour une base existante, vérifier l'historique réel des migrations déjà exé
 | `merchant_update_reward(...)` | Modifier une récompense | récompense du commerce et valeurs valides |
 | `merchant_delete_reward(...)` | Supprimer une récompense | suppression uniquement si aucune transaction ne la référence |
 | `merchant_get_card_by_qr(...)` | Retrouver une carte avec son QR token | utilisateur connecté, commerce actif, membership actif et token correspondant |
+| `admin_upsert_subscription_offer(...)` | Créer/modifier une offre standard ou personnalisée | Super Admin actif, prix/remises/fonctionnalités validés, commerce requis pour une offre personnalisée et audit |
+| `admin_set_subscription_offer_status(...)` | Activer/désactiver une offre | Super Admin actif et audit |
+| `admin_delete_subscription_offer(...)` | Supprimer une offre | Super Admin actif et audit |
 
 Les signatures SQL exactes et les droits `GRANT/REVOKE` font foi dans les fichiers de migration. Ce tableau est un index fonctionnel, pas un remplacement des définitions SQL.
 
@@ -413,3 +419,77 @@ Le QR de la carte contient toujours le `qr_token` technique utilisé par le scan
 - L'inscription est refusée si le commerce est inactif, si le programme n'est pas actif ou si le commerçant n'a pas activé l'inscription publique.
 
 Appliquer les migrations dans l'ordre : branding settings (#11), puis inscription publique (#12). Les fonctions publiques ne sont pas opérationnelles tant que la migration #12 n'a pas été exécutée dans le projet Supabase.
+
+## 17. Offres et droits fonctionnels des commerçants
+
+La migration `20261205160000_subscription_offers_admin.sql` met en place le catalogue des offres et leur attribution aux commerces.
+
+### Modèle de données
+
+- `subscription_offers` : nom, description, liste des fonctionnalités, prix mensuel/annuel, remises, type standard/personnalisé et statut.
+- `tenant_subscriptions` : offre actuellement attribuée au commerce, période de facturation et statut d'accès.
+- Une offre standard est créée par le Super Admin puis attribuée à un commerce depuis le back-office.
+- Une offre personnalisée est liée à un seul commerce et lui est attribuée automatiquement lors de sa création.
+- Une offre désactivée suspend l'accès fonctionnel des commerces qui l'utilisent. Une offre affectée ne peut pas être supprimée avant réaffectation.
+- Une offre technique de transition conserve les accès actuels des commerces déjà présents au moment de la migration. Elle est masquée du catalogue d'administration et ne doit pas être utilisée comme offre commerciale.
+
+### Catalogue des fonctionnalités
+
+Les clés autorisées dans `subscription_offers.features` sont :
+
+| Clé | Fonction contrôlée |
+|---|---|
+| `dashboard` | Tableau de bord |
+| `program` | Accès à la rubrique programme |
+| `program_points` | Programme à points |
+| `program_stamps` | Programme à tampons |
+| `customers` | Gestion des clients |
+| `manual_customer_add` | Ajout manuel de clients |
+| `qr_enrollment` | Inscription publique par QR code |
+| `scanner` | Scanner QR et opérations de fidélité |
+| `rewards` | Gestion et utilisation des récompenses |
+| `history` | Historique des opérations |
+| `branding` | Personnalisation visuelle de la carte |
+| `enrollment_customization` | Personnalisation du formulaire d'inscription |
+| `pwa_install` | Installation de la carte sur l'écran d'accueil |
+
+La personnalisation du formulaire nécessite également `branding` et `qr_enrollment`. L'option d'installation nécessite `branding`. Le formulaire Super Admin ajoute automatiquement ces dépendances et la fonction SQL les vérifie également.
+
+### Contrôle des accès
+
+- `merchant_get_feature_access()` détermine les fonctionnalités à partir de l'utilisateur authentifié, de son appartenance active, du commerce actif et de l'abonnement actif. Aucun `tenant_id` envoyé par le navigateur n'est utilisé.
+- `merchant_has_feature(p_feature_key)` vérifie une fonctionnalité pour la session commerçant.
+- `tenant_has_feature(p_tenant_id, p_feature_key)` est une fonction interne utilisée par les RPC de confiance et les fonctions publiques.
+- Les menus non inclus sont masqués dans l'espace commerçant et les pages correspondantes sont refusées côté serveur.
+- Les opérations sensibles (création de clients, scanner, points/tampons, récompenses, blocage de carte et inscription publique) revérifient les droits dans PostgreSQL. Masquer un bouton n'est jamais considéré comme une protection suffisante.
+- La carte digitale existante reste consultable par son lien personnel ; les éléments de personnalisation, d'installation et les récompenses sont limités selon les droits de l'offre.
+
+### Attribution et vérifications à réaliser
+
+1. Créer une offre standard en cochant uniquement les fonctionnalités réellement incluses.
+2. Attribuer cette offre à un commerce avec la période mensuelle ou annuelle.
+3. Vérifier que les menus non inclus disparaissent et que les URL directes sont refusées.
+4. Appeler les RPC depuis une session commerçant pour vérifier qu'une fonctionnalité non incluse est refusée même sans passer par l'interface.
+5. Modifier les fonctionnalités d'une offre et vérifier que les commerces qui l'utilisent reçoivent les nouveaux droits.
+6. Créer une offre personnalisée et vérifier qu'elle est liée uniquement au commerce sélectionné.
+7. Désactiver l'offre et vérifier que les opérations sont bloquées sans suppression des clients, cartes ou historiques.
+8. Réactiver l'offre et vérifier le rétablissement des droits.
+
+**Périmètre non couvert par cette migration :** les quotas numériques (notamment le nombre maximal de clients actifs), les dérogations individuelles distinctes d'une offre personnalisée, le cycle complet d'essai/paiement/renouvellement et l'historique détaillé des abonnements restent à développer. Les tarifs et quotas du cahier des charges sont des propositions à valider commercialement.
+
+
+## 17. Accès Super Admin à un espace commerçant
+
+La migration `20261205170000_super_admin_merchant_workspace.sql` permet au Super Admin d'ouvrir temporairement le backoffice d'un commerce actif sans se déconnecter et sans utiliser les identifiants du commerçant.
+
+Le flux est explicite et limité :
+- `admin_start_merchant_workspace(p_tenant_id)` vérifie le compte Super Admin et le statut actif du commerce, ferme l'éventuelle session de support précédente, puis ouvre une session pour un seul commerce.
+- Une appartenance technique temporaire est ajoutée à `tenant_members` avec le rôle `platform_admin` et le marqueur `is_platform_admin_access = true`. Elle est créée uniquement par la fonction SQL sécurisée ; si une appartenance existait déjà, son rôle et ses valeurs d’origine sont restaurés à la sortie.
+- `admin_get_active_merchant_workspace()` retourne le commerce actuellement sélectionné uniquement au Super Admin authentifié.
+- `admin_end_merchant_workspace()` ferme la session et supprime l'appartenance temporaire créée pour cette session.
+- La session expire automatiquement après deux heures. Les politiques RLS et `is_active_tenant_member(...)` n'acceptent l'appartenance technique que si la session existe, n'a pas expiré et que le compte Super Admin est toujours actif.
+- Les ouvertures et fermetures sont inscrites dans `platform_admin_audit_logs`.
+
+Dans l'interface, le Super Admin conserve un bandeau visible, un sélecteur pour changer de commerce et un bouton de retour à l'administration. Les opérations métier effectuées pendant cette session utilisent l'identité Auth du Super Admin et restent donc attribuables à ce compte ; il ne s'agit pas d'une connexion au compte du propriétaire.
+
+**Déploiement :** appliquer la migration 14 après la migration 13. L'accès au backoffice dépend aussi de l'offre active du commerce, qui continue de déterminer les fonctionnalités visibles et autorisées.

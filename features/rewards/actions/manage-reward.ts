@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { merchantHasFeature } from "@/features/subscriptions/data/get-merchant-feature-access";
 
 type RewardActionResult = { success: true; message: string } | { success: false; message: string };
 
@@ -24,6 +25,7 @@ export async function updateRewardAction(input: {
   cost: number;
   isActive: boolean;
 }): Promise<RewardActionResult> {
+  if (!(await merchantHasFeature("rewards"))) return { success: false, message: "Cette fonctionnalité n'est pas incluse dans votre offre." };
   if (!validateRewardInput(input)) {
     return { success: false, message: "Vérifiez le nom et le coût de la récompense." };
   }
@@ -47,6 +49,7 @@ export async function updateRewardAction(input: {
 }
 
 export async function deleteRewardAction(id: string): Promise<RewardActionResult> {
+  if (!(await merchantHasFeature("rewards"))) return { success: false, message: "Fonctionnalité non incluse dans votre offre." };
   if (!UUID_PATTERN.test(id)) {
     return { success: false, message: "Récompense invalide." };
   }

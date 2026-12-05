@@ -8,6 +8,7 @@ import { createMerchantLogoUploadAction, saveMerchantBrandingAction, saveMerchan
 import { createClient } from "@/lib/supabase/client";
 import { DEFAULT_MERCHANT_BRANDING, normalizeMerchantBranding, type MerchantBrandingSettings } from "@/features/settings/types/merchant-branding";
 import type { Locale } from "@/lib/i18n/config";
+import type { MerchantFeatureKey } from "@/features/subscriptions/types/merchant-features";
 
 type Props = {
   locale: Locale;
@@ -18,6 +19,7 @@ type Props = {
   stampsTarget: number;
   initialSettings: MerchantBrandingSettings;
   initialLogoUrl: string | null;
+  features: MerchantFeatureKey[];
 };
 
 const colorFields = [
@@ -28,16 +30,20 @@ const colorFields = [
 ] as const;
 
 export function MerchantEnrollmentCustomizer({
-  locale, tenantName, tenantSlug, programName, programType, stampsTarget, initialSettings, initialLogoUrl,
+  locale, tenantName, tenantSlug, programName, programType, stampsTarget, initialSettings, initialLogoUrl, features,
 }: Props) {
   const fr = locale === "fr";
+  const canBrand = features.includes("branding");
+  const canEnrollment = features.includes("qr_enrollment");
+  const canCustomizeEnrollment = features.includes("branding") && features.includes("qr_enrollment") && features.includes("enrollment_customization");
+  const canInstall = features.includes("branding") && features.includes("pwa_install");
   const [settings, setSettings] = useState<MerchantBrandingSettings>(() => normalizeMerchantBranding(initialSettings));
   const [logoUrl, setLogoUrl] = useState(initialLogoUrl ?? "");
   const [logoPreviewUrl, setLogoPreviewUrl] = useState(initialLogoUrl ?? "");
   const [logoLoadFailed, setLogoLoadFailed] = useState(false);
   const logoPreviewObjectUrl = useRef<string | null>(null);
   const [qrExpanded, setQrExpanded] = useState(false);
-  const [section, setSection] = useState<"identity" | "colors" | "card" | "form" | "install">("identity");
+  const [section, setSection] = useState<"identity" | "colors" | "card" | "form" | "install">(() => canBrand ? "identity" : canEnrollment ? "form" : "install");
   const [message, setMessage] = useState("");
   const [saved, setSaved] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -299,12 +305,14 @@ export function MerchantEnrollmentCustomizer({
   };
 
   const nav = [
-    { id: "identity", label: labels.identity },
-    { id: "colors", label: labels.colors },
-    { id: "card", label: labels.card },
-    { id: "form", label: labels.form },
-    { id: "install", label: labels.install },
-  ] as const;
+    ...(canBrand ? [
+      { id: "identity" as const, label: labels.identity },
+      { id: "colors" as const, label: labels.colors },
+      { id: "card" as const, label: labels.card },
+    ] : []),
+    ...(canEnrollment ? [{ id: "form" as const, label: labels.form }] : []),
+    ...(canInstall ? [{ id: "install" as const, label: labels.install }] : []),
+  ];
 
   const cardBackground = settings.cardStyle === "gradient"
     ? `linear-gradient(135deg, ${settings.brandColor}, ${settings.accentColor})`
@@ -400,9 +408,17 @@ export function MerchantEnrollmentCustomizer({
               <h4 className="font-semibold">{labels.form}</h4>
               <Toggle label={labels.enrollmentEnabled} checked={settings.enrollmentEnabled} onChange={(value) => update("enrollmentEnabled", value)} />
               <p className="text-xs text-secondary-text">{labels.enrollmentHint}</p>
-              <Toggle label={labels.askEmail} checked={settings.askEmail} onChange={(value) => update("askEmail", value)} />
-              <Toggle label={labels.askBirth} checked={settings.askBirthDate} onChange={(value) => update("askBirthDate", value)} />
-              <div className="rounded-xl bg-muted/60 p-3 text-xs leading-5 text-secondary-text">{labels.secure}</div>
+              {canCustomizeEnrollment ? (
+                <>
+                  <Toggle label={labels.askEmail} checked={settings.askEmail} onChange={(value) => update("askEmail", value)} />
+                  <Toggle label={labels.askBirth} checked={settings.askBirthDate} onChange={(value) => update("askBirthDate", value)} />
+                  <div className="rounded-xl bg-muted/60 p-3 text-xs leading-5 text-secondary-text">{labels.secure}</div>
+                </>
+              ) : (
+                <p className="rounded-xl bg-muted/60 p-3 text-xs leading-5 text-secondary-text">
+                  {fr ? "La personnalisation des champs du formulaire est disponible dans une offre supérieure." : "تخصيص خانات الاستمارة متوفر في عرض أعلى."}
+                </p>
+              )}
             </section>
           ) : null}
 
@@ -459,17 +475,17 @@ export function MerchantEnrollmentCustomizer({
                 {settings.showProgressOnCard ? <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/25"><div className="h-full w-3/5 rounded-full bg-white" /></div> : null}
                 <p className="mt-3 text-[10px] opacity-80">{settings.cardFooter}</p>
               </div>
-              <div className="rounded-xl bg-white p-3 shadow-sm">
+              {canEnrollment ? <div className="rounded-xl bg-white p-3 shadow-sm">
                 <p className="text-xs font-semibold">{labels.previewForm}</p>
                 {[labels.firstName, labels.phone, ...(settings.askEmail ? [labels.email] : []), ...(settings.askBirthDate ? [labels.birth] : [])].map((label) => <div key={label} className="mt-2 rounded-lg border border-slate-200 px-3 py-2 text-[11px] text-slate-400">{label}</div>)}
                 <div className="mt-3 rounded-lg px-3 py-2 text-center text-xs font-semibold text-white" style={{ background: settings.brandColor }}>Continuer</div>
-              </div>
+              </div> : null}
             </div>
             <p className="mt-3 text-xs text-secondary-text">{labels.program} · {programType === "points" ? "Points" : programType === "stamps" ? "Tampons · " + stampsTarget : "—"}</p>
-            {settings.showInstallButton ? <div className="mt-4 space-y-2"><div className="rounded-xl px-3 py-3 text-center text-xs font-semibold text-white" style={{ background: settings.brandColor, borderRadius: cornerRadius }}>{settings.installButtonText || DEFAULT_MERCHANT_BRANDING.installButtonText}</div><p className="text-center text-[10px] leading-4 opacity-70">{settings.installHelpText}</p></div> : null}
+            {canInstall && settings.showInstallButton ? <div className="mt-4 space-y-2"><div className="rounded-xl px-3 py-3 text-center text-xs font-semibold text-white" style={{ background: settings.brandColor, borderRadius: cornerRadius }}>{settings.installButtonText || DEFAULT_MERCHANT_BRANDING.installButtonText}</div><p className="text-center text-[10px] leading-4 opacity-70">{settings.installHelpText}</p></div> : null}
           </section>
 
-          <section className="rounded-2xl border border-border bg-card p-4">
+          {canEnrollment ? <section className="rounded-2xl border border-border bg-card p-4">
             <h4 className="text-sm font-semibold">QR code d'inscription</h4>
             <div className="mt-3 flex items-center gap-3">
               {qr ? <button type="button" onClick={() => setQrExpanded(true)} aria-label={fr ? "Agrandir le QR code" : "تكبير QR code"} className="shrink-0 rounded-xl border bg-white p-1 transition hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><img src={qr} alt="QR code d'inscription" className="size-28" /></button> : <div className="grid size-28 shrink-0 place-items-center rounded-xl bg-muted text-xs text-secondary-text">{fr ? "QR indisponible" : "QR غير متوفر"}</div>}
@@ -483,7 +499,7 @@ export function MerchantEnrollmentCustomizer({
             </div>
             <p className="mt-2 text-xs text-secondary-text">{labels.linkNote}</p>
             {qrExpanded ? <div role="dialog" aria-modal="true" aria-label={fr ? "QR code d'inscription agrandi" : "QR code للتسجيل"} className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4" onClick={() => setQrExpanded(false)}><div className="w-full max-w-md rounded-2xl bg-white p-5 text-center text-slate-900 shadow-2xl" onClick={(event) => event.stopPropagation()}><div className="mb-3 flex items-center justify-between"><h5 className="font-semibold">{tenantName}</h5><button type="button" onClick={() => setQrExpanded(false)} aria-label={fr ? "Fermer" : "إغلاق"} className="rounded-lg p-2 hover:bg-slate-100"><X className="size-5" /></button></div>{qr ? <img src={qr} alt="QR code d'inscription à scanner" className="mx-auto aspect-square w-full max-w-[340px] rounded-xl object-contain" /> : null}<p className="mt-3 text-sm font-medium">{fr ? "Scannez pour créer votre carte de fidélité" : "امسح الكود باش تعمل بطاقة الوفاء"}</p><p className="mt-2 break-all text-xs text-slate-500">{enrollmentUrl}</p><button type="button" onClick={() => { setQrExpanded(false); const printWindow = window.open("", "_blank", "width=640,height=760"); if (!printWindow) { setMessage(fr ? "Autorisez les fenêtres pop-up pour imprimer le QR code." : "فعّل النوافذ المنبثقة باش تطبع QR code."); return; } const doc = printWindow.document; doc.title = "QR code - " + tenantName; const style = doc.createElement("style"); style.textContent = "body{font-family:Arial,sans-serif;text-align:center;padding:36px;color:#111}img{width:360px;height:360px;image-rendering:pixelated}h1{font-size:28px}p{font-size:14px;overflow-wrap:anywhere}"; const heading = doc.createElement("h1"); heading.textContent = tenantName; const image = doc.createElement("img"); image.src = qr; image.alt = "QR code d'inscription"; const caption = doc.createElement("p"); caption.textContent = fr ? "Scannez ce code pour créer votre carte de fidélité" : "امسح الكود باش تعمل بطاقة الوفاء"; const link = doc.createElement("p"); link.textContent = enrollmentUrl; doc.head.appendChild(style); doc.body.append(heading, image, caption, link); printWindow.focus(); printWindow.print(); }} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white"><Printer className="size-4" />{fr ? "Imprimer le QR code" : "طباعة QR code"}</button></div></div> : null}
-          </section>
+          </section> : null}
         </aside>
       </div>
     </div>

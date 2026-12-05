@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { merchantHasFeature } from "@/features/subscriptions/data/get-merchant-feature-access";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -13,6 +14,7 @@ export async function setLoyaltyCardStatusAction(input: {
   loyaltyCardId: string;
   status: "active" | "blocked";
 }): Promise<SetLoyaltyCardStatusResult> {
+  if (!(await merchantHasFeature("customers"))) return { success: false, message: "Cette fonctionnalité n'est pas incluse dans votre offre." };
   if (!UUID_PATTERN.test(input.loyaltyCardId) || !["active", "blocked"].includes(input.status)) {
     return { success: false, message: "Carte ou statut invalide." };
   }

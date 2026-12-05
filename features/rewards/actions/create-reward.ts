@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { merchantHasFeature } from "@/features/subscriptions/data/get-merchant-feature-access";
 
 export type CreateRewardResult =
   | { success: true; rewardId: string; message: string }
@@ -12,6 +13,7 @@ export async function createRewardAction(input: {
   description?: string;
   cost: number;
 }): Promise<CreateRewardResult> {
+  if (!(await merchantHasFeature("rewards"))) return { success: false, message: "Cette fonctionnalité n'est pas incluse dans votre offre." };
   const name = input.name.trim();
   if (name.length < 1 || name.length > 120) {
     return { success: false, message: "Saisissez un nom de récompense valide." };
