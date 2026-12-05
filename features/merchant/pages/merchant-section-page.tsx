@@ -5,7 +5,7 @@ import { MerchantRewards } from "@/features/rewards/components/merchant-rewards"
 import { MerchantSettings } from "@/features/settings/components/merchant-settings";
 import { MerchantSettingsHub } from "@/features/settings/components/merchant-settings-hub";
 import { MerchantQrScanner } from "@/features/transactions/components/merchant-qr-scanner";
-import { MerchantPrimaryProgramSetup } from "@/features/loyalty-programs/components/merchant-primary-program-setup";
+import { MerchantLoyaltyPrograms } from "@/features/loyalty-programs/components/merchant-loyalty-programs";
 import type { Locale } from "@/lib/i18n/config";
 import type { MerchantFeatureKey } from "@/features/subscriptions/types/merchant-features";
 import { getDictionary } from "@/lib/i18n/dictionaries";
@@ -49,13 +49,11 @@ export function MerchantSectionPage({ locale, data, section, features, customers
           {historyPage ? <MerchantHistory locale={locale} pageData={historyPage} filters={historyFilters} /> : null}
         </section>
       ) : section === "program" ? (
-        <MerchantPrimaryProgramSetup
+        <MerchantLoyaltyPrograms
           locale={locale}
-          programName={data.programName}
-          programType={data.programType}
-          pointsPerTnd={data.pointsPerTnd}
-          stampsTarget={data.stampsTarget}
-          rewardDescription={data.programDescription}
+          programs={data.programs}
+          used={data.usage.programs}
+          limit={data.usage.maxPrograms}
         />
       ) : section === "settings" ? (
         <MerchantSettingsHub locale={locale} features={features} />
