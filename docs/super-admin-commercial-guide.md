@@ -180,7 +180,7 @@ Le téléphone de contact est stocké sur `tenants.phone`. La modale permet au S
 
 La migration `20261205230000_commercial_contracts_and_audit.sql` introduit un tarif contractuel figé sur chaque abonnement. Les prochaines factures utilisent le montant et la remise enregistrés à l'affectation, même si le tarif du catalogue est modifié par la suite. Pour modifier le tarif d'un commerce déjà abonné, il faut effectuer une nouvelle opération commerciale explicite ; modifier simplement la fiche de l'offre ne doit pas être interprété comme un accord de changement de prix.
 
-L'historique `tenant_subscription_history` conserve les valeurs précédentes et nouvelles lors d'un changement d'abonnement. Le journal `commercial_operation_logs` centralise les événements commerciaux et financiers avec leur résultat, leur auteur, leur date, leur motif éventuel, leur message et leurs détails.
+La création/actualisation d'une offre personnalisée active et son affectation initiale sont maintenant regroupées dans une seule RPC transactionnelle : si l'affectation ou la première facture échoue, la création de l'offre est également annulée.\n\nL'historique `tenant_subscription_history` conserve les valeurs précédentes et nouvelles lors d'un changement d'abonnement. Le journal `commercial_operation_logs` centralise les événements commerciaux et financiers avec leur résultat, leur auteur, leur date, leur motif éventuel, leur message et leurs détails.
 
 Les triggers SQL enregistrent automatiquement les insertions et mises à jour de factures et de paiements. Les actions serveur doivent également journaliser les refus de validation et les erreurs RPC après le rollback, car une entrée créée dans une transaction qui échoue serait elle-même annulée.
 
