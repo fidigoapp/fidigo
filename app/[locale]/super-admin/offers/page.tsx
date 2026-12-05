@@ -15,11 +15,11 @@ export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
 }
 
-async function SubscriptionOffersContent({ params }: PageProps) {
+async function SubscriptionOffersContent({ params, searchParams }: PageProps) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   await connection();
-  const { tenantId: requestedTenantId } = await props.searchParams;
+  const { tenantId: requestedTenantId } = await searchParams;
 
   if (!(await isPlatformAdmin())) redirect(`/${locale}/super-admin/login`);
 
