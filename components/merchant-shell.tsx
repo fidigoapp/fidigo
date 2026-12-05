@@ -17,6 +17,7 @@ import {
   X,
   History,
   QrCode,
+  Megaphone,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LanguageSwitcher } from "@/components/language-switcher";
@@ -55,6 +56,7 @@ export function MerchantShell({ children, locale, merchantName, accountName, fea
     { label: t.rewards, href: basePath + "/rewards", icon: Gift, feature: "rewards" },
     { label: t.transactions, href: basePath + "/history", icon: History, feature: "history" },
     { label: t.program, href: basePath + "/program", icon: BadgeCheck, feature: "program" },
+    { label: locale === "fr" ? "Campagnes" : "الحملات", href: basePath + "/campaigns", icon: Megaphone, feature: "marketing_campaigns" },
   ].filter((item) => features.includes(item.feature as MerchantFeatureKey));
 
   function closeNavigation() {
