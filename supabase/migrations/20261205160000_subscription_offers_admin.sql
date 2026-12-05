@@ -84,6 +84,7 @@ set search_path = public, pg_temp
 as $$
 declare
   v_offer_id uuid;
+  v_previous_type text;
   v_actor uuid := auth.uid();
 begin
   if v_actor is null or not public.is_platform_admin() then
@@ -144,6 +145,11 @@ begin
     values (v_actor, 'subscription_offer.created', 'subscription_offer', v_offer_id::text,
       jsonb_build_object('name', trim(p_name), 'offer_type', p_offer_type, 'tenant_id', p_tenant_id));
   else
+    select offer_type into v_previous_type
+      from public.subscription_offers
+     where id = p_offer_id
+     for update;
+
     update public.subscription_offers
        set name = trim(p_name),
            description = trim(p_description),
@@ -180,7 +186,7 @@ begin
       set offer_id = excluded.offer_id,
           status = excluded.status,
           updated_at = now();
-  else
+  elsif v_previous_type = 'custom' then
     delete from public.tenant_subscriptions where offer_id = v_offer_id;
   end if;
 
