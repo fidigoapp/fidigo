@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Banknote, CalendarDays, CheckCircle2, ChevronDown, CircleDollarSign, Search, Store, Wallet, XCircle } from "lucide-react";
@@ -118,14 +118,6 @@ export function SubscriptionBillingManagement({
   const [openPaymentFor, setOpenPaymentFor] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState("");
-  const [scrollToDetails, setScrollToDetails] = useState(false);
-  const detailsRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!scrollToDetails || !selectedMerchantId) return;
-    detailsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    setScrollToDetails(false);
-  }, [scrollToDetails, selectedMerchantId]);
 
   const today = todayTunis();
   const offers = useMemo(() => [...new Set(merchants.map((merchant) => merchant.offer_name).filter((value): value is string => Boolean(value)))].sort(), [merchants]);
@@ -354,7 +346,7 @@ export function SubscriptionBillingManagement({
           </div>
         </div>
 
-        <div className="min-w-0" ref={detailsRef}>
+        <div className="min-w-0">
           {!selectedMerchant ? (
             <div className="flex h-full min-h-[360px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center">
               <Store className="mb-3 size-8 text-slate-300" /><h2 className="font-semibold text-slate-800">{t.selectMerchant}</h2><p className="mt-1 max-w-sm text-sm text-slate-500">{t.subtitle}</p>
