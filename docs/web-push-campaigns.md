@@ -1,0 +1,63 @@
+# Fidigo — Web Push et campagnes marketing
+
+Ce guide décrit la configuration du module de notifications navigateur. Le consentement du client est obligatoire. Une campagne n'est envoyée qu'aux abonnements actifs du commerce et, si un filtre de programme est choisi, aux clients possédant une carte active dans ce programme.
+
+## Éléments codés dans la branche
+
+- Migration 28 : abonnements, campagnes, journal de livraison, RPC publiques de consentement/révocation et RPC commerçant.
+- Carte client : bouton d'activation/révocation des notifications, affiché uniquement si l'offre du commerce inclut `marketing_campaigns`.
+- Service Worker `public/sw.js` : affichage des notifications et ouverture du lien interne à Fidigo.
+- Espace commerçant `/campaigns` : création de campagnes, ciblage par programme, programmation, envoi immédiat des brouillons et annulation.
+- Edge Function `send-push-campaign` : distribution Web Push, comptage des envois/échecs et révocation des endpoints expirés.
+
+## Configuration nécessaire
+
+### 1. Générer les clés VAPID
+
+Générer une paire de clés VAPID avec un outil compatible Web Push (par exemple la commande `npx web-push generate-vapid-keys`). La clé publique est destinée au navigateur ; la clé privée est un secret serveur et ne doit jamais être exposée dans le code client.
+
+### 2. Configurer l'application web
+
+Dans l'environnement de déploiement Next.js, ajouter :
+
+- `NEXT_PUBLIC_VAPID_PUBLIC_KEY` : clé publique VAPID.
+
+Redéployer l'application après ajout de cette variable.
+
+### 3. Configurer Supabase Edge Functions
+
+Définir les secrets de la fonction :
+
+- `VAPID_PUBLIC_KEY`
+- `VAPID_PRIVATE_KEY`
+- `VAPID_SUBJECT` (par exemple `mailto:notifications@fidigo.app`)
+
+Les variables `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` sont fournies à l'environnement Edge Function par Supabase. Ne pas placer la clé privée VAPID ni la clé service_role dans le navigateur.
+
+Déployer la fonction depuis la racine du dépôt :
+
+```bash
+supabase functions deploy send-push-campaign
+supabase secrets set VAPID_PUBLIC_KEY="..." VAPID_PRIVATE_KEY="..." VAPID_SUBJECT="mailto:notifications@fidigo.app"
+```
+
+### 4. Activer le droit commercial
+
+Dans le catalogue Super Admin, activer la fonctionnalité `marketing_campaigns` pour les offres qui doivent inclure le marketing Web Push. Le contrôle est effectué côté serveur par les RPC.
+
+### 5. Programmer les campagnes
+
+La fonction accepte deux formes d'appel interne :
+
+- `{"campaign_id":"UUID"}` : envoi immédiat d'un brouillon.
+- `{"dispatch_due":true}` : recherche et distribution des campagnes programmées arrivées à échéance (maximum 25 par exécution).
+
+L'appel doit être authentifié avec le jeton service_role dans l'en-tête Authorization. Programmer l'appel `dispatch_due` chaque minute avec Supabase Cron ou un ordonnanceur sécurisé. Stocker le jeton dans un coffre de secrets ; ne jamais l'inscrire en clair dans un dépôt Git ou un script public.
+
+## Limites de la première version
+
+- Le ciblage pris en charge actuellement est « tous les abonnés » ou « abonnés ayant une carte active dans un ou plusieurs programmes sélectionnés ».
+- Les statistiques sont les résultats techniques de livraison renvoyés par le fournisseur push ; elles ne prouvent pas qu'une notification a été lue ou cliquée.
+- Les navigateurs et appareils doivent prendre en charge les notifications Web Push. Sur iOS, les conditions d'installation et de permission dépendent de la version d'iOS et du navigateur.
+- Les campagnes programmées ne partent pas tant que l'ordonnanceur n'appelle pas la fonction.
+- Les tests sur appareils réels, la vérification des clés VAPID, la configuration du cron et le build/lint restent à effectuer avant production.
