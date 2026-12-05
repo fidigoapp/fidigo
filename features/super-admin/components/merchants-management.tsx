@@ -7,7 +7,7 @@ import { createMerchantAction, type CreateMerchantState } from "@/features/super
 import { updateMerchantStatusAction, type UpdateMerchantStatusState } from "@/features/super-admin/actions/update-merchant-status";
 import { assignSubscriptionOfferAction } from "@/features/super-admin/actions/manage-subscription-offers";
 import { startAdminMerchantWorkspaceAction } from "@/features/super-admin/actions/merchant-workspace";
-import { Search, Store, ShieldCheck, Clock3, Ban, ChevronDown, X, Users, ExternalLink, Activity, Gift, Layers3 } from "lucide-react";
+import { Search, Store, ShieldCheck, Clock3, Ban, X, Users, ExternalLink, Activity, Gift, Layers3 } from "lucide-react";
 import type { Locale } from "@/lib/i18n/config";
 import { getAdminDictionary } from "@/lib/i18n/admin-dictionaries";
 
