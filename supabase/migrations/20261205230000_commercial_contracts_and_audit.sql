@@ -1,0 +1,436 @@
+-- Fidigo: contract price snapshots, subscription history and commercial event trail.
+-- Apply after 20261205220000_merchant_contact_phone.sql.
+-- This migration does not rewrite existing invoices or payments.
+
+begin;
+
+-- Keep the agreed price stable even if the public offer catalogue changes later.
+alter table public.tenant_subscriptions
+  add column if not exists contract_offer_name text,
+  add column if not exists contract_amount numeric(12,3),
+  add column if not exists contract_discount_percent numeric(5,2);
+
+update public.tenant_subscriptions subscription
+   set contract_offer_name = coalesce(subscription.contract_offer_name, offer.name),
+       contract_amount = coalesce(subscription.contract_amount,
+         case when subscription.billing_interval = 'annual' then offer.annual_price else offer.monthly_price end),
+       contract_discount_percent = coalesce(subscription.contract_discount_percent,
+         case when subscription.billing_interval = 'annual' then offer.annual_discount_percent else offer.monthly_discount_percent end)
+  from public.subscription_offers offer
+ where offer.id = subscription.offer_id
+   and (subscription.contract_offer_name is null
+     or subscription.contract_amount is null
+     or subscription.contract_discount_percent is null);
+
+alter table public.tenant_subscriptions
+  add constraint tenant_subscriptions_contract_amount_check
+    check (contract_amount is null or contract_amount >= 0),
+  add constraint tenant_subscriptions_contract_discount_check
+    check (contract_discount_percent is null or contract_discount_percent between 0 and 100);
+
+create table if not exists public.tenant_subscription_history (
+  id uuid primary key default gen_random_uuid(),
+  tenant_id uuid not null references public.tenants(id) on delete restrict,
+  subscription_id uuid,
+  event_type text not null check (event_type in ('assigned','changed','corrected')),
+  previous_snapshot jsonb,
+  new_snapshot jsonb not null,
+  reason text,
+  actor_user_id uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create index if not exists tenant_subscription_history_tenant_idx
+  on public.tenant_subscription_history (tenant_id, created_at desc);
+
+alter table public.tenant_subscription_history enable row level security;
+revoke all on public.tenant_subscription_history from anon, authenticated;
+create policy "Platform admins read subscription history"
+  on public.tenant_subscription_history for select to authenticated
+  using (public.is_platform_admin());
+grant select on public.tenant_subscription_history to authenticated;
+
+-- One unified timeline for successful operations and explicitly recorded failures.
+create table if not exists public.commercial_operation_logs (
+  id uuid primary key default gen_random_uuid(),
+  tenant_id uuid references public.tenants(id) on delete set null,
+  actor_user_id uuid references auth.users(id) on delete set null,
+  action text not null,
+  outcome text not null check (outcome in ('ok','ko','review','system_error')),
+  entity_type text,
+  entity_id text,
+  reason_code text,
+  message text not null,
+  details jsonb not null default '{}'::jsonb,
+  correlation_id uuid,
+  created_at timestamptz not null default now()
+);
+create index if not exists commercial_operation_logs_tenant_created_idx
+  on public.commercial_operation_logs (tenant_id, created_at desc);
+create index if not exists commercial_operation_logs_outcome_created_idx
+  on public.commercial_operation_logs (outcome, created_at desc);
+create index if not exists commercial_operation_logs_correlation_idx
+  on public.commercial_operation_logs (correlation_id)
+  where correlation_id is not null;
+
+alter table public.commercial_operation_logs enable row level security;
+revoke all on public.commercial_operation_logs from anon, authenticated;
+create policy "Platform admins read commercial operation logs"
+  on public.commercial_operation_logs for select to authenticated
+  using (public.is_platform_admin());
+grant select on public.commercial_operation_logs to authenticated;
+
+create or replace function public.admin_log_commercial_operation(
+  p_tenant_id uuid,
+  p_action text,
+  p_outcome text,
+  p_message text,
+  p_reason_code text default null,
+  p_entity_type text default null,
+  p_entity_id text default null,
+  p_details jsonb default '{}'::jsonb,
+  p_correlation_id uuid default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_id uuid;
+begin
+  if auth.uid() is null or not public.is_platform_admin() then
+    raise exception 'Platform administrator access required' using errcode = '42501';
+  end if;
+  if p_action is null or char_length(trim(p_action)) not between 2 and 100
+     or p_outcome not in ('ok','ko','review','system_error')
+     or p_message is null or char_length(trim(p_message)) not between 2 and 1000
+     or (p_reason_code is not null and char_length(p_reason_code) > 100)
+     or (p_details is not null and pg_column_size(p_details) > 16384) then
+    raise exception 'Invalid commercial operation log details' using errcode = '22023';
+  end if;
+  if p_tenant_id is not null and not exists (select 1 from public.tenants where id = p_tenant_id) then
+    raise exception 'Merchant not found' using errcode = 'P0002';
+  end if;
+
+  insert into public.commercial_operation_logs (
+    tenant_id, actor_user_id, action, outcome, entity_type, entity_id,
+    reason_code, message, details, correlation_id
+  ) values (
+    p_tenant_id, auth.uid(), trim(p_action), p_outcome, p_entity_type, p_entity_id,
+    nullif(trim(coalesce(p_reason_code,'')),''), trim(p_message),
+    coalesce(p_details,'{}'::jsonb), p_correlation_id
+  ) returning id into v_id;
+  return v_id;
+end;
+$$;
+revoke all on function public.admin_log_commercial_operation(uuid,text,text,text,text,text,text,jsonb,uuid) from public, anon;
+grant execute on function public.admin_log_commercial_operation(uuid,text,text,text,text,text,text,jsonb,uuid) to authenticated;
+
+-- Every persisted invoice/payment change gets a timeline entry, including
+-- automatic jobs where auth.uid() is null.
+create or replace function public.log_commercial_financial_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_tenant_id uuid;
+  v_action text;
+  v_message text;
+  v_entity_type text;
+  v_entity_id text;
+  v_details jsonb;
+begin
+  if tg_table_name = 'subscription_invoices' then
+    v_tenant_id := coalesce(new.tenant_id, old.tenant_id);
+    v_entity_type := 'invoice';
+    v_entity_id := coalesce(new.id, old.id)::text;
+    v_action := case when tg_op = 'INSERT' then 'invoice.created' else 'invoice.updated' end;
+    v_message := case when tg_op = 'INSERT' then 'Facture créée' else 'Facture mise à jour' end;
+    v_details := jsonb_build_object(
+      'status', coalesce(new.status, old.status),
+      'total_amount', coalesce(new.total_amount, old.total_amount),
+      'period_start', coalesce(new.period_start, old.period_start),
+      'period_end', coalesce(new.period_end, old.period_end),
+      'due_date', coalesce(new.due_date, old.due_date),
+      'generation_source', case when tg_op = 'INSERT' then new.generation_source else old.generation_source end
+    );
+  else
+    v_tenant_id := coalesce(new.tenant_id, old.tenant_id);
+    v_entity_type := 'payment';
+    v_entity_id := coalesce(new.id, old.id)::text;
+    v_action := case when tg_op = 'INSERT' then 'payment.recorded' else 'payment.updated' end;
+    v_message := case when tg_op = 'INSERT' then 'Paiement enregistré' else 'Paiement modifié ou annulé' end;
+    v_details := jsonb_build_object(
+      'invoice_id', coalesce(new.invoice_id, old.invoice_id),
+      'amount', coalesce(new.amount, old.amount),
+      'payment_method', coalesce(new.payment_method, old.payment_method),
+      'status', coalesce(new.status, old.status),
+      'received_at', coalesce(new.received_at, old.received_at)
+    );
+  end if;
+
+  insert into public.commercial_operation_logs (
+    tenant_id, actor_user_id, action, outcome, entity_type, entity_id, message, details
+  ) values (
+    v_tenant_id, auth.uid(), v_action, 'ok', v_entity_type, v_entity_id, v_message, v_details
+  );
+  return coalesce(new, old);
+end;
+$$;
+
+drop trigger if exists subscription_invoices_commercial_log on public.subscription_invoices;
+create trigger subscription_invoices_commercial_log
+  after insert or update on public.subscription_invoices
+  for each row execute function public.log_commercial_financial_change();
+
+drop trigger if exists subscription_payments_commercial_log on public.subscription_payments;
+create trigger subscription_payments_commercial_log
+  after insert or update on public.subscription_payments
+  for each row execute function public.log_commercial_financial_change();
+
+-- Invoice creation now uses the subscription's immutable contract snapshot.
+create or replace function public.create_subscription_invoice_internal(
+  p_tenant_id uuid,
+  p_period_start date,
+  p_period_end date,
+  p_generation_source text,
+  p_actor uuid default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_offer_id uuid;
+  v_offer_name text;
+  v_interval text;
+  v_subtotal numeric(12,3);
+  v_discount numeric(5,2);
+  v_total numeric(12,3);
+  v_invoice_id uuid;
+begin
+  if p_tenant_id is null or p_period_start is null or p_period_end is null
+     or p_period_end <= p_period_start
+     or p_generation_source not in ('assignment', 'recurring') then
+    raise exception 'Invalid automatic invoice parameters' using errcode = '22023';
+  end if;
+
+  select subscription.offer_id,
+         coalesce(subscription.contract_offer_name, offer.name),
+         subscription.billing_interval,
+         coalesce(subscription.contract_amount,
+           case when subscription.billing_interval = 'annual' then offer.annual_price else offer.monthly_price end),
+         coalesce(subscription.contract_discount_percent,
+           case when subscription.billing_interval = 'annual' then offer.annual_discount_percent else offer.monthly_discount_percent end)
+    into v_offer_id, v_offer_name, v_interval, v_subtotal, v_discount
+    from public.tenant_subscriptions subscription
+    join public.subscription_offers offer on offer.id = subscription.offer_id
+    join public.tenants tenant on tenant.id = subscription.tenant_id
+   where subscription.tenant_id = p_tenant_id
+     and subscription.status = 'active'
+     and offer.is_active = true
+   for update of subscription;
+
+  if not found then
+    raise exception 'No active subscription, offer or merchant found' using errcode = 'P0002';
+  end if;
+  if v_subtotal is null or v_discount is null then
+    raise exception 'Subscription contract price is missing' using errcode = '23514';
+  end if;
+
+  v_total := round(v_subtotal * (1 - v_discount / 100), 3);
+
+  insert into public.subscription_invoices (
+    tenant_id, offer_id, offer_name, billing_interval, period_start, period_end,
+    due_date, subtotal, discount_percent, total_amount, status, created_by, generation_source
+  ) values (
+    p_tenant_id, v_offer_id, v_offer_name, v_interval, p_period_start, p_period_end,
+    p_period_end + 15, v_subtotal, v_discount, v_total,
+    case when v_total = 0 then 'paid' else 'pending' end,
+    p_actor, p_generation_source
+  )
+  on conflict (tenant_id, period_start, period_end) where status <> 'cancelled'
+  do nothing
+  returning id into v_invoice_id;
+
+  if v_invoice_id is null then
+    select invoice.id into v_invoice_id
+      from public.subscription_invoices invoice
+     where invoice.tenant_id = p_tenant_id
+       and invoice.period_start = p_period_start
+       and invoice.period_end = p_period_end
+       and invoice.status <> 'cancelled'
+     limit 1;
+    return v_invoice_id;
+  end if;
+
+  if p_actor is not null then
+    insert into public.platform_admin_audit_logs (actor_user_id, action, target_type, target_id, metadata)
+    values (p_actor, 'subscription_invoice.created', 'subscription_invoice', v_invoice_id::text,
+      jsonb_build_object('tenant_id', p_tenant_id, 'offer_id', v_offer_id,
+        'total_amount', v_total, 'currency', 'TND',
+        'period_start', p_period_start, 'period_end', p_period_end,
+        'generation_source', p_generation_source));
+  end if;
+  return v_invoice_id;
+end;
+$$;
+
+-- Re-apply contract snapshots on new assignments and preserve the prior contract.
+create or replace function public.admin_assign_subscription_offer(
+  p_tenant_id uuid,
+  p_offer_id uuid,
+  p_billing_interval text default 'monthly',
+  p_start_date date default current_date
+)
+returns void
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_actor uuid := auth.uid();
+  v_offer public.subscription_offers%rowtype;
+  v_current public.tenant_subscriptions%rowtype;
+  v_period_end date;
+  v_event_type text := 'assigned';
+begin
+  if v_actor is null or not public.is_platform_admin() then
+    raise exception 'Platform administrator access required' using errcode = '42501';
+  end if;
+  if p_tenant_id is null or p_offer_id is null or p_start_date is null then
+    raise exception 'Merchant, offer and start date are required' using errcode = '22023';
+  end if;
+  if p_billing_interval is null or p_billing_interval not in ('monthly', 'annual') then
+    raise exception 'Invalid billing interval' using errcode = '22023';
+  end if;
+
+  perform 1 from public.tenants where id = p_tenant_id for update;
+  if not found then raise exception 'Merchant not found' using errcode = 'P0002'; end if;
+
+  select * into v_offer from public.subscription_offers
+   where id = p_offer_id and is_active = true and is_system = false
+   for update;
+  if not found then raise exception 'Active offer not found' using errcode = 'P0002'; end if;
+  if v_offer.offer_type = 'custom' and v_offer.tenant_id <> p_tenant_id then
+    raise exception 'This custom offer belongs to another merchant' using errcode = '42501';
+  end if;
+
+  v_period_end := public.subscription_period_end(p_start_date, p_billing_interval);
+
+  select * into v_current from public.tenant_subscriptions
+   where tenant_id = p_tenant_id for update;
+
+  -- Repeated submission of the same assignment is a no-op, not a new contract.
+  if found and v_current.offer_id = p_offer_id
+     and v_current.billing_interval = p_billing_interval
+     and v_current.starts_on = p_start_date
+     and v_current.status = 'active'
+     and exists (
+       select 1 from public.subscription_invoices invoice
+        where invoice.tenant_id = p_tenant_id
+          and invoice.period_start = p_start_date
+          and invoice.period_end = v_period_end
+          and invoice.status <> 'cancelled'
+     ) then
+    insert into public.commercial_operation_logs (
+      tenant_id, actor_user_id, action, outcome, entity_type, entity_id, reason_code, message, details
+    ) values (
+      p_tenant_id, v_actor, 'subscription.assignment_repeated', 'review', 'subscription', p_tenant_id::text,
+      'IDEMPOTENT_REPLAY', 'Affectation identique ignorée : aucune nouvelle facture créée.',
+      jsonb_build_object('offer_id', p_offer_id, 'starts_on', p_start_date)
+    );
+    return;
+  end if;
+
+  if exists (
+    select 1 from public.subscription_invoices invoice
+     where invoice.tenant_id = p_tenant_id
+       and invoice.status <> 'cancelled'
+       and daterange(invoice.period_start, invoice.period_end, '[]')
+           && daterange(p_start_date, v_period_end, '[]')
+       and not (invoice.period_start = p_start_date and invoice.period_end = v_period_end
+         and invoice.offer_id = p_offer_id and invoice.billing_interval = p_billing_interval)
+  ) then
+    insert into public.commercial_operation_logs (
+      tenant_id, actor_user_id, action, outcome, entity_type, entity_id, reason_code, message, details
+    ) values (
+      p_tenant_id, v_actor, 'subscription.assignment_rejected', 'ko', 'subscription', p_tenant_id::text,
+      'INVOICED_PERIOD_OVERLAP', 'Affectation refusée : la période chevauche une période déjà facturée.',
+      jsonb_build_object('offer_id', p_offer_id, 'starts_on', p_start_date, 'period_end', v_period_end)
+    );
+    raise exception 'The selected start date overlaps an already invoiced period. Start the new offer after the last billed period.'
+      using errcode = '23P01';
+  end if;
+
+  if found then
+    v_event_type := 'changed';
+    insert into public.tenant_subscription_history (
+      tenant_id, subscription_id, event_type, previous_snapshot, new_snapshot, actor_user_id
+    ) values (
+      p_tenant_id, v_current.id, v_event_type,
+      jsonb_build_object('offer_id', v_current.offer_id, 'billing_interval', v_current.billing_interval,
+        'status', v_current.status, 'starts_on', v_current.starts_on,
+        'offer_name', v_current.contract_offer_name, 'contract_amount', v_current.contract_amount,
+        'contract_discount_percent', v_current.contract_discount_percent),
+      jsonb_build_object('offer_id', p_offer_id, 'billing_interval', p_billing_interval,
+        'status', 'active', 'starts_on', p_start_date, 'offer_name', v_offer.name,
+        'contract_amount', case when p_billing_interval = 'annual' then v_offer.annual_price else v_offer.monthly_price end,
+        'contract_discount_percent', case when p_billing_interval = 'annual' then v_offer.annual_discount_percent else v_offer.monthly_discount_percent end),
+      v_actor
+    );
+  end if;
+
+  insert into public.tenant_subscriptions (
+    tenant_id, offer_id, billing_interval, status, starts_on, assigned_at, updated_at,
+    contract_offer_name, contract_amount, contract_discount_percent
+  ) values (
+    p_tenant_id, p_offer_id, p_billing_interval, 'active', p_start_date,
+    (p_start_date::timestamp at time zone 'Africa/Tunis'), now(),
+    v_offer.name,
+    case when p_billing_interval = 'annual' then v_offer.annual_price else v_offer.monthly_price end,
+    case when p_billing_interval = 'annual' then v_offer.annual_discount_percent else v_offer.monthly_discount_percent end
+  )
+  on conflict (tenant_id) do update
+    set offer_id = excluded.offer_id,
+        billing_interval = excluded.billing_interval,
+        status = 'active',
+        starts_on = excluded.starts_on,
+        assigned_at = excluded.assigned_at,
+        updated_at = now(),
+        contract_offer_name = excluded.contract_offer_name,
+        contract_amount = excluded.contract_amount,
+        contract_discount_percent = excluded.contract_discount_percent;
+
+  perform public.create_subscription_invoice_internal(p_tenant_id, p_start_date, v_period_end, 'assignment', v_actor);
+
+  insert into public.tenant_subscription_history (
+    tenant_id, subscription_id, event_type, new_snapshot, actor_user_id
+  )
+  select p_tenant_id, subscription.id, v_event_type,
+    jsonb_build_object('offer_id', p_offer_id, 'billing_interval', p_billing_interval,
+      'status', 'active', 'starts_on', p_start_date, 'offer_name', v_offer.name,
+      'contract_amount', case when p_billing_interval = 'annual' then v_offer.annual_price else v_offer.monthly_price end,
+      'contract_discount_percent', case when p_billing_interval = 'annual' then v_offer.annual_discount_percent else v_offer.monthly_discount_percent end),
+    v_actor
+  from public.tenant_subscriptions subscription
+  where subscription.tenant_id = p_tenant_id;
+
+  insert into public.commercial_operation_logs (
+    tenant_id, actor_user_id, action, outcome, entity_type, entity_id, message, details
+  ) values (
+    p_tenant_id, v_actor, 'subscription.assigned', 'ok', 'subscription', p_tenant_id::text,
+    'Offre affectée et première facture générée.',
+    jsonb_build_object('offer_id', p_offer_id, 'offer_name', v_offer.name,
+      'billing_interval', p_billing_interval, 'starts_on', p_start_date, 'period_end', v_period_end)
+  );
+end;
+$$;
+
+revoke all on function public.create_subscription_invoice_internal(uuid,date,date,text,uuid) from public, anon, authenticated;
+grant execute on function public.admin_assign_subscription_offer(uuid,uuid,text,date) to authenticated;
+
+commit;
