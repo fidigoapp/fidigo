@@ -28,7 +28,7 @@ Ne pas utiliser le mot « terminé » si seul le code existe.
 | Super Admin — offres | Offres standards/personnalisées, prix, remises, fonctionnalités | Vérifier affectations et droits réels |
 | Super Admin — facturation | Facture initiale automatique à l'affectation, génération récurrente mensuelle/annuelle par Supabase Cron, échéance à J+15, paiements partiels/complets, synthèse et alertes de retard | Appliquer la migration 18, vérifier le job pg_cron, tester idempotence, rattrapage, échéances et paiements |
 | Accès par offre | Vérification serveur des fonctionnalités ; date de début et gate dans la migration 17 de la branche PR19 | Migration 17 non intégrée à main à la date de cette branche ; tests d'accès à réaliser |
-| UX commerciale | Refonte liste commerces / fiche commerce, catalogue d'offres et affectation centralisée | Relecture métier, build, lint et tests manuels requis |
+| UX commerciale | Refonte liste commerces / fiche commerce, catalogue d'offres et affectation centralisée | Relecture métier, build, lint et tests manuels requis |\n| Marketing | Migration 28 : schéma abonnements Web Push, campagnes et journal de livraison ; droit commercial marketing_campaigns | Service Worker, clés VAPID, consentement client, écran campagnes, worker d'envoi/programmation et tests restent à réaliser |
 
 ## 3. Points à vérifier avant lancement
 
@@ -61,7 +61,7 @@ Ne pas utiliser le mot « terminé » si seul le code existe.
 ### Produit et fidélité
 - Parcours opérationnels des réseaux de fidélité collectifs.
 - Intégrations caisse / POS.
-- Parrainage et campagnes marketing.
+- Parrainage et campagnes marketing avancées (segmentation comportementale, automatisations et A/B tests).
 - Statistiques avancées et segmentation.
 - Apple Wallet et Google Wallet.
 - Application native, si une étude d'usage le justifie.
