@@ -153,7 +153,7 @@ begin
     raise exception 'Platform administrator access required' using errcode = '42501';
   end if;
   if p_invoice_id is null or p_amount is null or p_amount <= 0 or p_amount > 100000000
-     or p_payment_method not in ('cash', 'bank_transfer')
+     or p_payment_method is null or p_payment_method not in ('cash', 'bank_transfer')
      or p_received_at is null
      or char_length(coalesce(p_reference, '')) > 160
      or char_length(coalesce(p_note, '')) > 1000 then
@@ -227,6 +227,8 @@ begin
   if not found then raise exception 'Payment not found' using errcode = 'P0002'; end if;
   if v_payment.status = 'voided' then raise exception 'Payment is already voided' using errcode = '22023'; end if;
 
+  -- Serialize voiding with payment recording on the parent invoice.
+  perform 1 from public.subscription_invoices where id = v_payment.invoice_id for update;
   update public.subscription_payments set status = 'voided' where id = p_payment_id;
 
   select coalesce(sum(payment.amount), 0) into v_paid
