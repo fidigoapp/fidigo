@@ -1,19 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { MerchantBrandingSettings } from "@/features/settings/types/merchant-branding";
 
 type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
 };
 
-type Props = { locale: string };
+type Props = { locale: string; settings: MerchantBrandingSettings };
 
-export function InstallCardPwa({ locale }: Props) {
+export function InstallCardPwa({ locale, settings }: Props) {
   const isFrench = locale === "fr";
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
   const [isInstalled, setIsInstalled] = useState(false);
-  const [showIosHelp, setShowIosHelp] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
   const [isIos, setIsIos] = useState(false);
 
   useEffect(() => {
@@ -47,8 +48,10 @@ export function InstallCardPwa({ locale }: Props) {
     };
   }, []);
 
+  if (!settings.showInstallButton) return null;
+
   if (isInstalled) {
-    return <p className="text-center text-xs text-slate-500">{isFrench ? "Fidigo est installé sur votre téléphone." : "Fidigo مثبت على هاتفك."}</p>;
+    return <p className="rounded-xl px-3 py-2 text-center text-xs" style={{ color: settings.textColor, backgroundColor: settings.backgroundColor }}>{settings.installInstalledText}</p>;
   }
 
   const handleInstall = async () => {
@@ -58,23 +61,20 @@ export function InstallCardPwa({ locale }: Props) {
       if (choice.outcome === "accepted") setInstallPrompt(null);
       return;
     }
-    setShowIosHelp((current) => !current);
+    setShowHelp((current) => !current);
   };
+
+  const buttonRadius = settings.cornerStyle === "square" ? "8px" : settings.cornerStyle === "soft" ? "18px" : "28px";
+  const instructions = isIos ? settings.installIosInstructions : settings.installAndroidInstructions;
 
   return (
     <div className="space-y-2">
-      <button type="button" onClick={handleInstall} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#172554] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#243b78]">
+      <button type="button" onClick={handleInstall} className="flex w-full items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2" style={{ backgroundColor: settings.brandColor, borderRadius: buttonRadius, fontFamily: settings.fontStyle === "classic" ? "Georgia, serif" : "inherit" }}>
         <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M12 16V3m0 0L7 8m5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" strokeLinecap="round" strokeLinejoin="round" /></svg>
-        {isFrench ? "Ajouter ma carte à l'écran d'accueil" : "أضف بطاقتي إلى الشاشة الرئيسية"}
+        {settings.installButtonText || (isFrench ? "Ajouter ma carte à l’écran d’accueil" : "أضف بطاقتي إلى الشاشة الرئيسية")}
       </button>
-      {showIosHelp ? (
-        <p className="rounded-xl bg-slate-100 p-3 text-xs leading-5 text-slate-600">
-          {isIos
-            ? (isFrench ? "Sur Safari : touchez Partager, puis « Sur l’écran d’accueil » et enfin « Ajouter »." : "في Safari: اضغط على مشاركة، ثم «إضافة إلى الشاشة الرئيسية»، وبعدها «إضافة»." )
-            : (isFrench ? "Ouvrez cette page dans Safari (iPhone) ou Chrome (Android), puis utilisez le menu de partage ou du navigateur pour l'ajouter à l'écran d'accueil." : "افتح الصفحة في Safari أو Chrome، ثم استعمل قائمة المتصفح لإضافتها إلى الشاشة الرئيسية.")}
-        </p>
-      ) : null}
-      {!installPrompt && !isIos ? <p className="text-center text-[11px] text-slate-500">{isFrench ? "Si l'installation n'est pas proposée, ouvrez le menu de votre navigateur." : "إذا لم يظهر التثبيت، افتح قائمة المتصفح."}</p> : null}
+      {settings.installHelpText ? <p className="text-center text-[11px] leading-5" style={{ color: settings.textColor, opacity: 0.72 }}>{settings.installHelpText}</p> : null}
+      {showHelp ? <p className="rounded-xl p-3 text-xs leading-5" style={{ backgroundColor: settings.backgroundColor, color: settings.textColor }}>{instructions}</p> : null}
     </div>
   );
 }
