@@ -8,6 +8,7 @@ import { createMerchantLogoUploadAction, saveMerchantBrandingAction, saveMerchan
 import { createClient } from "@/lib/supabase/client";
 import { DEFAULT_MERCHANT_BRANDING, normalizeMerchantBranding, type MerchantBrandingSettings } from "@/features/settings/types/merchant-branding";
 import type { Locale } from "@/lib/i18n/config";
+import type { MerchantFeatureKey } from "@/features/subscriptions/types/merchant-features";
 
 type Props = {
   locale: Locale;
@@ -18,6 +19,7 @@ type Props = {
   stampsTarget: number;
   initialSettings: MerchantBrandingSettings;
   initialLogoUrl: string | null;
+  features: MerchantFeatureKey[];
 };
 
 const colorFields = [
@@ -28,16 +30,19 @@ const colorFields = [
 ] as const;
 
 export function MerchantEnrollmentCustomizer({
-  locale, tenantName, tenantSlug, programName, programType, stampsTarget, initialSettings, initialLogoUrl,
+  locale, tenantName, tenantSlug, programName, programType, stampsTarget, initialSettings, initialLogoUrl, features,
 }: Props) {
   const fr = locale === "fr";
+  const canBrand = features.includes("branding");
+  const canEnrollment = features.includes("qr_enrollment") && features.includes("enrollment_customization");
+  const canInstall = features.includes("pwa_install");
   const [settings, setSettings] = useState<MerchantBrandingSettings>(() => normalizeMerchantBranding(initialSettings));
   const [logoUrl, setLogoUrl] = useState(initialLogoUrl ?? "");
   const [logoPreviewUrl, setLogoPreviewUrl] = useState(initialLogoUrl ?? "");
   const [logoLoadFailed, setLogoLoadFailed] = useState(false);
   const logoPreviewObjectUrl = useRef<string | null>(null);
   const [qrExpanded, setQrExpanded] = useState(false);
-  const [section, setSection] = useState<"identity" | "colors" | "card" | "form" | "install">("identity");
+  const [section, setSection] = useState<"identity" | "colors" | "card" | "form" | "install">(() => canBrand ? "identity" : canEnrollment ? "form" : "install");
   const [message, setMessage] = useState("");
   const [saved, setSaved] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -299,12 +304,14 @@ export function MerchantEnrollmentCustomizer({
   };
 
   const nav = [
-    { id: "identity", label: labels.identity },
-    { id: "colors", label: labels.colors },
-    { id: "card", label: labels.card },
-    { id: "form", label: labels.form },
-    { id: "install", label: labels.install },
-  ] as const;
+    ...(canBrand ? [
+      { id: "identity" as const, label: labels.identity },
+      { id: "colors" as const, label: labels.colors },
+      { id: "card" as const, label: labels.card },
+    ] : []),
+    ...(canEnrollment ? [{ id: "form" as const, label: labels.form }] : []),
+    ...(canInstall ? [{ id: "install" as const, label: labels.install }] : []),
+  ];
 
   const cardBackground = settings.cardStyle === "gradient"
     ? `linear-gradient(135deg, ${settings.brandColor}, ${settings.accentColor})`
