@@ -6,7 +6,6 @@ import { DashboardPage } from "@/features/dashboard";
 import { getMerchantDashboardData } from "@/features/dashboard/data/get-merchant-dashboard-data";
 import { isLocale, locales } from "@/lib/i18n/config";
 import { createClient } from "@/lib/supabase/server";
-import { isPlatformAdmin } from "@/lib/auth/platform-admin";
 import { getMerchantFeatureAccess, merchantHasFeature } from "@/features/subscriptions/data/get-merchant-feature-access";
 
 type LocaleHomePageProps = {
