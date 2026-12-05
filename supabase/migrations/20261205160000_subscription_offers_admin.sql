@@ -397,7 +397,8 @@ begin
   if not found then
     raise exception 'No active merchant program found' using errcode = '42501';
   end if;
-  if not public.tenant_has_feature(v_tenant_id, 'manual_customer_add')
+  if not public.tenant_has_feature(v_tenant_id, 'customers')
+     or not public.tenant_has_feature(v_tenant_id, 'manual_customer_add')
      or not public.tenant_has_feature(v_tenant_id, case when v_program_type = 'points' then 'program_points' else 'program_stamps' end) then
     raise exception 'Manual customer creation is not included in this offer' using errcode = '42501';
   end if;
@@ -1026,16 +1027,18 @@ as $$
     'qrToken', lc.qr_token,
     'cardStatus', lc.status,
     'logoUrl', case when public.tenant_has_feature(t.id, 'branding') then mbs.logo_url else null end,
-    'settings', jsonb_set(
-      coalesce(mbs.settings, '{}'::jsonb),
-      '{showInstallButton}',
-      to_jsonb(
-        public.tenant_has_feature(t.id, 'pwa_install')
-        and public.tenant_has_feature(t.id, 'branding')
-        and coalesce((mbs.settings->>'showInstallButton')::boolean, false)
-      ),
-      true
-    ),
+    'settings', case
+      when public.tenant_has_feature(t.id, 'branding') then jsonb_set(
+        coalesce(mbs.settings, '{}'::jsonb),
+        '{showInstallButton}',
+        to_jsonb(
+          public.tenant_has_feature(t.id, 'pwa_install')
+          and coalesce((mbs.settings->>'showInstallButton')::boolean, false)
+        ),
+        true
+      )
+      else jsonb_build_object('showInstallButton', false)
+    end,
     'rewards', coalesce((
       select jsonb_agg(jsonb_build_object(
         'name', r.name,
