@@ -315,6 +315,7 @@ Les migrations doivent être appliquées dans l'ordre chronologique de leur pré
 | 11 | `20261205140000_merchant_branding_settings.sql` | Préférences visuelles par commerce et stockage sécurisé des logos |
 | 12 | `20261205150000_public_customer_enrollment.sql` | Inscription publique, jeton de carte personnel et lecture publique limitée de la carte |
 | 13 | `20261205160000_subscription_offers_admin.sql` | Catalogue Super Admin des offres standards/personnalisées, prix, remises, activation/désactivation, suppression et audit |
+| 14 | `20261205170000_super_admin_merchant_workspace.sql` | Accès temporaire et audité du Super Admin à un espace commerçant, sélection/changement de commerce, sortie et expiration après 2 heures |
 
 ### Procédure d'application
 
@@ -475,3 +476,20 @@ La personnalisation du formulaire nécessite également `branding` et `qr_enroll
 8. Réactiver l'offre et vérifier le rétablissement des droits.
 
 **Périmètre non couvert par cette migration :** les quotas numériques (notamment le nombre maximal de clients actifs), les dérogations individuelles distinctes d'une offre personnalisée, le cycle complet d'essai/paiement/renouvellement et l'historique détaillé des abonnements restent à développer. Les tarifs et quotas du cahier des charges sont des propositions à valider commercialement.
+
+
+## 17. Accès Super Admin à un espace commerçant
+
+La migration `20261205170000_super_admin_merchant_workspace.sql` permet au Super Admin d'ouvrir temporairement le backoffice d'un commerce actif sans se déconnecter et sans utiliser les identifiants du commerçant.
+
+Le flux est explicite et limité :
+- `admin_start_merchant_workspace(p_tenant_id)` vérifie le compte Super Admin et le statut actif du commerce, ferme l'éventuelle session de support précédente, puis ouvre une session pour un seul commerce.
+- Une appartenance technique temporaire est ajoutée à `tenant_members` avec le rôle `platform_admin` et le marqueur `is_platform_admin_access = true`. Elle est créée uniquement par la fonction SQL sécurisée et supprimée à la sortie.
+- `admin_get_active_merchant_workspace()` retourne le commerce actuellement sélectionné uniquement au Super Admin authentifié.
+- `admin_end_merchant_workspace()` ferme la session et supprime l'appartenance temporaire créée pour cette session.
+- La session expire automatiquement après deux heures. Les politiques RLS et `is_active_tenant_member(...)` n'acceptent l'appartenance technique que si la session existe, n'a pas expiré et que le compte Super Admin est toujours actif.
+- Les ouvertures et fermetures sont inscrites dans `platform_admin_audit_logs`.
+
+Dans l'interface, le Super Admin conserve un bandeau visible, un sélecteur pour changer de commerce et un bouton de retour à l'administration. Les opérations métier effectuées pendant cette session utilisent l'identité Auth du Super Admin et restent donc attribuables à ce compte ; il ne s'agit pas d'une connexion au compte du propriétaire.
+
+**Déploiement :** appliquer la migration 14 après la migration 13. L'accès au backoffice dépend aussi de l'offre active du commerce, qui continue de déterminer les fonctionnalités visibles et autorisées.
