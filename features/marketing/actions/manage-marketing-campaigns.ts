@@ -69,7 +69,8 @@ export async function sendMarketingCampaignAction(formData: FormData) {
     throw new Error("Le service d'envoi Web Push n'est pas configuré côté serveur.");
   }
 
-  const response = await fetch(projectUrl.replace(/\\/$/, "") + "/functions/v1/send-push-campaign", {
+  const supabaseBaseUrl = projectUrl.endsWith("/") ? projectUrl.slice(0, -1) : projectUrl;
+  const response = await fetch(supabaseBaseUrl + "/functions/v1/send-push-campaign", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
