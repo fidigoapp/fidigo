@@ -436,7 +436,7 @@ Cette migration renforce trois fondations :
 ### Historique des abonnements
 - `tenant_subscription_history` conserve les instantanés avant/après d'une affectation ou d'un changement d'offre.
 - L'historique identifie le commerce, l'abonnement, le type d'événement, l'administrateur et la date.
-- Une répétition exacte d'une affectation déjà facturée est traitée comme une opération idempotente et ne crée pas une nouvelle facture.
+- Une répétition exacte d'une affectation déjà facturée est traitée comme une opération idempotente et ne crée pas une nouvelle facture.\n- La désactivation d'une offre la retire des nouvelles affectations, mais ne coupe pas les droits ni la facturation des contrats existants. L'affectation d'une nouvelle offre exige toujours une offre active.
 
 ### Journal commercial unifié
 - `commercial_operation_logs` conserve le résultat (`ok`, `ko`, `review`, `system_error`), l'action, le commerce, l'administrateur, le motif, le message, les détails et une référence de corrélation.
