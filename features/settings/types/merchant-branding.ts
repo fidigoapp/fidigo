@@ -17,6 +17,12 @@ export type MerchantBrandingSettings = {
   askEmail: boolean;
   askBirthDate: boolean;
   enrollmentEnabled: boolean;
+  showInstallButton: boolean;
+  installButtonText: string;
+  installInstalledText: string;
+  installHelpText: string;
+  installIosInstructions: string;
+  installAndroidInstructions: string;
 };
 
 export const DEFAULT_MERCHANT_BRANDING: MerchantBrandingSettings = {
@@ -38,6 +44,12 @@ export const DEFAULT_MERCHANT_BRANDING: MerchantBrandingSettings = {
   askEmail: false,
   askBirthDate: false,
   enrollmentEnabled: false,
+  showInstallButton: true,
+  installButtonText: "Ajouter ma carte à l’écran d’accueil",
+  installInstalledText: "Fidigo est installé sur votre téléphone.",
+  installHelpText: "Si l’installation n’est pas proposée, suivez les instructions ci-dessous.",
+  installIosInstructions: "Sur Safari : touchez Partager, puis « Sur l’écran d’accueil » et enfin « Ajouter ».",
+  installAndroidInstructions: "Si l’installation n’est pas proposée, ouvrez le menu de votre navigateur et choisissez « Installer l’application » ou « Ajouter à l’écran d’accueil ». ",
 };
 
 export function normalizeMerchantBranding(value: unknown): MerchantBrandingSettings {
@@ -71,5 +83,11 @@ export function normalizeMerchantBranding(value: unknown): MerchantBrandingSetti
     askEmail: typeof input.askEmail === "boolean" ? input.askEmail : defaults.askEmail,
     askBirthDate: typeof input.askBirthDate === "boolean" ? input.askBirthDate : defaults.askBirthDate,
     enrollmentEnabled: typeof input.enrollmentEnabled === "boolean" ? input.enrollmentEnabled : defaults.enrollmentEnabled,
+    showInstallButton: typeof input.showInstallButton === "boolean" ? input.showInstallButton : defaults.showInstallButton,
+    installButtonText: message("installButtonText", defaults.installButtonText, 60),
+    installInstalledText: message("installInstalledText", defaults.installInstalledText, 100),
+    installHelpText: message("installHelpText", defaults.installHelpText, 180),
+    installIosInstructions: message("installIosInstructions", defaults.installIosInstructions, 220),
+    installAndroidInstructions: message("installAndroidInstructions", defaults.installAndroidInstructions, 220),
   };
 }
