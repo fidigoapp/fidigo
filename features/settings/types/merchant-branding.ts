@@ -16,6 +16,7 @@ export type MerchantBrandingSettings = {
   showProgressOnCard: boolean;
   askEmail: boolean;
   askBirthDate: boolean;
+  enrollmentEnabled: boolean;
 };
 
 export const DEFAULT_MERCHANT_BRANDING: MerchantBrandingSettings = {
@@ -36,6 +37,7 @@ export const DEFAULT_MERCHANT_BRANDING: MerchantBrandingSettings = {
   showProgressOnCard: true,
   askEmail: false,
   askBirthDate: false,
+  enrollmentEnabled: false,
 };
 
 export function normalizeMerchantBranding(value: unknown): MerchantBrandingSettings {
@@ -68,5 +70,6 @@ export function normalizeMerchantBranding(value: unknown): MerchantBrandingSetti
     showProgressOnCard: typeof input.showProgressOnCard === "boolean" ? input.showProgressOnCard : defaults.showProgressOnCard,
     askEmail: typeof input.askEmail === "boolean" ? input.askEmail : defaults.askEmail,
     askBirthDate: typeof input.askBirthDate === "boolean" ? input.askBirthDate : defaults.askBirthDate,
+    enrollmentEnabled: typeof input.enrollmentEnabled === "boolean" ? input.enrollmentEnabled : defaults.enrollmentEnabled,
   };
 }
