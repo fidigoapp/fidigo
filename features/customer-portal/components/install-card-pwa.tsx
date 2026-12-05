@@ -48,22 +48,6 @@ export function InstallCardPwa({ locale, settings }: Props) {
     };
   }, []);
 
-  if (!settings.showInstallButton) return null;
-
-  if (isInstalled) {
-    return <p className="rounded-xl px-3 py-2 text-center text-xs" style={{ color: settings.textColor, backgroundColor: settings.backgroundColor }}>{copy.installed}</p>;
-  }
-
-  const handleInstall = async () => {
-    if (installPrompt) {
-      await installPrompt.prompt();
-      const choice = await installPrompt.userChoice;
-      if (choice.outcome === "accepted") setInstallPrompt(null);
-      return;
-    }
-    setShowHelp((current) => !current);
-  };
-
   const buttonRadius = settings.cornerStyle === "square" ? "8px" : settings.cornerStyle === "soft" ? "18px" : "28px";
   const copy = isFrench ? {
     button: settings.installButtonText,
@@ -79,6 +63,22 @@ export function InstallCardPwa({ locale, settings }: Props) {
     android: settings.installAndroidInstructionsAr,
   };
   const instructions = isIos ? copy.ios : copy.android;
+
+  if (!settings.showInstallButton) return null;
+
+  if (isInstalled) {
+    return <p className="rounded-xl px-3 py-2 text-center text-xs" style={{ color: settings.textColor, backgroundColor: settings.backgroundColor }}>{copy.installed}</p>;
+  }
+
+  const handleInstall = async () => {
+    if (installPrompt) {
+      await installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      if (choice.outcome === "accepted") setInstallPrompt(null);
+      return;
+    }
+    setShowHelp((current) => !current);
+  };
 
   return (
     <div className="space-y-2">
