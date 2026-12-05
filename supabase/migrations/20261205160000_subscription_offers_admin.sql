@@ -148,10 +148,10 @@ begin
     raise exception 'Invalid offer description' using errcode = '22023';
   end if;
   if p_features is null or cardinality(p_features) > 30
-     or exists (select 1 from unnest(p_features) feature_key where feature_key <> all(array['dashboard', 'program', 'program_points', 'program_stamps', 'customers', 'manual_customer_add', 'qr_enrollment', 'scanner', 'rewards', 'history', 'branding', 'enrollment_customization', 'pwa_install']::text[])) then
+     or exists (select 1 from unnest(p_features) as feature(feature_key) where feature.feature_key <> all(array['dashboard', 'program', 'program_points', 'program_stamps', 'customers', 'manual_customer_add', 'qr_enrollment', 'scanner', 'rewards', 'history', 'branding', 'enrollment_customization', 'pwa_install']::text[])) then
     raise exception 'Invalid offer features' using errcode = '22023';
   end if;
-  if cardinality(p_features) <> (select count(distinct feature_key) from unnest(p_features) feature_key) then
+  if cardinality(p_features) <> (select count(distinct feature.feature_key) from unnest(p_features) as feature(feature_key)) then
     raise exception 'Duplicate offer features are not allowed' using errcode = '22023';
   end if;
   if p_monthly_price is null or p_monthly_price < 0 or p_annual_price is null or p_annual_price < 0 then
@@ -352,6 +352,7 @@ declare
   v_user_id uuid := auth.uid();
   v_tenant_id uuid;
   v_program_id uuid;
+  v_program_type text;
   v_phone text;
   v_email text;
   v_customer_id uuid;
@@ -378,8 +379,8 @@ begin
     raise exception 'Invalid customer email' using errcode = '22023';
   end if;
 
-  select tm.tenant_id, lp.id
-    into v_tenant_id, v_program_id
+  select tm.tenant_id, lp.id, lp.program_type
+    into v_tenant_id, v_program_id, v_program_type
   from public.tenant_members tm
   join public.tenants t on t.id = tm.tenant_id and t.status = 'active'
   join public.loyalty_programs lp on lp.tenant_id = tm.tenant_id and lp.is_active
@@ -389,7 +390,8 @@ begin
   if not found then
     raise exception 'No active merchant program found' using errcode = '42501';
   end if;
-  if not public.tenant_has_feature(v_tenant_id, 'manual_customer_add') then
+  if not public.tenant_has_feature(v_tenant_id, 'manual_customer_add')
+     or not public.tenant_has_feature(v_tenant_id, case when v_program_type = 'points' then 'program_points' else 'program_stamps' end) then
     raise exception 'Manual customer creation is not included in this offer' using errcode = '42501';
   end if;
 
@@ -900,8 +902,13 @@ begin
     'programName', lp.name,
     'programType', lp.program_type,
     'stampsTarget', lp.stamps_target,
-    'logoUrl', mbs.logo_url,
-    'settings', coalesce(mbs.settings, '{}'::jsonb)
+    'logoUrl', case when public.tenant_has_feature(t.id, 'branding') then mbs.logo_url else null end,
+    'settings', case
+      when public.tenant_has_feature(t.id, 'branding')
+        and public.tenant_has_feature(t.id, 'enrollment_customization')
+      then coalesce(mbs.settings, '{}'::jsonb)
+      else '{}'::jsonb
+    end
   )
   into v_result
   from public.tenants t
@@ -911,6 +918,7 @@ begin
     and t.status = 'active'
     and mbs.enrollment_enabled = true
     and public.tenant_has_feature(t.id, 'qr_enrollment')
+    and public.tenant_has_feature(t.id, case when lp.program_type = 'points' then 'program_points' else 'program_stamps' end)
   order by lp.created_at asc
   limit 1;
 
@@ -1011,10 +1019,16 @@ as $$
     'qrToken', lc.qr_token,
     'cardStatus', lc.status,
     'logoUrl', case when public.tenant_has_feature(t.id, 'branding') then mbs.logo_url else null end,
-    'settings', case
-      when public.tenant_has_feature(t.id, 'branding') then coalesce(mbs.settings, '{}'::jsonb)
-      else jsonb_build_object('showInstallButton', false)
-    end,
+    'settings', jsonb_set(
+      coalesce(mbs.settings, '{}'::jsonb),
+      '{showInstallButton}',
+      to_jsonb(
+        public.tenant_has_feature(t.id, 'pwa_install')
+        and public.tenant_has_feature(t.id, 'branding')
+        and coalesce((mbs.settings->>'showInstallButton')::boolean, false)
+      ),
+      true
+    ),
     'rewards', coalesce((
       select jsonb_agg(jsonb_build_object(
         'name', r.name,
