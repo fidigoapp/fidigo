@@ -149,7 +149,8 @@ export function SubscriptionBillingManagement({
   }
   function nextInvoiceDates(merchant: Merchant) {
     const interval = merchant.billing_interval === "annual" ? 12 : 1;
-    const latestEnd = merchant.invoices.filter((invoice) => invoice.status !== "cancelled").map((invoice) => invoice.period_end).sort().at(-1);
+    const sortedEnds = merchant.invoices.filter((invoice) => invoice.status !== "cancelled").map((invoice) => invoice.period_end).sort();
+    const latestEnd = sortedEnds[sortedEnds.length - 1];
     const start = latestEnd ? addDays(latestEnd, 1) : merchant.starts_on ?? defaultPeriodStart;
     return { start, end: shiftDate(start, interval), due: addDays(start, 7) };
   }
@@ -168,9 +169,7 @@ export function SubscriptionBillingManagement({
     return matchesSearch && matchesOffer && matchesStatus;
   }), [merchants, search, offerFilter, statusFilter, today]);
 
-  const selectedMerchant = filteredMerchants.find((merchant) => merchant.id === selectedMerchantId)
-    ?? merchants.find((merchant) => merchant.id === selectedMerchantId)
-    ?? null;
+  const selectedMerchant = filteredMerchants.find((merchant) => merchant.id === selectedMerchantId) ?? null;
   const activeCount = merchants.filter((merchant) => merchant.subscription_status === "active").length;
   const unpaidCount = merchants.reduce((count, merchant) => count + merchant.invoices.filter((invoice) => ["pending", "partial"].includes(invoice.status)).length, 0);
   const overdueCount = merchants.reduce((count, merchant) => count + merchant.invoices.filter((invoice) => invoiceStatus(invoice) === "overdue").length, 0);
