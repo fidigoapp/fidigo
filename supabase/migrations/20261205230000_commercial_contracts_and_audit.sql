@@ -178,7 +178,7 @@ begin
   );
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists subscription_invoices_commercial_log on public.subscription_invoices;
 create trigger subscription_invoices_commercial_log
