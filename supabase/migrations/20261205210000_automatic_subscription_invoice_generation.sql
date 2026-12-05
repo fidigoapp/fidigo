@@ -263,6 +263,7 @@ $$;
 revoke all on function public.subscription_period_end(date, text) from public, anon, authenticated;
 revoke all on function public.create_subscription_invoice_internal(uuid, date, date, text, uuid) from public, anon, authenticated;
 revoke all on function public.generate_due_subscription_invoices() from public, anon, authenticated;
+revoke all on function public.admin_create_subscription_invoice(uuid, date, date, date) from public, anon, authenticated;
 revoke all on function public.admin_assign_subscription_offer(uuid, uuid, text, date) from public, anon;
 grant execute on function public.admin_assign_subscription_offer(uuid, uuid, text, date) to authenticated;
 grant execute on function public.generate_due_subscription_invoices() to postgres;
