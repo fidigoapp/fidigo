@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { normalizeMerchantBranding, type MerchantBrandingSettings } from "@/features/settings/types/merchant-branding";
+import { normalizeMerchantBranding } from "@/features/settings/types/merchant-branding";
 
 type ActionResult = { success: true; message: string } | { success: false; message: string };
 
