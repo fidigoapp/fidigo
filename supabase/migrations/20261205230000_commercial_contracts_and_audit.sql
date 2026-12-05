@@ -528,7 +528,7 @@ begin
 
   return v_payment_id;
 end;
-$;
+$$;
 revoke all on function public.admin_record_subscription_payment(uuid,uuid,numeric,text,text,text,timestamptz) from public, anon;
 grant execute on function public.admin_record_subscription_payment(uuid,uuid,numeric,text,text,text,timestamptz) to authenticated;
 
@@ -585,7 +585,7 @@ begin
   end if;
   return v_offer_id;
 end;
-$;
+$$;
 revoke all on function public.admin_upsert_and_assign_custom_subscription_offer(uuid,text,text,text[],numeric,numeric,numeric,numeric,text,uuid,boolean,text,date) from public, anon;
 grant execute on function public.admin_upsert_and_assign_custom_subscription_offer(uuid,text,text,text[],numeric,numeric,numeric,numeric,text,uuid,boolean,text,date) to authenticated;
 
