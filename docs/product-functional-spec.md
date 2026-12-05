@@ -159,7 +159,7 @@ Abonnement :
 Ne pas confondre le statut de la facture et le statut d'accès du commerce.
 
 ### 6.5 Tableau de recouvrement et alertes
-Le tableau Super Admin calcule les montants restant à récupérer et encaissés, les échéances proches et les factures en retard. Une facture est en retard si sa date limite est dépassée et qu'un solde reste dû. L'alerte rouge donne accès au détail par facture : commerce, période, montant total, paiements confirmés, solde, échéance et nombre de jours de retard. « Voir le détail » ouvre la fiche du commerce et l'historique des règlements.
+Le tableau Super Admin calcule les montants restant à récupérer et encaissés, les échéances proches et les factures en retard. Une facture est en retard si sa date limite est dépassée et qu'un solde reste dû. Le bloc rouge est masqué lorsqu'aucune facture n'est en retard ; il apparaît uniquement lorsqu'au moins une facture a une échéance dépassée et un solde positif. L'alerte rouge donne accès au détail par facture : commerce, période, montant total, paiements confirmés, solde, échéance et nombre de jours de retard. « Voir le détail » ouvre la fiche du commerce et l'historique des règlements.
 
 Ces alertes sont calculées lorsque la page est chargée ou actualisée. Elles ne constituent pas encore une notification externe automatique.
 
