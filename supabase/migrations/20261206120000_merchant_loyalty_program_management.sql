@@ -25,7 +25,7 @@ begin
   if p_name is null or char_length(trim(p_name)) not between 2 and 120 then
     raise exception 'Program name must contain between 2 and 120 characters' using errcode = '22023';
   end if;
-  if p_program_type not in ('points','stamps') then
+  if p_program_type is null or p_program_type is null or p_program_type not in ('points','stamps') then
     raise exception 'Invalid loyalty program type' using errcode = '22023';
   end if;
   if p_points_per_tnd not between 1 and 1000 or p_stamps_target not between 2 and 100 then
@@ -150,6 +150,12 @@ begin
    order by tm.created_at desc limit 1;
   if v_tenant_id is null or not public.tenant_has_feature(v_tenant_id,'program') then
     raise exception 'Merchant access denied' using errcode='42501';
+  end if;
+  if not p_is_active and (
+    select count(*) from public.loyalty_programs
+     where tenant_id=v_tenant_id and is_active=true and id<>p_program_id
+  ) = 0 then
+    raise exception 'At least one active loyalty program must remain available' using errcode='23514';
   end if;
   update public.loyalty_programs set is_active=p_is_active, updated_at=now()
    where id=p_program_id and tenant_id=v_tenant_id returning id into v_program_id;
