@@ -97,6 +97,7 @@ export async function saveSubscriptionOfferAction(formData: FormData): Promise<O
 
   const supabase = await createClient();
   let error;
+  let savedOfferId: string | null = null;
   if (offerType === "custom" && isActive) {
     const result = await supabase.rpc("admin_upsert_and_assign_custom_subscription_offer", {
       p_offer_id: offerId,
@@ -113,6 +114,7 @@ export async function saveSubscriptionOfferAction(formData: FormData): Promise<O
       p_billing_interval: billingInterval,
       p_start_date: startsOn,
     });
+    savedOfferId = result.data;
     error = result.error;
   } else {
     const result = await supabase.rpc("admin_upsert_subscription_offer", {
@@ -128,6 +130,7 @@ export async function saveSubscriptionOfferAction(formData: FormData): Promise<O
       p_tenant_id: tenantId,
       p_is_active: isActive,
     });
+    savedOfferId = result.data;
     error = result.error;
   }
 
@@ -137,6 +140,7 @@ export async function saveSubscriptionOfferAction(formData: FormData): Promise<O
     return { success: false, message: error.message || "Impossible d'enregistrer cette offre." };
   }
 
+  await logCommercialOutcome(tenantId, "offer.save", "ok", offerId ? "Offre mise à jour." : "Offre créée.", "OFFER_SAVED", { offer_id: savedOfferId, offer_type: offerType, is_active: isActive });
   revalidatePath("/fr/super-admin/offers");
   revalidatePath("/ar-TN/super-admin/offers");
   return { success: true, message: offerId ? "Offre mise à jour." : "Offre créée." };
