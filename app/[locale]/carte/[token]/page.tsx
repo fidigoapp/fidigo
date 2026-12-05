@@ -63,7 +63,7 @@ async function CustomerLoyaltyCardContent({ params }: Props) {
           {card.logoUrl && settings.showLogoOnCard ? <img src={card.logoUrl} alt="" className="size-12 rounded-xl bg-white object-contain p-1" /> : null}
           <div><p className="text-xs font-semibold uppercase tracking-wider opacity-50">Fidigo</p><p className="font-bold">{card.tenantName}</p></div>
         </header>
-        <InstallCardPwa locale={locale} />
+        <InstallCardPwa locale={locale} settings={settings} />
         <section className="overflow-hidden p-5 shadow-xl" style={{ background: cardBackground, backgroundImage: cardPattern, backgroundSize: settings.cardPattern === "dots" ? "14px 14px" : "auto", color: cardTextColor, borderRadius: radius, fontFamily: settings.fontStyle === "classic" ? "Georgia, serif" : "inherit" }}>
           <div className="flex items-start justify-between gap-3">
             <div><p className="text-xs opacity-75">{card.tenantName}</p><h1 className="mt-1 text-2xl font-bold">{settings.cardTitle}</h1><p className="mt-1 text-xs opacity-80">{card.programName || (isFrench ? "Programme fidélité" : "برنامج الوفاء")}</p></div>
