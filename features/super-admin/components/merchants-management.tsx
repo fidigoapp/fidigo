@@ -128,7 +128,7 @@ export function MerchantsManagement({ merchants, locale, platformStats, assignab
           <h1 className="text-3xl font-bold tracking-tight text-[#102033]">{t.merchantsTitle}</h1>
           <p className="mt-1 text-sm text-slate-500">{t.merchantsPageDescription}</p>
         </div>
-        <button type="button" onClick={() => setDialogOpen(true)} className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700">
+        <button type="button" onClick={() => { setOfferTypeDraft("standard"); setDialogOpen(true); }} className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700">
           <Store aria-hidden="true" className="size-4" /> {t.addMerchant}
         </button>
       </div>
@@ -214,7 +214,7 @@ export function MerchantsManagement({ merchants, locale, platformStats, assignab
               {createState.message ? <p role="alert" className={createState.success ? "rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800" : "rounded-lg bg-red-50 p-3 text-sm text-red-800"}>{createState.message}</p> : null}
               <div className="flex flex-col-reverse justify-end gap-2 border-t border-slate-100 pt-4 sm:flex-row">
                 <button type="button" disabled={isCreating} onClick={() => setDialogOpen(false)} className="rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700">{t.cancel}</button>
-                <button type="submit" disabled={isCreating || refreshPending} className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-60">{isCreating ? t.creatingMerchant : t.confirmCreateMerchant}</button>
+                <button type="submit" disabled={isCreating || refreshPending || (offerTypeDraft === "standard" && assignableOffers.length === 0)} className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-60">{isCreating ? t.creatingMerchant : t.confirmCreateMerchant}</button>
               </div>
             </form>
           </section>
