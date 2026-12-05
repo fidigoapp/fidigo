@@ -262,6 +262,11 @@ begin
            transition_ends_at=null, closed_at=null, updated_at=now()
      where id=p_program_id and tenant_id=v_tenant_id
        and lifecycle_status='paused'
+       and version_number=(
+         select max(latest.version_number) from public.loyalty_programs latest
+          where latest.tenant_id=v_tenant_id
+            and latest.program_family_id=public.loyalty_programs.program_family_id
+       )
      returning id into v_program_id;
   else
     if (select count(*) from public.loyalty_programs
