@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { BadgePercent, Check, ChevronDown, CircleDollarSign, Edit3, Gift, Plus, Search, Store, Tag, Trash2, X } from "lucide-react";
+import { BadgePercent, Check, CircleDollarSign, Edit3, Gift, Plus, Search, Store, Tag, Trash2, X } from "lucide-react";
 import type { Locale } from "@/lib/i18n/config";
 import { MERCHANT_FEATURES } from "@/features/subscriptions/types/merchant-features";
 import {
