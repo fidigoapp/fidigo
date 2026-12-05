@@ -1,0 +1,81 @@
+# Fidigo — état d'avancement et feuille de route
+
+> Mise à jour : décembre 2026. Ce document distingue le code présent, l'intégration Git, l'état Supabase et la validation réelle.
+
+## 1. Comment interpréter l'avancement
+
+Une fonctionnalité passe par plusieurs états indépendants :
+
+1. **Spécifiée** : règle décrite dans le cahier des charges.
+2. **Codée** : pages, composants et opérations sont présents dans une branche Git.
+3. **Intégrée** : Pull Request fusionnée dans main.
+4. **Migrée** : SQL exécuté dans le projet Supabase cible.
+5. **Testée** : parcours fonctionnel, sécurité et cas d'erreur vérifiés.
+6. **Déployée** : version disponible et contrôlée en production.
+
+Ne pas utiliser le mot « terminé » si seul le code existe.
+
+## 2. Fonctionnalités développées dans le dépôt
+
+| Domaine | Fonctionnalités codées | Validation à conserver |
+|---|---|---|
+| Authentification | Connexion commerçant, espace Super Admin distinct | Vérifier le fournisseur OTP SMS et les parcours réels |
+| Commerces | Création, consultation, activation et suspension | Tester les permissions et les comptes propriétaires |
+| Support | Ouverture temporaire d'un espace commerçant par Super Admin | Tester expiration, fermeture et audit |
+| Fidélité | Points, tampons, cartes QR, récompenses, transactions | Tests de bout en bout et isolation entre commerces |
+| Clients | Ajout manuel, inscription publique, carte digitale | Vérifier migrations et parcours mobile |
+| Personnalisation | Logo, couleurs, textes, carte, inscription et textes PWA | Tester upload Storage, aperçu et rendu FR/RTL |
+| Super Admin — offres | Offres standards/personnalisées, prix, remises, fonctionnalités | Vérifier affectations et droits réels |
+| Super Admin — facturation | Factures internes, paiements partiels/complets en espèces/virement, annulation auditée | Tester calculs, soldes et audit |
+| Accès par offre | Vérification serveur des fonctionnalités ; date de début et gate dans la migration 17 de la branche PR19 | Migration 17 non intégrée à main à la date de cette branche ; tests d'accès à réaliser |
+| UX commerciale | Refonte liste commerces / fiche commerce, catalogue d'offres et affectation centralisée | Relecture métier, build, lint et tests manuels requis |
+
+## 3. Points à vérifier avant lancement
+
+- Confirmer l'ordre et l'exécution effective de chaque migration sur le projet Supabase cible.
+- Confirmer que le fournisseur SMS est configuré si la connexion commerçant doit utiliser un OTP par SMS.
+- Tester l'isolation RLS avec au moins deux commerces distincts.
+- Tester les actions de fidélité, les cartes bloquées et les récompenses.
+- Tester les offres : création, modification, affectation, changement d'offre et date de début.
+- Tester le blocage d'accès d'un commerce sans offre active.
+- Tester une facture, un paiement partiel, le paiement du solde et l'annulation d'un règlement.
+- Vérifier les journaux d'audit.
+- Exécuter npm run build et npm run lint.
+- Tester les écrans sur ordinateur, tablette et téléphone, en français et en arabe RTL.
+- Effectuer un pilote avec des commerces réels avant commercialisation.
+
+## 4. Fonctionnalités à développer ou à décider
+
+### Commercial et facturation
+- Quotas numériques contrôlés côté serveur, notamment le nombre de clients actifs.
+- Affichage de la consommation et alertes de seuil.
+- Paiement en ligne via un prestataire compatible avec la Tunisie.
+- Renouvellement et facturation automatiques.
+- Factures fiscales, reçus et export comptable conformes.
+- Relances et notifications.
+- Remboursements, avoirs et rapprochement bancaire.
+- Politique d'impayé, période de grâce et suspension automatisée éventuelle.
+
+### Produit et fidélité
+- Parcours opérationnels des réseaux de fidélité collectifs.
+- Intégrations caisse / POS.
+- Parrainage et campagnes marketing.
+- Statistiques avancées et segmentation.
+- Apple Wallet et Google Wallet.
+- Application native, si une étude d'usage le justifie.
+- Gestion avancée des employés et permissions fines.
+
+### Opérations et conformité
+- Politique de confidentialité, conditions d'utilisation et conservation des données.
+- Processus d'export/suppression des données personnelles.
+- Sauvegardes et tests de restauration.
+- Procédures de support et de gestion des incidents.
+
+## 5. Règle de mise à jour
+
+À chaque Pull Request importante :
+- mettre à jour la documentation fonctionnelle ;
+- ajouter ou corriger les migrations et leur documentation ;
+- mettre à jour ce tableau ;
+- préciser ce qui est codé, fusionné, migré, testé et déployé ;
+- ne jamais déclarer une fonctionnalité disponible sur la seule base d'une maquette ou d'un commit.
