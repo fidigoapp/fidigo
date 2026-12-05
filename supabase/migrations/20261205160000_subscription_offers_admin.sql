@@ -154,6 +154,13 @@ begin
   if cardinality(p_features) <> (select count(distinct feature.feature_key) from unnest(p_features) as feature(feature_key)) then
     raise exception 'Duplicate offer features are not allowed' using errcode = '22023';
   end if;
+  if 'enrollment_customization' = any(p_features)
+     and (not ('branding' = any(p_features)) or not ('qr_enrollment' = any(p_features))) then
+    raise exception 'Enrollment customization requires branding and QR enrollment' using errcode = '22023';
+  end if;
+  if 'pwa_install' = any(p_features) and not ('branding' = any(p_features)) then
+    raise exception 'PWA installation customization requires branding' using errcode = '22023';
+  end if;
   if p_monthly_price is null or p_monthly_price < 0 or p_annual_price is null or p_annual_price < 0 then
     raise exception 'Prices must be zero or greater' using errcode = '22023';
   end if;
