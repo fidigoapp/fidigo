@@ -194,7 +194,6 @@ export function MerchantsManagement({ merchants, locale, platformStats, assignab
             <option value="points">{t.pointsProgram}</option>
             <option value="stamps">{t.stampsProgram}</option>
           </select>
-          <ChevronDown aria-hidden="true" className="pointer-events-none absolute end-4 top-4 size-4 text-slate-500" />
         </div>
         <div className="relative">
           <select aria-label={t.filterByStatus} value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="h-12 w-full appearance-none rounded-lg border border-slate-200 bg-white px-4 pe-10 text-sm text-slate-800 outline-none">
@@ -203,7 +202,6 @@ export function MerchantsManagement({ merchants, locale, platformStats, assignab
             <option value="pending">{t.statusPending}</option>
             <option value="suspended">{t.statusSuspended}</option>
           </select>
-          <ChevronDown aria-hidden="true" className="pointer-events-none absolute end-4 top-4 size-4 text-slate-500" />
         </div>
       </div>
 
