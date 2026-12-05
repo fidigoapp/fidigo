@@ -15,8 +15,19 @@ begin
   ) then
     raise exception 'Duplicate invoice periods exist, including cancelled invoices. Reconcile them manually before applying commercial hardening.';
   end if;
+  if exists (
+    select 1
+      from public.subscription_invoices first_invoice
+      join public.subscription_invoices second_invoice
+        on second_invoice.tenant_id = first_invoice.tenant_id
+       and second_invoice.id > first_invoice.id
+       and daterange(second_invoice.period_start, second_invoice.period_end, '[]')
+           && daterange(first_invoice.period_start, first_invoice.period_end, '[]')
+  ) then
+    raise exception 'Overlapping invoice periods exist for at least one merchant. Reconcile invoice periods manually before applying commercial hardening.';
+  end if;
 end;
-$$;
+$;
 drop index if exists public.subscription_invoices_period_unique_idx;
 create unique index subscription_invoices_period_unique_idx
   on public.subscription_invoices (tenant_id, period_start, period_end);
