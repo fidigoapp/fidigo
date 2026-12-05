@@ -3,7 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import QRCode from "qrcode";
 import { useEffect } from "react";
-import { Check, Copy, ImagePlus, LoaderCircle, RotateCcw, Save, Sparkles } from "lucide-react";
+import { Check, Copy, ImagePlus, LoaderCircle, Maximize2, Printer, RotateCcw, Save, Sparkles, X } from "lucide-react";
 import { createMerchantLogoUploadAction, saveMerchantBrandingAction, saveMerchantLogoUrlAction } from "@/features/settings/actions/save-merchant-branding";
 import { createClient } from "@/lib/supabase/client";
 import { DEFAULT_MERCHANT_BRANDING, type MerchantBrandingSettings } from "@/features/settings/types/merchant-branding";
@@ -33,6 +33,9 @@ export function MerchantEnrollmentCustomizer({
   const fr = locale === "fr";
   const [settings, setSettings] = useState<MerchantBrandingSettings>(initialSettings);
   const [logoUrl, setLogoUrl] = useState(initialLogoUrl ?? "");
+  const [logoPreviewUrl, setLogoPreviewUrl] = useState(initialLogoUrl ?? "");
+  const [logoLoadFailed, setLogoLoadFailed] = useState(false);
+  const [qrExpanded, setQrExpanded] = useState(false);
   const [section, setSection] = useState<"identity" | "colors" | "card" | "form">("identity");
   const [message, setMessage] = useState("");
   const [saved, setSaved] = useState(false);
@@ -88,6 +91,9 @@ export function MerchantEnrollmentCustomizer({
       return;
     }
 
+    const localPreviewUrl = URL.createObjectURL(file);
+    setLogoPreviewUrl(localPreviewUrl);
+    setLogoLoadFailed(false);
     startLogoTransition(async () => {
       try {
         // Only a short-lived upload token crosses the Server Action boundary.
@@ -118,9 +124,14 @@ export function MerchantEnrollmentCustomizer({
         }
 
         setLogoUrl(persisted.url);
-        setMessage(fr ? "Logo enregistré." : "تم حفظ الشعار.");
+        setLogoPreviewUrl(persisted.url);
+        setLogoLoadFailed(false);
+        URL.revokeObjectURL(localPreviewUrl);
+        setMessage(fr ? "Logo enregistré et aperçu actualisé." : "تم حفظ الشعار وتحديث المعاينة.");
         setSaved(false);
       } catch {
+        setLogoPreviewUrl(logoUrl);
+        URL.revokeObjectURL(localPreviewUrl);
         setMessage(fr ? "Une erreur est survenue pendant le téléversement." : "صار خطأ وقت رفع اللوغو.");
       }
     });
@@ -290,7 +301,7 @@ export function MerchantEnrollmentCustomizer({
               <div><h4 className="font-semibold">{labels.identity}</h4><p className="text-sm text-secondary-text">{tenantName}</p></div>
               <div className="flex flex-wrap items-center gap-4">
                 <div className="grid size-20 place-items-center overflow-hidden rounded-2xl border border-dashed border-border bg-muted">
-                  {logoUrl ? <img src={logoUrl} alt="Logo du commerce" className="size-full object-contain" /> : <ImagePlus className="size-7 text-muted-foreground" />}
+                  {logoPreviewUrl && !logoLoadFailed ? <img src={logoPreviewUrl} alt="Logo du commerce" onError={() => setLogoLoadFailed(true)} className="size-full object-contain" /> : <ImagePlus className="size-7 text-muted-foreground" />}
                 </div>
                 <div className="space-y-1">
                   <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-border px-3 py-2 text-sm font-semibold hover:bg-muted">
@@ -298,6 +309,8 @@ export function MerchantEnrollmentCustomizer({
                     <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" disabled={logoPending} onChange={(event) => { uploadLogo(event.currentTarget.files?.[0]); event.currentTarget.value = ""; }} />
                   </label>
                   <p className="text-xs text-secondary-text">{labels.logoHint}</p>
+                  {logoPending ? <p className="text-xs font-medium text-primary">{fr ? "Téléversement en cours…" : "جاري رفع اللوغو…"}</p> : null}
+                  {logoLoadFailed ? <p className="text-xs text-destructive">{fr ? "Aperçu indisponible. Vérifiez le fichier ou réessayez." : "المعاينة غير متوفرة. تثبّت من الملف وعاود."}</p> : null}
                 </div>
               </div>
               <Field label={labels.welcomeTitle} value={settings.welcomeTitle} onChange={(value) => update("welcomeTitle", value)} />
@@ -372,7 +385,7 @@ export function MerchantEnrollmentCustomizer({
             <div className="mb-3 flex items-center justify-between"><h4 className="text-sm font-semibold">{labels.live}</h4><span className="rounded-full bg-primary/10 px-2 py-1 text-[10px] font-semibold text-primary">LIVE</span></div>
             <div className="space-y-3 rounded-2xl p-3" style={{ background: settings.backgroundColor, color: settings.textColor }}>
               <div className="text-center">
-                {settings.showLogoOnCard && logoUrl ? <img src={logoUrl} alt="" className="mx-auto mb-2 size-12 rounded-xl bg-white object-contain p-1" /> : null}
+                {settings.showLogoOnCard && logoPreviewUrl && !logoLoadFailed ? <img src={logoPreviewUrl} alt="" onError={() => setLogoLoadFailed(true)} className="mx-auto mb-2 size-12 rounded-xl bg-white object-contain p-1" /> : null}
                 <p className="text-lg font-bold" style={{ fontFamily: settings.fontStyle === "classic" ? "Georgia, serif" : "inherit" }}>{settings.welcomeTitle}</p>
                 <p className="mt-1 text-xs opacity-70">{settings.welcomeMessage}</p>
               </div>
@@ -382,7 +395,7 @@ export function MerchantEnrollmentCustomizer({
                     <p className="text-[10px] uppercase tracking-[.18em] opacity-80">{tenantName}</p>
                     <p className="mt-1 text-lg font-bold">{settings.cardTitle}</p>
                   </div>
-                  {settings.showLogoOnCard && logoUrl ? <img src={logoUrl} alt="" className="size-10 rounded-lg bg-white object-contain p-1" /> : <span className="rounded-lg bg-white/15 px-2 py-1 text-xs font-bold">F</span>}
+                  {settings.showLogoOnCard && logoPreviewUrl && !logoLoadFailed ? <img src={logoPreviewUrl} alt="" onError={() => setLogoLoadFailed(true)} className="size-10 rounded-lg bg-white object-contain p-1" /> : <span className="rounded-lg bg-white/15 px-2 py-1 text-xs font-bold">F</span>}
                 </div>
                 <div className="mt-7 flex items-end justify-between gap-3">
                   <div><p className="text-[10px] opacity-75">{programName || labels.program}</p><p className="mt-1 text-xl font-bold">{labels.balance}</p></div>
@@ -403,13 +416,17 @@ export function MerchantEnrollmentCustomizer({
           <section className="rounded-2xl border border-border bg-card p-4">
             <h4 className="text-sm font-semibold">QR code d'inscription</h4>
             <div className="mt-3 flex items-center gap-3">
-              {qr ? <img src={qr} alt="QR code d'inscription (aperçu)" className="size-24 rounded-xl border bg-white p-1" /> : null}
+              {qr ? <button type="button" onClick={() => setQrExpanded(true)} aria-label={fr ? "Agrandir le QR code" : "تكبير QR code"} className="shrink-0 rounded-xl border bg-white p-1 transition hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><img src={qr} alt="QR code d'inscription" className="size-28" /></button> : <div className="grid size-28 shrink-0 place-items-center rounded-xl bg-muted text-xs text-secondary-text">{fr ? "QR indisponible" : "QR غير متوفر"}</div>}
               <div className="min-w-0 flex-1">
                 <p className="break-all text-xs text-secondary-text">{enrollmentUrl}</p>
-                <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(enrollmentUrl); setCopied(true); window.setTimeout(() => setCopied(false), 1600); } catch { setCopied(false); } }} className="mt-2 inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-muted"><Copy className="size-3.5" />{copied ? labels.copied : labels.copy}</button>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(enrollmentUrl); setCopied(true); window.setTimeout(() => setCopied(false), 1600); } catch { setCopied(false); } }} className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-muted"><Copy className="size-3.5" />{copied ? labels.copied : labels.copy}</button>
+                  <button type="button" disabled={!qr} onClick={() => { const printWindow = window.open("", "_blank", "noopener,noreferrer,width=640,height=760"); if (!printWindow) { setMessage(fr ? "Autorisez les fenêtres pop-up pour imprimer le QR code." : "فعّل النوافذ المنبثقة باش تطبع QR code."); return; } const doc = printWindow.document; doc.title = "QR code - " + tenantName; const style = doc.createElement("style"); style.textContent = "body{font-family:Arial,sans-serif;text-align:center;padding:36px;color:#111}img{width:360px;height:360px;image-rendering:pixelated}h1{font-size:28px}p{font-size:14px;overflow-wrap:anywhere}@media print{button{display:none}}"; const heading = doc.createElement("h1"); heading.textContent = tenantName; const image = doc.createElement("img"); image.src = qr; image.alt = "QR code d'inscription"; const caption = doc.createElement("p"); caption.textContent = fr ? "Scannez ce code pour créer votre carte de fidélité" : "امسح الكود باش تعمل بطاقة الوفاء"; const link = doc.createElement("p"); link.textContent = enrollmentUrl; const printButton = doc.createElement("button"); printButton.textContent = fr ? "Imprimer" : "طباعة"; printButton.onclick = () => printWindow.print(); doc.head.appendChild(style); doc.body.append(heading, image, caption, link, printButton); printWindow.focus(); }} className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-muted disabled:opacity-50"><Printer className="size-3.5" />{fr ? "Imprimer" : "طباعة"}</button>
+                </div>
               </div>
             </div>
             <p className="mt-2 text-xs text-secondary-text">{labels.linkNote}</p>
+            {qrExpanded ? <div role="dialog" aria-modal="true" aria-label={fr ? "QR code d'inscription agrandi" : "QR code للتسجيل"} className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4" onClick={() => setQrExpanded(false)}><div className="w-full max-w-md rounded-2xl bg-white p-5 text-center text-slate-900 shadow-2xl" onClick={(event) => event.stopPropagation()}><div className="mb-3 flex items-center justify-between"><h5 className="font-semibold">{tenantName}</h5><button type="button" onClick={() => setQrExpanded(false)} aria-label={fr ? "Fermer" : "إغلاق"} className="rounded-lg p-2 hover:bg-slate-100"><X className="size-5" /></button></div>{qr ? <img src={qr} alt="QR code d'inscription à scanner" className="mx-auto aspect-square w-full max-w-[340px] rounded-xl object-contain" /> : null}<p className="mt-3 text-sm font-medium">{fr ? "Scannez pour créer votre carte de fidélité" : "امسح الكود باش تعمل بطاقة الوفاء"}</p><p className="mt-2 break-all text-xs text-slate-500">{enrollmentUrl}</p><button type="button" onClick={() => { setQrExpanded(false); const printWindow = window.open("", "_blank", "noopener,noreferrer,width=640,height=760"); if (!printWindow) { setMessage(fr ? "Autorisez les fenêtres pop-up pour imprimer le QR code." : "فعّل النوافذ المنبثقة باش تطبع QR code."); return; } const doc = printWindow.document; doc.title = "QR code - " + tenantName; const style = doc.createElement("style"); style.textContent = "body{font-family:Arial,sans-serif;text-align:center;padding:36px;color:#111}img{width:360px;height:360px;image-rendering:pixelated}h1{font-size:28px}p{font-size:14px;overflow-wrap:anywhere}"; const heading = doc.createElement("h1"); heading.textContent = tenantName; const image = doc.createElement("img"); image.src = qr; image.alt = "QR code d'inscription"; const caption = doc.createElement("p"); caption.textContent = fr ? "Scannez ce code pour créer votre carte de fidélité" : "امسح الكود باش تعمل بطاقة الوفاء"; const link = doc.createElement("p"); link.textContent = enrollmentUrl; doc.head.appendChild(style); doc.body.append(heading, image, caption, link); printWindow.focus(); printWindow.print(); }} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white"><Printer className="size-4" />{fr ? "Imprimer le QR code" : "طباعة QR code"}</button></div></div> : null}
           </section>
         </aside>
       </div>
