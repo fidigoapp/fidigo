@@ -33,6 +33,8 @@ export async function saveSubscriptionOfferAction(formData: FormData): Promise<O
   const tenantValue = String(formData.get("tenantId") ?? "").trim();
   const tenantId = tenantValue || null;
   const isActive = String(formData.get("isActive") ?? "true") === "true";
+  const startsOn = String(formData.get("startsOn") ?? "").trim();
+  const billingInterval = String(formData.get("billingInterval") ?? "monthly");
 
   if (offerId && !uuidPattern.test(offerId)) return { success: false, message: "Offre invalide." };
   if (name.length < 2 || name.length > 120) return { success: false, message: "Le nom doit contenir entre 2 et 120 caractères." };
@@ -51,8 +53,12 @@ export async function saveSubscriptionOfferAction(formData: FormData): Promise<O
     return { success: false, message: "Une offre personnalisée doit être associée à un commerce." };
   }
 
+  if (offerType === "custom" && (!/^\d{4}-\d{2}-\d{2}$/.test(startsOn) || (billingInterval !== "monthly" && billingInterval !== "annual"))) {
+    return { success: false, message: "La date de début ou la périodicité de l’offre personnalisée est invalide." };
+  }
+
   const supabase = await createClient();
-  const { error } = await supabase.rpc("admin_upsert_subscription_offer", {
+  const { data: savedOfferId, error } = await supabase.rpc("admin_upsert_subscription_offer", {
     p_offer_id: offerId,
     p_name: name,
     p_description: description,
@@ -69,6 +75,19 @@ export async function saveSubscriptionOfferAction(formData: FormData): Promise<O
   if (error) {
     console.error("[Fidigo] Save subscription offer failed:", error);
     return { success: false, message: error.message || "Impossible d'enregistrer cette offre." };
+  }
+
+  if (offerType === "custom" && typeof savedOfferId === "string") {
+    const { error: assignmentError } = await supabase.rpc("admin_assign_subscription_offer", {
+      p_tenant_id: tenantId,
+      p_offer_id: savedOfferId,
+      p_billing_interval: billingInterval,
+      p_start_date: startsOn,
+    });
+    if (assignmentError) {
+      console.error("[Fidigo] Custom offer assignment failed:", assignmentError);
+      return { success: false, message: assignmentError.message || "L’offre a été enregistrée, mais son affectation a échoué." };
+    }
   }
 
   revalidatePath("/fr/super-admin/offers");
