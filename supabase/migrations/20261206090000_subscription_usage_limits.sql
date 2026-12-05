@@ -74,22 +74,14 @@ security definer
 set search_path = public, pg_temp
 as $$
 begin
-  if tg_op = 'INSERT' then
-    select offer.max_programs, offer.max_customers
-      into new.contract_max_programs, new.contract_max_customers
-      from public.subscription_offers offer
-     where offer.id = new.offer_id;
-    if not found then
-      raise exception 'Subscription offer not found' using errcode = 'P0002';
-    end if;
-  elsif new.offer_id is distinct from old.offer_id then
-    select offer.max_programs, offer.max_customers
-      into new.contract_max_programs, new.contract_max_customers
-      from public.subscription_offers offer
-     where offer.id = new.offer_id;
-    if not found then
-      raise exception 'Subscription offer not found' using errcode = 'P0002';
-    end if;
+  -- This trigger only runs when the subscription's offer is inserted or
+  -- explicitly reassigned. Catalogue edits alone never mutate a contract.
+  select offer.max_programs, offer.max_customers
+    into new.contract_max_programs, new.contract_max_customers
+    from public.subscription_offers offer
+   where offer.id = new.offer_id;
+  if not found then
+    raise exception 'Subscription offer not found' using errcode = 'P0002';
   end if;
   return new;
 end;
