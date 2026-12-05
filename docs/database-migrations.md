@@ -309,7 +309,7 @@ Ces factures sont des outils internes de suivi et ne constituent pas des facture
 
 **Fichier :** `20261205190000_fix_admin_workspace_tenant_ambiguity.sql`
 
-Remplace les fonctions de gestion de l'espace commerçant temporaire afin de qualifier les références SQL ambiguës rencontrées dans les fonctions d'administration. À appliquer après la migration 14 si elle n'a pas déjà été exécutée.
+Remplace les fonctions de gestion de l'espace commerçant temporaire afin de qualifier les références SQL ambiguës rencontrées dans les fonctions d'administration. À appliquer après la migration 15, dans l'ordre chronologique, si elle n'a pas déjà été exécutée.
 
 ### 17. Date de début et accès conditionné à une offre
 
