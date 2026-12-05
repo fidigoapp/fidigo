@@ -390,7 +390,8 @@ export function SubscriptionOffersManagement({
               </div>
 
               <label className="flex items-center gap-3 rounded-lg bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700">
-                <input type="checkbox" name="isActive" value="true" checked={draft.isActive} onChange={(event) => setDraft((current) => ({ ...current, isActive: event.target.checked }))} className="size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+                <input type="hidden" name="isActive" value={String(draft.isActive)} />
+                <input type="checkbox" checked={draft.isActive} onChange={(event) => setDraft((current) => ({ ...current, isActive: event.target.checked }))} className="size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
                 {t.publish}
               </label>
               {feedback ? <p role="alert" className="rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-700">{feedback}</p> : null}
