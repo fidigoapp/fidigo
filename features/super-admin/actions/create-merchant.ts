@@ -76,7 +76,7 @@ export async function createMerchantAction(
   if (billingInterval !== "monthly" && billingInterval !== "annual") {
     return { success: false, message: "Sélectionnez une périodicité valide." };
   }
-  if (! /^\d{4}-\d{2}-\d{2}$/.test(startsOn) || Number.isNaN(new Date(`${startsOn}T00:00:00.000Z`).getTime()) || new Date(`${startsOn}T00:00:00.000Z`).toISOString().slice(0, 10) !== startsOn) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(startsOn) || Number.isNaN(new Date(`${startsOn}T00:00:00.000Z`).getTime()) || new Date(`${startsOn}T00:00:00.000Z`).toISOString().slice(0, 10) !== startsOn) {
     return { success: false, message: "Saisissez une date de début valide." };
   }
   if (offerType === "standard" && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(offerId)) {
