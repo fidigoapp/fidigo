@@ -173,7 +173,7 @@ language sql
 stable
 security definer
 set search_path = public, pg_temp
-as $
+as $$
   select exists (
     select 1
       from public.customers customer
@@ -184,7 +184,7 @@ as $
        and subscription.endpoint = p_endpoint
        and subscription.revoked_at is null
   );
-$;
+$$;
 
 create or replace function public.public_revoke_push_subscription(
   p_public_token uuid,
@@ -344,7 +344,7 @@ returns table (
 language plpgsql
 security definer
 set search_path = public, pg_temp
-as $
+as $$
 declare
   v_user_id uuid := auth.uid();
   v_tenant_id uuid;
@@ -372,7 +372,7 @@ begin
     (select coalesce(sum(campaign.delivered_count), 0)::bigint from public.marketing_campaigns campaign
       where campaign.tenant_id = v_tenant_id);
 end;
-$;
+$$;
 
 create or replace function public.merchant_cancel_marketing_campaign(p_campaign_id uuid)
 returns boolean
