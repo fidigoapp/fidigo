@@ -427,7 +427,7 @@ La fonction planifiée est inaccessible aux rôles `anon` et `authenticated`. Le
 Cette migration renforce trois fondations :
 
 ### Tarif contractuel figé
-- `tenant_subscriptions.contract_offer_name`, `contract_amount` et `contract_discount_percent` conservent le nom et le tarif convenus lors de l'affectation.
+- `tenant_subscriptions.contract_offer_name`, `contract_features`, `contract_amount` et `contract_discount_percent` conservent le nom, les fonctionnalités, le tarif et la remise convenus lors de l'affectation. Modifier le catalogue ne change pas silencieusement les droits fonctionnels ni le prix des abonnements existants.
 - Les nouvelles factures automatiques utilisent cet instantané contractuel et non le tarif courant du catalogue.
 - Une modification du prix public d'une offre ne modifie donc pas silencieusement le prix des abonnements déjà affectés.
 - Les factures historiques ne sont pas recalculées ni modifiées par cette migration.
