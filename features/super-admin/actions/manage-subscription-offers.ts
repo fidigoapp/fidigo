@@ -62,6 +62,10 @@ export async function saveSubscriptionOfferAction(formData: FormData): Promise<O
   const annualPrice = Number(formData.get("annualPrice"));
   const monthlyDiscount = Number(formData.get("monthlyDiscount") || 0);
   const annualDiscount = Number(formData.get("annualDiscount") || 0);
+  const maxProgramsUnlimited = String(formData.get("maxProgramsUnlimited") ?? "") === "true";
+  const maxCustomersUnlimited = String(formData.get("maxCustomersUnlimited") ?? "") === "true";
+  const maxPrograms = maxProgramsUnlimited ? null : Number(formData.get("maxPrograms"));
+  const maxCustomers = maxCustomersUnlimited ? null : Number(formData.get("maxCustomers"));
   const offerType = String(formData.get("offerType") ?? "standard");
   const tenantValue = String(formData.get("tenantId") ?? "").trim();
   const tenantId = tenantValue || null;
@@ -83,6 +87,10 @@ export async function saveSubscriptionOfferAction(formData: FormData): Promise<O
   if (![monthlyDiscount, annualDiscount].every((value) => Number.isFinite(value) && value >= 0 && value <= 100)) {
     await logCommercialOutcome(tenantId, "offer.save", "ko", "Pourcentage de remise invalide.", "INVALID_OFFER_DISCOUNT");
     return { success: false, message: "Les réductions doivent être comprises entre 0 et 100 %." };
+  }
+  if ((maxPrograms !== null && (!Number.isInteger(maxPrograms) || maxPrograms < 1 || maxPrograms > 1000000)) || (maxCustomers !== null && (!Number.isInteger(maxCustomers) || maxCustomers < 1 || maxCustomers > 100000000))) {
+    await logCommercialOutcome(tenantId, "offer.save", "ko", "Limites d’utilisation invalides.", "INVALID_OFFER_LIMITS");
+    return { success: false, message: "Les limites doivent être des nombres entiers positifs ou être définies sur illimité." };
   }
   if (offerType !== "standard" && offerType !== "custom") { await logCommercialOutcome(tenantId, "offer.save", "ko", "Type d’offre invalide.", "INVALID_OFFER_TYPE"); return { success: false, message: "Type d'offre invalide." }; }
   if ((offerType === "custom" && !uuidPattern.test(tenantId ?? "")) || (offerType === "standard" && tenantId)) {
@@ -113,6 +121,8 @@ export async function saveSubscriptionOfferAction(formData: FormData): Promise<O
       p_is_active: isActive,
       p_billing_interval: billingInterval,
       p_start_date: startsOn,
+      p_max_programs: maxPrograms,
+      p_max_customers: maxCustomers,
     });
     savedOfferId = result.data;
     error = result.error;
@@ -129,6 +139,8 @@ export async function saveSubscriptionOfferAction(formData: FormData): Promise<O
       p_offer_type: offerType,
       p_tenant_id: tenantId,
       p_is_active: isActive,
+      p_max_programs: maxPrograms,
+      p_max_customers: maxCustomers,
     });
     savedOfferId = result.data;
     error = result.error;
