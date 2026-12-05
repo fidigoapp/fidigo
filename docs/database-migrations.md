@@ -20,7 +20,7 @@ Ce document décrit les migrations SQL présentes dans `supabase/migrations/`, l
 2. Ouvrir le bon projet dans le tableau de bord Supabase.
 3. Prévoir une sauvegarde avant toute intervention sur une base qui contient déjà des données.
 4. Lire le contenu de chaque migration avant son exécution.
-5. Pour une nouvelle base, appliquer les dix migrations dans l'ordre chronologique indiqué.
+5. Pour une nouvelle base, appliquer les migrations disponibles dans l'ordre chronologique indiqué. Vérifier la liste ci-dessous : la migration 17 est encore en cours de revue dans la branche de refonte commerciale et ne doit pas être appliquée tant qu'elle n'est pas intégrée et validée.
 6. Pour une base déjà utilisée, comparer les migrations déjà exécutées avec celles qui restent à appliquer. **Ne pas rejouer une migration déjà exécutée** simplement parce qu'elle apparaît dans cette documentation.
 
 Les migrations utilisent des tables, fonctions, contraintes et politiques RLS qui dépendent des étapes précédentes. Ne pas changer leur ordre.
@@ -39,6 +39,13 @@ Les migrations utilisent des tables, fonctions, contraintes et politiques RLS qu
 | 8 | `20261205110000_customer_card_status.sql` | Blocage et déblocage des cartes |
 | 9 | `20261205120000_reward_management.sql` | Modification, activation, désactivation et suppression sûre des récompenses |
 | 10 | `20261205130000_merchant_qr_card_lookup.sql` | Recherche sécurisée d'une carte à partir de son QR |
+| 11 | `20261205140000_merchant_branding_settings.sql` | Personnalisation de la marque, paramètres de carte et stockage du logo |
+| 12 | `20261205150000_public_customer_enrollment.sql` | Inscription publique par QR et consultation de la carte digitale |
+| 13 | `20261205160000_subscription_offers_admin.sql` | Catalogue d'offres, affectations et droits fonctionnels |
+| 14 | `20261205170000_super_admin_merchant_workspace.sql` | Accès temporaire Super Admin à un espace commerçant |
+| 15 | `20261205180000_subscription_payments.sql` | Factures internes, paiements partiels/complets et annulation auditée |
+| 16 | `20261205190000_fix_admin_workspace_tenant_ambiguity.sql` | Correction des fonctions d'accès temporaire Super Admin |
+| 17* | `20261205200000_subscription_start_dates_and_access_gate.sql` | Date de début d'abonnement et contrôle d'accès sans offre active (branche PR19, non intégrée à main à la date de rédaction) |
 
 ---
 
@@ -260,6 +267,65 @@ Un QR appartenant à un autre commerce ne doit pas révéler les informations du
 
 Le composant de scan utilise la caméra avec `html5-qrcode` et propose une saisie manuelle de secours. La lecture QR identifie la carte ; l'ajout de points ou de tampons reste effectué par les RPC atomiques de la migration 6. Une carte bloquée peut être identifiée, mais ne peut pas recevoir d'opération de fidélité.
 
+### 11. Personnalisation de la marque commerçant
+
+**Fichier :** `20261205140000_merchant_branding_settings.sql`
+
+Ajoute les paramètres de personnalisation du commerce et les politiques de stockage nécessaires au logo. Les paramètres incluent les couleurs, le style de carte et certains textes de l'expérience client.
+
+### 12. Inscription publique et carte digitale
+
+**Fichier :** `20261205150000_public_customer_enrollment.sql`
+
+Ajoute les fonctions publiques contrôlées permettant de charger la configuration d'inscription, d'enregistrer un client depuis le parcours QR et de consulter une carte digitale via son jeton public. Le lien de carte doit être traité comme un secret : toute personne qui le possède peut l'ouvrir.
+
+### 13. Offres et droits fonctionnels
+
+**Fichier :** `20261205160000_subscription_offers_admin.sql`
+
+Ajoute le catalogue des offres standards et personnalisées, les affectations aux commerces, le suivi de la périodicité et les fonctions d'administration. Les droits fonctionnels sont évalués à partir de l'offre affectée et vérifiés côté serveur. Les quotas numériques ne doivent pas être considérés comme opérationnels sans contrôle de consommation dédié.
+
+### 14. Espace commerçant temporaire pour le support
+
+**Fichier :** `20261205170000_super_admin_merchant_workspace.sql`
+
+Ajoute les fonctions permettant à un Super Admin d'ouvrir un accès de support limité dans le temps à un commerce, de changer de commerce et de fermer la session. L'administrateur conserve son identité ; il ne se connecte pas avec les identifiants du commerçant. Les actions sont journalisées.
+
+### 15. Facturation et paiements manuels
+
+**Fichier :** `20261205180000_subscription_payments.sql`
+
+Ajoute les enregistrements internes de facturation et de paiement :
+- création d'une facture pour une période d'abonnement ;
+- calcul serveur du prix à partir de l'offre et de la remise ;
+- paiements en espèces ou par virement ;
+- paiements partiels et complets ;
+- calcul du solde restant ;
+- annulation d'un paiement avec motif et audit.
+
+Ces factures sont des outils internes de suivi et ne constituent pas des factures fiscales. Aucun paiement en ligne ni renouvellement automatique n'est ajouté par cette migration.
+
+### 16. Correction de l'accès temporaire
+
+**Fichier :** `20261205190000_fix_admin_workspace_tenant_ambiguity.sql`
+
+Remplace les fonctions de gestion de l'espace commerçant temporaire afin de qualifier les références SQL ambiguës rencontrées dans les fonctions d'administration. À appliquer après la migration 14 si elle n'a pas déjà été exécutée.
+
+### 17. Date de début et accès conditionné à une offre
+
+**Fichier :** `20261205200000_subscription_start_dates_and_access_gate.sql`
+
+**État :** migration présente dans la branche de travail de la PR19 ; ne pas la considérer comme intégrée à main tant que la PR n'est pas fusionnée.
+
+Cette migration :
+- ajoute la date de début `starts_on` à l'affectation d'abonnement ;
+- remplace la RPC d'affectation pour accepter la périodicité et la date de début ;
+- tient compte de la date de début dans le calcul des droits ;
+- rend le tableau de bord obligatoire dans les offres ;
+- retire les affectations à l'offre technique de transition afin que chaque commerce ait une offre commerciale visible.
+
+**Impact à anticiper :** après son application, les commerces existants qui n'ont pas reçu d'offre commerciale valide peuvent perdre l'accès à leur back-office. Attribuer et vérifier les offres des commerces existants avant d'appliquer cette migration sur une base en service.
+
 ---
 
 ## Procédure d'installation
@@ -290,7 +356,7 @@ Effectuer les contrôles suivants dans un environnement de développement avant 
 - Vérifier que les tables individuelles existent : `profiles`, `tenants`, `tenant_members`, `loyalty_programs`, `customers`, `loyalty_cards`, `rewards`, `loyalty_transactions`.
 - Vérifier que les tables Super Admin existent : `platform_admins`, `platform_admin_audit_logs`.
 - Vérifier que les tables collectives existent : `loyalty_networks`, `network_merchants`, `network_members`, `network_member_customers`, `network_wallets`, `network_rewards`, `network_transactions`.
-- Vérifier la présence des RPC introduites par les migrations, notamment `merchant_create_customer`, `merchant_add_points`, `merchant_add_stamp`, `merchant_redeem_reward`, `merchant_set_loyalty_card_status`, `merchant_update_reward`, `merchant_delete_reward` et `merchant_get_card_by_qr`.
+- Vérifier la présence des RPC introduites par les migrations de fidélité et d'administration, notamment `merchant_create_customer`, `merchant_add_points`, `merchant_add_stamp`, `merchant_redeem_reward`, `merchant_set_loyalty_card_status`, `merchant_update_reward`, `merchant_delete_reward`, `merchant_get_card_by_qr`, `merchant_get_feature_access`, `admin_create_subscription_invoice` et `admin_record_subscription_payment`.
 - Vérifier que RLS est activé sur les tables concernées.
 
 ### Scénarios fonctionnels
