@@ -8,6 +8,7 @@ import { getAdminDictionary } from "@/lib/i18n/admin-dictionaries";
 import { createClient } from "@/lib/supabase/server";
 import { SignOutButton } from "@/features/auth/components/sign-out-button";
 import { SubscriptionBillingManagement } from "@/features/super-admin/components/subscription-billing-management";
+import { CommercialOperationLog } from "@/features/super-admin/components/commercial-operation-log";
 
 type PageProps = { params: Promise<{ locale: string }> };
 
@@ -28,15 +29,17 @@ async function SubscriptionBillingContent({ params }: PageProps) {
     { data: offerRows, error: offersError },
     { data: invoiceRows, error: invoicesError },
     { data: paymentRows, error: paymentsError },
+    { data: operationLogRows, error: operationLogsError },
   ] = await Promise.all([
     supabase.from("tenants").select("id,name,status,phone").order("name", { ascending: true }),
     supabase.from("tenant_subscriptions").select("tenant_id,offer_id,billing_interval,status,starts_on"),
     supabase.from("subscription_offers").select("id,name,monthly_price,annual_price,monthly_discount_percent,annual_discount_percent"),
     supabase.from("subscription_invoices").select("id,tenant_id,offer_name,billing_interval,period_start,period_end,due_date,subtotal,discount_percent,total_amount,status,generation_source").order("created_at", { ascending: false }),
     supabase.from("subscription_payments").select("id,invoice_id,amount,payment_method,reference,note,received_at,status").order("received_at", { ascending: false }),
+    supabase.from("commercial_operation_logs").select("id,tenant_id,actor_user_id,action,outcome,entity_type,entity_id,reason_code,message,details,created_at").order("created_at", { ascending: false }).limit(100),
   ]);
 
-  const error = tenantsError || subscriptionsError || offersError || invoicesError || paymentsError;
+  const error = tenantsError || subscriptionsError || offersError || invoicesError || paymentsError || operationLogsError;
   const offersById = new Map((offerRows ?? []).map((offer) => [offer.id, offer]));
   const subscriptionsByTenant = new Map((subscriptionRows ?? []).map((subscription) => [subscription.tenant_id, subscription]));
   const paymentsByInvoice = new Map<string, NonNullable<typeof paymentRows>>();
@@ -84,6 +87,14 @@ async function SubscriptionBillingContent({ params }: PageProps) {
     };
   });
 
+  const merchantNames = new Map((tenantRows ?? []).map((tenant) => [tenant.id, tenant.name]));
+  const operationLogs = (operationLogRows ?? []).map((log) => ({
+    ...log,
+    outcome: log.outcome as "ok" | "ko" | "review" | "system_error",
+    details: (log.details ?? {}) as Record<string, unknown>,
+    tenant_name: log.tenant_id ? merchantNames.get(log.tenant_id) ?? null : null,
+  }));
+
   const t = getAdminDictionary(locale);
 
 
@@ -125,7 +136,7 @@ async function SubscriptionBillingContent({ params }: PageProps) {
                 {locale === "ar-TN" ? "تعذّر تحميل الاشتراكات. تأكد من تطبيق ترحيل المدفوعات." : "Impossible de charger les abonnements et paiements. Vérifiez que la migration de facturation est appliquée dans Supabase."}
               </div>
             ) : (
-              <SubscriptionBillingManagement merchants={merchants} locale={locale} />
+              <><CommercialOperationLog logs={operationLogs} locale={locale} /><SubscriptionBillingManagement merchants={merchants} locale={locale} /></>
             )}
           </div>
         </section>
