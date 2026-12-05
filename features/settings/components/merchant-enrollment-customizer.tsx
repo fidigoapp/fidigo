@@ -333,7 +333,7 @@ export function MerchantEnrollmentCustomizer({
                 <p className="text-lg font-bold" style={{ fontFamily: settings.fontStyle === "classic" ? "Georgia, serif" : "inherit" }}>{settings.welcomeTitle}</p>
                 <p className="mt-1 text-xs opacity-70">{settings.welcomeMessage}</p>
               </div>
-              <div className="overflow-hidden p-4 text-white shadow-lg" style={{ background: cardBackground, backgroundImage: pattern, backgroundSize: settings.cardPattern === "dots" ? "14px 14px" : "auto", borderRadius: cornerRadius, fontFamily: settings.fontStyle === "classic" ? "Georgia, serif" : "inherit" }}>
+              <div className="overflow-hidden p-4 shadow-lg" style={{ background: cardBackground, backgroundImage: pattern, backgroundSize: settings.cardPattern === "dots" ? "14px 14px" : "auto", color: settings.cardStyle === "minimal" ? settings.textColor : "#FFFFFF", borderRadius: cornerRadius, fontFamily: settings.fontStyle === "classic" ? "Georgia, serif" : "inherit" }}>
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-[10px] uppercase tracking-[.18em] opacity-80">{tenantName}</p>
