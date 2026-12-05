@@ -333,7 +333,6 @@ as $
        and tenant.status = 'active'
        and subscription.status = 'active'
        and offer.is_active = true
-       and offer.is_system = false
      order by membership.created_at desc
      limit 1
   ), '{}'::text[]);
