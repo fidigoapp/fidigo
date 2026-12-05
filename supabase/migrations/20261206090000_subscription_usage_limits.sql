@@ -169,8 +169,6 @@ begin
     into v_limit
     from public.tenant_subscriptions subscription
    where subscription.tenant_id = new.tenant_id
-     and subscription.status = 'active'
-     and subscription.starts_on <= (now() at time zone 'Africa/Tunis')::date
    for update;
 
   if v_limit is null then
@@ -216,8 +214,6 @@ begin
     into v_limit
     from public.tenant_subscriptions subscription
    where subscription.tenant_id = new.tenant_id
-     and subscription.status = 'active'
-     and subscription.starts_on <= (now() at time zone 'Africa/Tunis')::date
    for update;
 
   if v_limit is null then
