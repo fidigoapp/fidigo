@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import QRCode from "qrcode";
@@ -8,9 +9,20 @@ import { InstallCardPwa } from "@/features/customer-portal/components/install-ca
 
 type Props = { params: Promise<{ locale: string; token: string }> };
 
-export default async function CustomerLoyaltyCardPage({ params }: Props) {
-  const { locale, token } = await params;
+export default function CustomerLoyaltyCardPage({ params }: Props) {
+  return (
+    <Suspense fallback={<main className="grid min-h-screen place-items-center px-4 py-8"><p className="text-sm text-slate-500">Chargement de votre carte Fidigo…</p></main>}>
+      <CustomerLoyaltyCardContent params={params} />
+    </Suspense>
+  );
+}
+
+async function CustomerLoyaltyCardContent({ params }: Props) {
+  // This route contains request-specific data (a private customer-card token,
+  // Supabase data and a generated QR). Keep it behind Suspense so Next.js can
+  // stream the static shell instead of blocking prerendering/navigation.
   await connection();
+  const { locale, token } = await params;
   if (!isLocale(locale) || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(token)) notFound();
 
   const supabase = await createClient();
