@@ -441,7 +441,7 @@ Cette migration renforce trois fondations :
 ### Journal commercial unifié
 - `commercial_operation_logs` conserve le résultat (`ok`, `ko`, `review`, `system_error`), l'action, le commerce, l'administrateur, le motif, le message, les détails et une référence de corrélation.
 - Les créations et mises à jour de factures et de paiements sont journalisées automatiquement par des triggers SQL.
-- `admin_log_commercial_operation(...)` permet au serveur d'enregistrer un refus ou une erreur après l'échec de la transaction métier. Il est réservé aux Super Admins.
+- `admin_log_commercial_operation(...)` permet au serveur d'enregistrer un refus ou une erreur après l'échec de la transaction métier. Il est réservé aux Super Admins.\n- `admin_upsert_and_assign_custom_subscription_offer(...)` crée/modifie une offre personnalisée et réalise son affectation ainsi que sa première facture dans une seule transaction : en cas d'échec, l'ensemble est annulé.
 - Les journaux sont consultables par les Super Admins via RLS ; aucune écriture directe depuis le navigateur n'est autorisée.
 
 **Limite de cette étape :** cette migration crée les fondations et journalise les événements financiers persistés ainsi que les changements d'abonnement. Les actions serveur doivent encore appeler explicitement `admin_log_commercial_operation(...)` pour rendre persistants les refus de validation et les erreurs qui surviennent avant une écriture SQL. L'écran de consultation du journal et le suivi des exécutions Cron restent à livrer.
