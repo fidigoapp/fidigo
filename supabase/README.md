@@ -569,3 +569,10 @@ Les prix et remises sont lus depuis l'offre active côté PostgreSQL. Chaque fac
 ## Téléphone de contact du commerce
 
 La migration `20261205220000_merchant_contact_phone.sql` ajoute `tenants.phone`, reprend le téléphone du compte propriétaire lorsqu'il est disponible et fournit `admin_update_merchant_phone(...)` pour modifier le contact depuis le Super Admin. La modale des échéances en retard permet d'enregistrer le numéro et de lancer l'appel via le lien `tel:`. Appliquer cette migration après les migrations 17 et 18, dans l'ordre chronologique, après intégration de la branche.
+
+
+## 21. Contrat tarifaire et journal commercial
+
+La migration `20261205230000_commercial_contracts_and_audit.sql` (branche PR #19) fige le tarif et la remise convenus dans `tenant_subscriptions`, conserve l'historique avant/après dans `tenant_subscription_history` et crée `commercial_operation_logs` pour la traçabilité unifiée. Les factures automatiques utilisent désormais le tarif contractuel de l'abonnement.
+
+Les triggers journalisent les insertions/mises à jour de factures et paiements. La RPC `admin_log_commercial_operation(...)` est destinée aux actions serveur pour journaliser les refus et erreurs après rollback. L'écran Super Admin de consultation, l'appel systématique de cette RPC depuis chaque action serveur et le monitoring détaillé des exécutions Cron restent à compléter. Appliquer après les migrations 17, 18 et 19, dans l'ordre, et uniquement après intégration de la PR #19.
