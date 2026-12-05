@@ -57,7 +57,8 @@ flowchart TB
 | `tenants` | Commerces inscrits | nom, slug, statut `pending` / `active` / `suspended` |
 | `tenant_members` | Appartenance utilisateur-commerce | utilisateur, commerce, rôle et statut |
 | `platform_admins` | Administrateurs de la plateforme | compte autorisé, actif/inactif |
-| `platform_admin_audit_logs` | Journal des actions Super Admin | auteur, action, cible et métadonnées |\n| `subscription_offers` | Catalogue des offres standards et personnalisées | prix mensuel/annuel, remises distinctes, fonctionnalités, statut et commerce cible pour une offre personnalisée |
+| `platform_admin_audit_logs` | Journal des actions Super Admin | auteur, action, cible et métadonnées |
+| `subscription_offers` | Catalogue des offres standards et personnalisées | prix mensuel/annuel, remises distinctes, fonctionnalités, statut et commerce cible pour une offre personnalisée |
 
 ### Fidélité individuelle
 
@@ -312,7 +313,8 @@ Les migrations doivent être appliquées dans l'ordre chronologique de leur pré
 | 9 | `20261205120000_reward_management.sql` | Modification et suppression contrôlée des récompenses |
 | 10 | `20261205130000_merchant_qr_card_lookup.sql` | Recherche sécurisée d'une carte à partir de son QR token |
 | 11 | `20261205140000_merchant_branding_settings.sql` | Préférences visuelles par commerce et stockage sécurisé des logos |
-| 12 | `20261205150000_public_customer_enrollment.sql` | Inscription publique, jeton de carte personnel et lecture publique limitée de la carte |\n| 13 | `20261205160000_subscription_offers_admin.sql` | Catalogue Super Admin des offres standards/personnalisées, prix, remises, activation/désactivation, suppression et audit |
+| 12 | `20261205150000_public_customer_enrollment.sql` | Inscription publique, jeton de carte personnel et lecture publique limitée de la carte |
+| 13 | `20261205160000_subscription_offers_admin.sql` | Catalogue Super Admin des offres standards/personnalisées, prix, remises, activation/désactivation, suppression et audit |
 
 ### Procédure d'application
 
@@ -342,7 +344,10 @@ Pour une base existante, vérifier l'historique réel des migrations déjà exé
 | `merchant_set_loyalty_card_status(...)` | Bloquer/débloquer une carte | carte appartenant au commerce actif |
 | `merchant_update_reward(...)` | Modifier une récompense | récompense du commerce et valeurs valides |
 | `merchant_delete_reward(...)` | Supprimer une récompense | suppression uniquement si aucune transaction ne la référence |
-| `merchant_get_card_by_qr(...)` | Retrouver une carte avec son QR token | utilisateur connecté, commerce actif, membership actif et token correspondant |\n| `admin_upsert_subscription_offer(...)` | Créer/modifier une offre standard ou personnalisée | Super Admin actif, prix/remises/fonctionnalités validés, commerce requis pour une offre personnalisée et audit |\n| `admin_set_subscription_offer_status(...)` | Activer/désactiver une offre | Super Admin actif et audit |\n| `admin_delete_subscription_offer(...)` | Supprimer une offre | Super Admin actif et audit |
+| `merchant_get_card_by_qr(...)` | Retrouver une carte avec son QR token | utilisateur connecté, commerce actif, membership actif et token correspondant |
+| `admin_upsert_subscription_offer(...)` | Créer/modifier une offre standard ou personnalisée | Super Admin actif, prix/remises/fonctionnalités validés, commerce requis pour une offre personnalisée et audit |
+| `admin_set_subscription_offer_status(...)` | Activer/désactiver une offre | Super Admin actif et audit |
+| `admin_delete_subscription_offer(...)` | Supprimer une offre | Super Admin actif et audit |
 
 Les signatures SQL exactes et les droits `GRANT/REVOKE` font foi dans les fichiers de migration. Ce tableau est un index fonctionnel, pas un remplacement des définitions SQL.
 
