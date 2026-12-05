@@ -17,8 +17,9 @@ export default async function PublicEnrollmentPage({ params }: Props) {
   if (error || !data || typeof data !== "object") notFound();
 
   const config = data as {
-    tenantName: string; tenantSlug: string; programName: string | null;
-    programType: "points" | "stamps"; logoUrl: string | null; settings: unknown;
+    tenantName: string; tenantSlug: string;
+    programs: { id: string; name: string; programType: "points" | "stamps"; pointsPerTnd: number; stampsTarget: number; description: string | null; versionNumber: number; rewards: { name: string; description: string | null; pointsCost: number | null; stampsCost: number | null }[] }[];
+    logoUrl: string | null; settings: unknown;
   };
-  return <PublicEnrollmentForm locale={locale} slug={config.tenantSlug} tenantName={config.tenantName} programName={config.programName} programType={config.programType} logoUrl={config.logoUrl} settings={normalizeMerchantBranding(config.settings)} />;
+  return <PublicEnrollmentForm locale={locale} slug={config.tenantSlug} tenantName={config.tenantName} programs={config.programs} logoUrl={config.logoUrl} settings={normalizeMerchantBranding(config.settings)} />;
 }
