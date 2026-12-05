@@ -49,7 +49,7 @@ type MerchantCustomersProps = {
 };
 
 function CustomerDetails({
-  customer, rewards, programType, locale, stampsTarget, canUseScanner,
+  customer, rewards, programType, locale, stampsTarget, canUseScanner, canUseRewards,
 }: {
   customer: Customer;
   rewards: Reward[];
@@ -57,6 +57,7 @@ function CustomerDetails({
   locale: "fr" | "ar-TN";
   stampsTarget: number;
   canUseScanner: boolean;
+  canUseRewards: boolean;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -204,7 +205,7 @@ function CustomerDetails({
                 </Button>
               )}
             </div>
-            <div className="border-t pt-4">
+            {canUseRewards ? <div className="border-t pt-4">
               <p className="mb-2 text-sm font-semibold">{isFrench ? "Utiliser une récompense" : "استعمال مكافأة"}</p>
               <div className="flex items-end gap-2">
                 <label className="min-w-0 flex-1 text-xs font-medium">
@@ -228,7 +229,7 @@ function CustomerDetails({
               {availableRewards.length === 0 ? (
                 <p className="mt-2 text-xs text-muted-foreground">{isFrench ? "Aucune récompense configurée pour ce programme." : "ما فماش مكافآت مهيّأة للبرنامج."}</p>
               ) : null}
-            </div>
+            </div> : null}
           </div>
         ) : (
           <p className="rounded-lg bg-muted p-3 text-sm text-muted-foreground">
@@ -241,7 +242,7 @@ function CustomerDetails({
   );
 }
 
-export function MerchantCustomers({ locale, programType, stampsTarget, customers, rewards, showRewardCreation = true, canCreateCustomer = true, canUseScanner = true, totalCustomers, currentPage, pageSize, initialSearch, initialStatus }: MerchantCustomersProps) {
+export function MerchantCustomers({ locale, programType, stampsTarget, customers, rewards, showRewardCreation = true, canCreateCustomer = true, canUseScanner = true, canUseRewards = true, totalCustomers, currentPage, pageSize, initialSearch, initialStatus }: MerchantCustomersProps) {
   const router = useRouter();
   const pathname = usePathname();
   const [isPending, startTransition] = useTransition();
@@ -450,7 +451,7 @@ export function MerchantCustomers({ locale, programType, stampsTarget, customers
           </CardContent>
         </Card>
         {selectedCustomer ? (
-          <CustomerDetails key={selectedCustomer.id} customer={selectedCustomer} rewards={rewards} programType={programType} locale={locale} stampsTarget={stampsTarget} canUseScanner={canUseScanner} />
+          <CustomerDetails key={selectedCustomer.id} customer={selectedCustomer} rewards={rewards} programType={programType} locale={locale} stampsTarget={stampsTarget} canUseScanner={canUseScanner} canUseRewards={canUseRewards} />
         ) : (
           <Card className="flex min-h-64 items-center justify-center shadow-sm">
             <CardContent className="text-center text-sm text-muted-foreground">{isFrench ? "Sélectionnez un client pour voir sa carte." : "اختار حريف باش تشوف بطاقتو."}</CardContent>
