@@ -462,7 +462,7 @@ Le trigger de journalisation des paiements utilise une expression `CASE` SQL sur
 - `NULL` signifie illimité ; les limites sont des entiers strictement positifs.
 - Un trigger contrôle le nombre de clients distincts dans `customers`, tous programmes confondus.
 - Un trigger contrôle le nombre total de programmes, actifs ou désactivés.
-- Les contrôles sont faits dans PostgreSQL et sérialisés par commerce pour empêcher les dépassements concurrents.
+- Les contrôles sont faits dans PostgreSQL et sérialisés par commerce pour empêcher les dépassements concurrents. La RPC `merchant_get_usage_limits()` expose uniquement les deux plafonds à l'espace commerçant sans ouvrir la table des abonnements.
 
 ### 22. Gestion des offres avec quotas
 
@@ -475,5 +475,5 @@ Ajoute les RPC Super Admin qui enregistrent les deux limites avec l'offre. La cr
 
 **Fichier :** `20261206110000_merchant_primary_program_setup.sql`
 
-Ajoute la RPC authentifiée `merchant_update_primary_loyalty_program`. Le commerce est résolu depuis l'adhésion de l'utilisateur connecté ; aucun identifiant de commerce n'est fourni par le navigateur. Le commerçant configure le nom, le mode points/tampons, les paramètres et la description de la récompense du programme initial. Le type du programme ne peut plus être changé après l'émission d'une carte client.
+Ajoute la RPC authentifiée `merchant_update_primary_loyalty_program`. Le commerce est résolu depuis l'adhésion de l'utilisateur connecté ; aucun identifiant de commerce n'est fourni par le navigateur. Le commerçant configure le nom, le mode points/tampons, les paramètres et la description de la récompense du programme initial. La colonne `setup_completed_at` permet d'afficher une invitation de configuration sur le tableau de bord lors de la première connexion. Le type du programme ne peut plus être changé après l'émission d'une carte client.
 
