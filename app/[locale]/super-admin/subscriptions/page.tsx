@@ -69,6 +69,7 @@ async function SubscriptionBillingContent({ params }: PageProps) {
       starts_on: subscription?.starts_on ?? null,
       invoices: invoices.map((invoice) => ({
         ...invoice,
+        generation_source: invoice.generation_source as "manual" | "assignment" | "recurring",
         subtotal: Number(invoice.subtotal),
         discount_percent: Number(invoice.discount_percent),
         total_amount: Number(invoice.total_amount),
