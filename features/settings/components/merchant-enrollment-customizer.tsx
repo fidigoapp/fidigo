@@ -34,8 +34,8 @@ export function MerchantEnrollmentCustomizer({
 }: Props) {
   const fr = locale === "fr";
   const canBrand = features.includes("branding");
-  const canEnrollment = features.includes("qr_enrollment") && features.includes("enrollment_customization");
-  const canInstall = features.includes("pwa_install");
+  const canEnrollment = features.includes("branding") && features.includes("qr_enrollment") && features.includes("enrollment_customization");
+  const canInstall = features.includes("branding") && features.includes("pwa_install");
   const [settings, setSettings] = useState<MerchantBrandingSettings>(() => normalizeMerchantBranding(initialSettings));
   const [logoUrl, setLogoUrl] = useState(initialLogoUrl ?? "");
   const [logoPreviewUrl, setLogoPreviewUrl] = useState(initialLogoUrl ?? "");
