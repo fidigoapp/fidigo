@@ -133,7 +133,7 @@ language sql
 stable
 security definer
 set search_path = public, pg_temp
-as $
+as $$
   select subscription.contract_max_programs, subscription.contract_max_customers
     from public.tenant_members membership
     join public.tenants tenant on tenant.id = membership.tenant_id
@@ -145,7 +145,7 @@ as $
      and subscription.starts_on <= (now() at time zone 'Africa/Tunis')::date
    order by membership.created_at desc
    limit 1;
-$;
+$$;
 
 revoke all on function public.merchant_get_usage_limits() from public, anon;
 grant execute on function public.merchant_get_usage_limits() to authenticated;
