@@ -133,8 +133,10 @@ Certaines fonctionnalités ont des dépendances : l'ajout manuel nécessite la g
 
 Une affectation remplace l'offre courante du commerce. Une offre personnalisée est réservée à un seul commerce et est attribuée lors de sa création lorsqu'elle est active.
 
-### 6.2 Créer une facture interne
-Le Super Admin sélectionne un commerce disposant d'une offre active, puis crée un enregistrement pour une période donnée : début de période, fin de période et date limite de paiement. Le montant et la remise sont calculés côté serveur à partir de l'offre et de la périodicité.
+### 6.2 Génération automatique des factures
+L'affectation d'une offre standard ou personnalisée crée automatiquement la première facture pour la période commençant à `starts_on`. La date de fin est calculée selon la périodicité mensuelle ou annuelle. Une tâche quotidienne Supabase `pg_cron` crée ensuite le cycle suivant le lendemain de la fin de la période précédente. La date limite de chaque facture est fixée à 15 jours après la fin de sa période.
+
+Le générateur est idempotent : une même période d'un commerce ne produit pas deux factures actives. Il continue à générer les cycles suivants même si des factures antérieures restent impayées. Les montants et remises sont calculés côté PostgreSQL à partir de l'offre courante et enregistrés en instantané sur chaque facture. Les paiements restent manuels (espèces ou virement) ; aucune suspension automatique n'est déclenchée par un retard.
 
 ### 6.3 Enregistrer un paiement
 Modes actuellement disponibles :
@@ -166,7 +168,7 @@ Ces alertes sont calculées lorsque la page est chargée ou actualisée. Elles n
 ### 6.6 Limites importantes
 - Les factures sont des enregistrements internes de suivi. Elles ne sont pas envoyées automatiquement et ne constituent pas des factures fiscales.
 - Aucun paiement en ligne n'est actuellement disponible.
-- Aucun prélèvement automatique, renouvellement automatique ou rapprochement bancaire n'est à annoncer.
+- Aucun prélèvement bancaire ni débit automatique n'est disponible. La génération automatique des factures récurrentes est distincte du paiement automatique.
 - Un retard est signalé dans le suivi ; il ne provoque pas automatiquement une suspension.
 - Les remboursements, avoirs, reçus fiscaux PDF, notifications et relances automatiques ne sont pas disponibles dans le périmètre actuel.
 
@@ -197,7 +199,8 @@ Langues :
 | Fonction | État |
 |---|---|
 | Paiement en ligne | À intégrer |
-| Renouvellement automatique | Non disponible |
+| Génération automatique des factures mensuelles/annuelles | Codée dans la migration 18 de la PR19 ; à migrer et tester |
+| Prélèvement / débit automatique | Non disponible |
 | Facture fiscale / PDF comptable | Non disponible |
 | Envoi automatique de factures | Non disponible |
 | Relances e-mail/SMS de paiement | Non disponible |
