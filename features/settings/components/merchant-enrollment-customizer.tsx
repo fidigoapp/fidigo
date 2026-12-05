@@ -39,11 +39,13 @@ export function MerchantEnrollmentCustomizer({
   const [logoPending, startLogoTransition] = useTransition();
   const [qr, setQr] = useState("");
   const [copied, setCopied] = useState(false);
+  const [origin, setOrigin] = useState("https://fidigo.app");
 
-  const enrollmentUrl = useMemo(() => {
-    const origin = typeof window === "undefined" ? "https://fidigo.app" : window.location.origin;
-    return origin + "/" + locale + "/inscription/" + tenantSlug;
-  }, [locale, tenantSlug]);
+  useEffect(() => {
+    setOrigin(window.location.origin);
+  }, []);
+
+  const enrollmentUrl = useMemo(() => origin + "/" + locale + "/inscription/" + tenantSlug, [origin, locale, tenantSlug]);
 
   useEffect(() => {
     let alive = true;
