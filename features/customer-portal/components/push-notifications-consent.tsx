@@ -26,8 +26,19 @@ export function PushNotificationsConsent({ locale, publicToken, brandColor }: Pr
     if (!available) return;
     setPermission(Notification.permission);
     navigator.serviceWorker.register("/sw.js")
-      .then((registration) => registration.pushManager.getSubscription())
-      .then((subscription) => setSubscribed(Boolean(subscription)))
+      .then(async (registration) => {
+        const subscription = await registration.pushManager.getSubscription();
+        if (!subscription) {
+          setSubscribed(false);
+          return;
+        }
+        const supabase = createClient();
+        const { data } = await supabase.rpc("public_has_push_subscription", {
+          p_public_token: publicToken,
+          p_endpoint: subscription.endpoint,
+        });
+        setSubscribed(data === true);
+      })
       .catch(() => setFeedback(isFrench ? "Les notifications ne sont pas disponibles sur ce navigateur." : "الإشعارات موش متوفرة على المتصفح هذا."));
   }, [isFrench]);
 
@@ -47,7 +58,8 @@ export function PushNotificationsConsent({ locale, publicToken, brandColor }: Pr
         return;
       }
       const registration = await navigator.serviceWorker.ready;
-      const subscription = await registration.pushManager.subscribe({
+      const existingSubscription = await registration.pushManager.getSubscription();
+      const subscription = existingSubscription ?? await registration.pushManager.subscribe({
         userVisibleOnly: true,
         applicationServerKey: decodeVapidKey(vapidKey),
       });
@@ -86,8 +98,9 @@ export function PushNotificationsConsent({ locale, publicToken, brandColor }: Pr
           p_public_token: publicToken,
           p_endpoint: subscription.endpoint,
         });
-        await subscription.unsubscribe();
       }
+      // A browser has one PushSubscription per origin. Keep the endpoint active
+      // because the same browser may be subscribed to other Fidigo merchants.
       setSubscribed(false);
       setFeedback(isFrench ? "Notifications désactivées." : "الإشعارات تعطّلت.");
     } catch {
