@@ -92,7 +92,79 @@ async function sendCampaign(campaignId: string) {
   const { data: subscriptions, error: subscriptionsError } = await subscriptionsQuery;
   if (subscriptionsError) throw subscriptionsError;
 
-  const recipients = (subscriptions ?? []) as PushSubscriptionRow[];
+  let recipients = (subscriptions ?? []) as PushSubscriptionRow[];
+  const customerIds = [...new Set(recipients.map((row) => row.customer_id))];
+  const explicitCustomerIds = Array.isArray(typedCampaign.audience_filter?.customer_ids)
+    ? typedCampaign.audience_filter.customer_ids.filter((id) => typeof id === "string")
+    : [];
+  const inactiveDays = Number.isInteger(typedCampaign.audience_filter?.inactive_days)
+    ? Number(typedCampaign.audience_filter.inactive_days)
+    : null;
+  const minPoints = Number.isInteger(typedCampaign.audience_filter?.min_points)
+    ? Number(typedCampaign.audience_filter.min_points)
+    : null;
+  const maxPoints = Number.isInteger(typedCampaign.audience_filter?.max_points)
+    ? Number(typedCampaign.audience_filter.max_points)
+    : null;
+  const birthdayWithinDays = Number.isInteger(typedCampaign.audience_filter?.birthday_within_days)
+    ? Number(typedCampaign.audience_filter.birthday_within_days)
+    : null;
+
+  if (customerIds.length > 0 && (explicitCustomerIds.length > 0 || inactiveDays !== null || minPoints !== null || maxPoints !== null || birthdayWithinDays !== null)) {
+    const [customersResult, cardsResult, transactionsResult] = await Promise.all([
+      supabase.from("customers").select("id, birth_date, created_at").eq("tenant_id", typedCampaign.tenant_id).in("id", customerIds),
+      supabase.from("loyalty_cards").select("customer_id, points_balance").eq("tenant_id", typedCampaign.tenant_id).eq("status", "active").in("customer_id", customerIds),
+      supabase.from("loyalty_transactions").select("created_at, loyalty_card_id").eq("tenant_id", typedCampaign.tenant_id).in("loyalty_card_id",
+        (await supabase.from("loyalty_cards").select("id").eq("tenant_id", typedCampaign.tenant_id).in("customer_id", customerIds)).data?.map((card) => card.id) ?? []
+      ).order("created_at", { ascending: false }),
+    ]);
+    if (customersResult.error) throw customersResult.error;
+    if (cardsResult.error) throw cardsResult.error;
+    if (transactionsResult.error) throw transactionsResult.error;
+
+    const customerById = new Map((customersResult.data ?? []).map((customer) => [customer.id, customer]));
+    const pointsByCustomer = new Map<string, number>();
+    for (const card of cardsResult.data ?? []) {
+      pointsByCustomer.set(card.customer_id, (pointsByCustomer.get(card.customer_id) ?? 0) + card.points_balance);
+    }
+    const lastVisitByCustomer = new Map<string, string>();
+    const cardOwnerById = new Map<string, string>();
+    const allCardsResult = await supabase.from("loyalty_cards").select("id, customer_id").eq("tenant_id", typedCampaign.tenant_id).in("customer_id", customerIds);
+    if (allCardsResult.error) throw allCardsResult.error;
+    for (const card of allCardsResult.data ?? []) cardOwnerById.set(card.id, card.customer_id);
+    for (const transaction of transactionsResult.data ?? []) {
+      const ownerId = cardOwnerById.get(transaction.loyalty_card_id);
+      if (ownerId && !lastVisitByCustomer.has(ownerId)) lastVisitByCustomer.set(ownerId, transaction.created_at);
+    }
+
+    const now = new Date();
+    const birthdayMatches = (birthDate: string | null, days: number) => {
+      if (!birthDate) return false;
+      const [, monthText, dayText] = birthDate.match(/^(\\d{4})-(\\d{2})-(\\d{2})$/) ?? [];
+      if (!monthText || !dayText) return false;
+      for (let offset = 0; offset <= days; offset += 1) {
+        const candidate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + offset));
+        if (candidate.getUTCMonth() + 1 === Number(monthText) && candidate.getUTCDate() === Number(dayText)) return true;
+      }
+      return false;
+    };
+
+    recipients = recipients.filter((recipient) => {
+      const customer = customerById.get(recipient.customer_id);
+      if (!customer) return false;
+      if (explicitCustomerIds.length > 0 && !explicitCustomerIds.includes(recipient.customer_id)) return false;
+      const points = pointsByCustomer.get(recipient.customer_id) ?? 0;
+      if (minPoints !== null && points < minPoints) return false;
+      if (maxPoints !== null && points > maxPoints) return false;
+      if (inactiveDays !== null) {
+        const lastVisit = lastVisitByCustomer.get(recipient.customer_id) ?? customer.created_at;
+        if (new Date(lastVisit).getTime() > Date.now() - inactiveDays * 24 * 60 * 60 * 1000) return false;
+      }
+      if (birthdayWithinDays !== null && !birthdayMatches(customer.birth_date, birthdayWithinDays)) return false;
+      return true;
+    });
+  }
+
   const { data: previousDeliveries, error: previousError } = await supabase
     .from("push_campaign_deliveries")
     .select("subscription_id")
