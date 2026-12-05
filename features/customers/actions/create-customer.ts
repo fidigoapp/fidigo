@@ -13,6 +13,7 @@ export async function createCustomerAction(input: {
   phone: string;
   birthDate: string;
   email?: string;
+  programIds: string[];
 }): Promise<CreateCustomerResult> {
   if (!(await merchantHasFeature("customers")) || !(await merchantHasFeature("manual_customer_add"))) return { success: false, message: "La gestion et l'ajout manuel des clients ne sont pas inclus dans votre offre." };
   const fullName = input.fullName.trim();
@@ -56,6 +57,7 @@ export async function createCustomerAction(input: {
     p_phone: phone,
     p_birth_date: birthDate,
     p_email: email,
+    p_program_ids: input.programIds,
   });
 
   if (error || typeof data !== "string") {
