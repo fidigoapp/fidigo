@@ -79,7 +79,7 @@ export function PublicEnrollmentForm({ locale, slug, tenantName, programs, logoU
                       <span className="block font-semibold text-slate-900">{program.name}</span>
                       <span className="mt-1 block text-xs font-medium text-indigo-700">{program.programType === "points" ? (fr ? program.pointsPerTnd + " point(s) par dinar dépensé" : program.pointsPerTnd + " نقطة لكل دينار") : (fr ? program.stampsTarget + " tampons pour la récompense" : program.stampsTarget + " طابع للمكافأة")}</span>
                       {program.description ? <span className="mt-2 block text-sm leading-5 text-slate-600">{program.description}</span> : null}
-                      {program.rewards.length ? <span className="mt-2 block text-xs text-slate-500">{fr ? "Récompenses : " : "المكافآت: "}{program.rewards.map((reward) => reward.name).join(" · ")}</span> : null}
+                      {program.rewards.length ? <span className="mt-2 block text-xs text-slate-500">{fr ? "Récompenses : " : "المكافآت: "}{program.rewards.map((reward) => reward.name + " (" + (program.programType === "points" ? reward.pointsCost : reward.stampsCost) + ")").join(" · ")}</span> : null}
                     </span>
                   </span>
                 </label>
@@ -93,7 +93,7 @@ export function PublicEnrollmentForm({ locale, slug, tenantName, programs, logoU
           {message ? <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{message}</p> : null}
           <button type="submit" disabled={pending || selectedProgramIds.length === 0} className="flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:opacity-90 disabled:opacity-60" style={{ background: settings.brandColor }}>
             {pending ? <LoaderCircle className="size-4 animate-spin" /> : <ArrowRight className="size-4" />}
-            {pending ? labels.loading : (fr ? "Créer mes " + selectedProgramIds.length + " carte(s)" : "إنشاء " + selectedProgramIds.length + " بطاقة")}
+            {pending ? labels.loading : (fr ? (selectedProgramIds.length === 1 ? "Créer ma carte" : "Créer mes " + selectedProgramIds.length + " cartes") : (selectedProgramIds.length === 1 ? "إنشاء بطاقتي" : "إنشاء " + selectedProgramIds.length + " بطاقات"))}
           </button>
           <p className="text-center text-[11px] text-slate-400">{fr ? "Aucune application à télécharger." : "ما يلزمك حتى تطبيق تحمّلو."}</p>
         </form>
