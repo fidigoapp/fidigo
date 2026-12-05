@@ -4,6 +4,23 @@
 
 begin;
 
+-- A cancelled invoice still reserves its period. Re-creating it silently would
+-- hide a previous cancellation and could double-bill a merchant.
+do $
+begin
+  if exists (
+    select 1 from public.subscription_invoices
+     group by tenant_id, period_start, period_end
+    having count(*) > 1
+  ) then
+    raise exception 'Duplicate invoice periods exist, including cancelled invoices. Reconcile them manually before applying commercial hardening.';
+  end if;
+end;
+$;
+drop index if exists public.subscription_invoices_period_unique_idx;
+create unique index subscription_invoices_period_unique_idx
+  on public.subscription_invoices (tenant_id, period_start, period_end);
+
 -- Keep the agreed price stable even if the public offer catalogue changes later.
 alter table public.tenant_subscriptions
   add column if not exists contract_offer_name text,
@@ -21,6 +38,11 @@ update public.tenant_subscriptions subscription
    and (subscription.contract_offer_name is null
      or subscription.contract_amount is null
      or subscription.contract_discount_percent is null);
+
+alter table public.tenant_subscriptions
+  alter column contract_offer_name set not null,
+  alter column contract_amount set not null,
+  alter column contract_discount_percent set not null;
 
 alter table public.tenant_subscriptions
   add constraint tenant_subscriptions_contract_amount_check
