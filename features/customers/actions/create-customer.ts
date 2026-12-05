@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { merchantHasFeature } from "@/features/subscriptions/data/get-merchant-feature-access";
 
 export type CreateCustomerResult =
   | { success: true; cardId: string; message: string }
@@ -13,6 +14,7 @@ export async function createCustomerAction(input: {
   birthDate: string;
   email?: string;
 }): Promise<CreateCustomerResult> {
+  if (!(await merchantHasFeature("manual_customer_add"))) return { success: false, message: "Cette fonctionnalité n'est pas incluse dans votre offre." };
   const fullName = input.fullName.trim();
   const compactPhone = input.phone.trim().replace(/[\s-]/g, "");
   const phone = compactPhone.startsWith("+216") ? compactPhone.slice(4) : compactPhone;
