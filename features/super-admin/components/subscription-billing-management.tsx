@@ -121,6 +121,7 @@ export function SubscriptionBillingManagement({
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [phoneDraft, setPhoneDraft] = useState("");
+  const [paymentRequestKey, setPaymentRequestKey] = useState("");
 
   const today = todayTunis();
   const offers = useMemo(() => [...new Set(merchants.map((merchant) => merchant.offer_name).filter((value): value is string => Boolean(value)))].sort(), [merchants]);
@@ -182,7 +183,7 @@ export function SubscriptionBillingManagement({
     const result = await action(new FormData(event.currentTarget));
     setBusy(false); setFeedback(result.message || t.error);
     if (result.success) {
-      if (invoiceId) setOpenPaymentFor(null);
+      if (invoiceId) { setOpenPaymentFor(null); setPaymentRequestKey(crypto.randomUUID()); }
       router.refresh();
     }
   }
@@ -236,7 +237,7 @@ export function SubscriptionBillingManagement({
               <div><p className="text-[10px] text-slate-400">Montant facture</p><p className="text-sm font-semibold">{money(invoice.total_amount)} TND</p></div>
               <div><p className="text-[10px] text-slate-400">Déjà payé</p><p className="text-sm font-semibold">{money(paidAmount(invoice))} TND</p></div>
               <div><p className="text-[10px] text-slate-400">Reste · échéance</p><p className="text-sm font-bold text-rose-700">{money(remaining)} TND</p><p className="text-xs text-slate-500">{date(invoice.due_date)} · {days} j de retard</p></div>
-              <button type="button" onClick={() => { setSelectedMerchantId(merchant.id); setSelectedOverdueInvoiceId(invoice.id); setOpenPaymentFor(invoice.id); setFeedback(""); setPhoneDraft(merchant.phone ?? ""); setShowOverdueModal(true); }} className="inline-flex h-9 items-center justify-center rounded-lg border border-rose-200 px-3 text-xs font-semibold text-rose-700 hover:bg-rose-50">Voir le détail</button>
+              <button type="button" onClick={() => { setSelectedMerchantId(merchant.id); setSelectedOverdueInvoiceId(invoice.id); setOpenPaymentFor(invoice.id); setFeedback(""); setPhoneDraft(merchant.phone ?? ""); setPaymentRequestKey(crypto.randomUUID()); setShowOverdueModal(true); }} className="inline-flex h-9 items-center justify-center rounded-lg border border-rose-200 px-3 text-xs font-semibold text-rose-700 hover:bg-rose-50">Voir le détail</button>
             </article>)}
           </div>}
         </section>
@@ -310,6 +311,7 @@ export function SubscriptionBillingManagement({
                   <h3 className="mb-3 text-sm font-bold text-slate-900">Enregistrer un règlement</h3>
                   <form onSubmit={(event) => submitAction(event, recordSubscriptionPaymentAction, selectedOverdueInvoice.id)} className="grid gap-3 sm:grid-cols-2">
                     <input type="hidden" name="invoiceId" value={selectedOverdueInvoice.id} />
+                    <input type="hidden" name="idempotencyKey" value={paymentRequestKey} />
                     <label className={labelClass}>Montant à recevoir (TND)<input className={inputClass} type="number" name="amount" min="0.001" max={remainingAmount(selectedOverdueInvoice).toFixed(3)} step="0.001" defaultValue={remainingAmount(selectedOverdueInvoice).toFixed(3)} required /></label>
                     <label className={labelClass}>Mode de paiement<select className={inputClass} name="paymentMethod" defaultValue="cash"><option value="cash">Espèces</option><option value="bank_transfer">Virement bancaire</option></select></label>
                     <label className={labelClass}>Date de réception<input className={inputClass} type="datetime-local" name="receivedAt" /></label>
