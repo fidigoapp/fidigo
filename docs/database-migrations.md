@@ -304,7 +304,7 @@ Ajoute les enregistrements internes de facturation et de paiement :
 - calcul du solde restant ;
 - annulation d'un paiement avec motif et audit.
 
-Ces factures sont des outils internes de suivi et ne constituent pas des factures fiscales. Aucun paiement en ligne ni renouvellement automatique n'est ajouté par cette migration.
+Ces factures sont des outils internes de suivi et ne constituent pas des factures fiscales. Cette migration initiale introduisait une création manuelle ; la migration 18 la remplace par la génération automatique à l'affectation et à chaque cycle. Aucun paiement en ligne ni prélèvement automatique n'est ajouté.
 
 ### 16. Correction de l'accès temporaire
 
@@ -357,7 +357,7 @@ Effectuer les contrôles suivants dans un environnement de développement avant 
 - Vérifier que les tables individuelles existent : `profiles`, `tenants`, `tenant_members`, `loyalty_programs`, `customers`, `loyalty_cards`, `rewards`, `loyalty_transactions`.
 - Vérifier que les tables Super Admin existent : `platform_admins`, `platform_admin_audit_logs`.
 - Vérifier que les tables collectives existent : `loyalty_networks`, `network_merchants`, `network_members`, `network_member_customers`, `network_wallets`, `network_rewards`, `network_transactions`.
-- Vérifier la présence des RPC introduites par les migrations de fidélité et d'administration, notamment `merchant_create_customer`, `merchant_add_points`, `merchant_add_stamp`, `merchant_redeem_reward`, `merchant_set_loyalty_card_status`, `merchant_update_reward`, `merchant_delete_reward`, `merchant_get_card_by_qr`, `merchant_get_feature_access`, `admin_create_subscription_invoice` et `admin_record_subscription_payment`.
+- Vérifier la présence des RPC introduites par les migrations de fidélité et d'administration, notamment `merchant_create_customer`, `merchant_add_points`, `merchant_add_stamp`, `merchant_redeem_reward`, `merchant_set_loyalty_card_status`, `merchant_update_reward`, `merchant_delete_reward`, `merchant_get_card_by_qr`, `merchant_get_feature_access`, `generate_due_subscription_invoices`, `admin_record_subscription_payment` et `admin_void_subscription_payment`.
 - Vérifier que RLS est activé sur les tables concernées.
 
 ### Scénarios fonctionnels
