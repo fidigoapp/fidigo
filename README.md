@@ -1,49 +1,89 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Fidigo.app
 
-## Getting Started
+Fidigo est une plateforme SaaS de fidélité digitale pour les commerces en Tunisie. Les clients rejoignent un programme et consultent leur carte depuis un navigateur, grâce à un QR code, sans application native à installer.
 
-First, run the development server:
+## Fonctionnalités
+
+### Espace commerçant
+- Programme de fidélité à points ou à tampons.
+- Gestion des clients et des cartes digitales.
+- Inscription client par QR code et ajout manuel selon les droits de l'offre.
+- Scanner QR, attribution de points/tampons et utilisation de récompenses.
+- Historique des opérations.
+- Personnalisation de la marque, de la carte et du parcours d'inscription.
+- Accès aux fonctionnalités selon l'offre attribuée.
+
+### Espace client
+- Inscription depuis le QR du commerce.
+- Carte digitale avec QR personnel, solde et progression.
+- Récompenses et expérience web installable sur l'écran d'accueil des appareils compatibles.
+
+### Super Admin
+- Gestion et consultation des commerces.
+- Activation, suspension et accès temporaire de support.
+- Catalogue d'offres standard et personnalisées.
+- Affectation d'une offre avec périodicité et date de début.
+- Factures internes et suivi des paiements manuels (espèces et virement).
+- Journalisation des opérations administratives sensibles.
+
+## Stack technique
+
+- Next.js 16.5.0, React 19.3.1, TypeScript
+- Tailwind CSS 4 et composants UI
+- Supabase Auth, PostgreSQL, Row Level Security et fonctions RPC
+- Vercel
+- qrcode et html5-qrcode
+- Français et arabe tunisien (RTL)
+
+## Démarrage local
+
+Prérequis : Node.js compatible avec Next.js 16 et un projet Supabase.
+
+```bash
+npm install
+cp .env.example .env.local
+npm run dev
+```
+
+Configurer uniquement les variables publiques attendues par l'application dans .env.local. Ne jamais exposer une clé Supabase service_role dans le navigateur ou dans une variable NEXT_PUBLIC_*.
+
+Commandes disponibles :
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run build
+npm run lint
+npm run start
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Base de données
 
-## Supabase
+Les migrations sont versionnées dans supabase/migrations/. Elles doivent être exécutées explicitement dans le bon projet Supabase, dans l'ordre et une seule fois chacune. Une fusion GitHub ne lance pas une migration SQL.
 
-Copy `.env.example` to `.env.local` and fill in the project URL and public anon
-key. Never put a `service_role` key in a `NEXT_PUBLIC_` variable. The browser
-client is available from `lib/supabase/client.ts`; create a new server client
-per request using `lib/supabase/server.ts`.
+Consulter :
+- [Guide des migrations](docs/database-migrations.md)
+- [Guide de la base Supabase](supabase/README.md)
 
-Server Components can read cookies but cannot write them during rendering.
-Cookie writes from Supabase must run in a Server Action or Route Handler. Before
-adding authenticated routes, implement session refresh in an appropriate
-request/response context and ensure responses setting auth cookies cannot be
-cached by a CDN or reverse proxy. No session-refresh proxy is configured yet.
+## Documentation produit
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- [Index de la documentation](docs/README.md)
+- [Documentation fonctionnelle et état réel des fonctionnalités](docs/product-functional-spec.md)
+- [Guide Super Admin : offres, abonnements et paiements](docs/super-admin-commercial-guide.md)
+- [Prompt Stitch : refonte UX Super Admin](docs/stitch-super-admin-ux-prompt.md)
+- [Architecture technique](docs/architecture.md)
+- [Accès Super Admin](docs/super-admin-access.md)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Le cahier des charges v2.0 partagé avec le projet reste la référence des besoins et du périmètre initial. La documentation fonctionnelle décrit séparément ce qui est présent dans le code, ce qui doit être migré, ce qui reste à tester et ce qui n'est pas encore disponible.
 
-## Learn More
+## Limites fonctionnelles à connaître
 
-To learn more about Next.js, take a look at the following resources:
+- Les factures d'abonnement sont des enregistrements internes de suivi, pas des factures fiscales.
+- Les paiements manuels disponibles sont les espèces et les virements bancaires.
+- Le paiement en ligne et le renouvellement automatique ne sont pas disponibles.
+- L'installation PWA de la carte n'est pas Apple Wallet ni Google Wallet.
+- Les quotas numériques doivent être considérés comme non disponibles tant que leur contrôle serveur n'est pas livré et testé.
+- La structure de données des réseaux collectifs existe, mais les parcours métier complets restent à développer.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Qualité et sécurité
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+La présence d'une fonctionnalité dans le dépôt ne signifie pas qu'elle a été testée en production. Avant déploiement, exécuter build, lint, tests fonctionnels, tests d'isolation RLS et essais sur appareils réels. Vérifier séparément l'état des migrations Supabase.
