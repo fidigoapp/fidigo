@@ -892,7 +892,7 @@ returns uuid
 language plpgsql
 security definer
 set search_path = public, pg_temp
-as $
+as $$
 declare
   v_offer_id uuid;
   v_previous_type text;
@@ -987,7 +987,7 @@ begin
 
   return v_offer_id;
 end;
-$;
+$$;
 -- Custom offer creation and first assignment must commit or roll back together.
 create or replace function public.admin_upsert_and_assign_custom_subscription_offer(
   p_offer_id uuid,
