@@ -56,6 +56,7 @@ Les migrations utilisent des tables, fonctions, contraintes et politiques RLS qu
 | 27 | `20261206150000_multi_program_customer_memberships.sql` | Plusieurs cartes par profil client et QR partagé |
 | 28 | `20261206160000_web_push_campaigns.sql` | Abonnements Web Push clients, consentement/révocation, campagnes marketing et journal de livraison |
 | 29 | `20261206170000_allow_marketing_campaign_offer_feature.sql` | Autorise `marketing_campaigns` dans la liste blanche des fonctionnalités d’offres Super Admin |
+| 30 | `20261206180000_sync_offer_feature_entitlements.sql` | Synchronise immédiatement les droits des abonnements lorsque les fonctionnalités d’une offre sont modifiées |
 
 ---
 
@@ -337,6 +338,18 @@ Cette migration :
 **Impact à anticiper :** après son application, les commerces existants qui n'ont pas reçu d'offre commerciale valide peuvent perdre l'accès à leur back-office. Attribuer et vérifier les offres des commerces existants avant d'appliquer cette migration sur une base en service.
 
 ---
+
+### 30. Synchronisation des fonctionnalités des offres
+
+**Fichier :** `20261206180000_sync_offer_feature_entitlements.sql`
+
+Lorsqu'un Super Admin modifie la liste des fonctionnalités d'une offre :
+- une offre standard met à jour les droits contractuels de tous les commerces qui lui sont actuellement abonnés ;
+- une offre personnalisée ne met à jour que le commerce auquel elle est affectée ;
+- les droits sont mis à jour dans `tenant_subscriptions.contract_features`, qui est la source utilisée par le contrôle d'accès commerçant ;
+- chaque synchronisation ajoute une entrée à l'historique d'abonnement et au journal commercial.
+
+Cette synchronisation ne modifie pas le prix, la remise, la périodicité, la date de début ni les factures existantes. Elle concerne les changements de la liste des fonctionnalités (`features`). Une offre désactivée du catalogue ne retire pas, à elle seule, les droits des contrats existants.
 
 ## Procédure d'installation
 
