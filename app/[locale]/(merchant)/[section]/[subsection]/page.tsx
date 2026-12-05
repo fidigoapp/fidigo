@@ -7,6 +7,7 @@ import { getMerchantDashboardData } from "@/features/dashboard/data/get-merchant
 import { isLocale } from "@/lib/i18n/config";
 import { createClient } from "@/lib/supabase/server";
 import { isPlatformAdmin } from "@/lib/auth/platform-admin";
+import { getAdminWorkspaceContext } from "@/lib/auth/admin-workspace";
 import { DEFAULT_MERCHANT_BRANDING, normalizeMerchantBranding } from "@/features/settings/types/merchant-branding";
 import { getMerchantFeatureAccess, merchantHasFeature } from "@/features/subscriptions/data/get-merchant-feature-access";
 
@@ -21,7 +22,14 @@ async function SettingsDetailContent({ params }: Props) {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getClaims();
   if (error || !data?.claims?.sub) redirect("/" + locale + "/login");
-  if (await isPlatformAdmin()) redirect("/" + locale + "/super-admin");
+
+  // Keep the merchant settings available to a Super Admin only inside the
+  // explicit, database-verified support workspace.
+  const platformAdmin = await isPlatformAdmin();
+  if (platformAdmin && !(await getAdminWorkspaceContext())) {
+    redirect("/" + locale + "/super-admin");
+  }
+
   const features = await getMerchantFeatureAccess();
   if (subsection === "customer-enrollment" && !(
     features.includes("branding")
