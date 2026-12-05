@@ -1,107 +1,333 @@
-# Fidigo — migrations Supabase
+# Fidigo — guide des migrations Supabase
 
-Les migrations SQL du projet sont conservées dans `supabase/migrations/` et doivent être appliquées dans l'ordre chronologique de leur nom.
+Ce document décrit les migrations SQL présentes dans `supabase/migrations/`, leur ordre, leur rôle, les fonctions qu'elles ajoutent et les contrôles à effectuer.
 
-## Première installation
+> **Important :** une migration enregistrée ou fusionnée dans GitHub n'est pas exécutée automatiquement sur Supabase. L'exécution SQL est une opération séparée, à effectuer dans le projet Supabase voulu.
 
-Dans Supabase Dashboard > SQL Editor, sur un projet de développement :
+## Sommaire
 
-1. Exécuter `supabase/migrations/20261204160000_platform_admins.sql`.
-2. Exécuter `supabase/migrations/20261204170000_fidigo_tenant_core.sql`.
-3. Exécuter `supabase/migrations/20261204180000_collective_loyalty_networks.sql`.
-4. Exécuter `supabase/migrations/20261204220000_platform_admin_merchant_management.sql`.
-5. Exécuter `supabase/migrations/20261204230000_platform_admin_merchant_status.sql`.
-6. Exécuter `supabase/migrations/20261205090000_secure_loyalty_operations.sql`.
-7. Exécuter `supabase/migrations/20261205100000_customer_birthdate_email.sql`.
-8. Exécuter `supabase/migrations/20261205110000_customer_card_status.sql`.
-9. Exécuter `supabase/migrations/20261205120000_reward_management.sql`.
-10. Exécuter `supabase/migrations/20261205130000_merchant_qr_card_lookup.sql`.
-11. Vérifier la présence des tables individuelles, des tables Super Admin et des tables collectives décrites dans `supabase/README.md`.
-12. Vérifier que RLS est activé sur chacune de ces tables.
-13. Tester avec deux comptes commerçants distincts : aucun ne doit pouvoir lire les données de l'autre commerce. Vérifier également qu'un commerce non partenaire ne peut pas consulter le catalogue d'un réseau auquel il n'appartient pas.
+- [Avant de commencer](#avant-de-commencer)
+- [Ordre des migrations](#ordre-des-migrations)
+- [Détail des migrations](#détail-des-migrations)
+- [Procédure d'installation](#procédure-dinstallation)
+- [Vérifications après installation](#vérifications-après-installation)
+- [Sécurité et règles importantes](#sécurité-et-règles-importantes)
+- [Fonctionnalités qui restent à développer](#fonctionnalités-qui-restent-à-développer)
 
-Les dix migrations doivent être appliquées dans l'ordre indiqué ci-dessus sur le même projet Supabase. La migration tenant core constitue la base multi-commerce ; les migrations Super Admin, réseau collectif et gestion des commerçants s'appuient sur cette architecture.
+## Avant de commencer
 
-## Ce que fournit la migration tenant core
+1. Vérifier que le dépôt contient bien les fichiers SQL listés ci-dessous dans `supabase/migrations/`.
+2. Ouvrir le bon projet dans le tableau de bord Supabase.
+3. Prévoir une sauvegarde avant toute intervention sur une base qui contient déjà des données.
+4. Lire le contenu de chaque migration avant son exécution.
+5. Pour une nouvelle base, appliquer les dix migrations dans l'ordre chronologique indiqué.
+6. Pour une base déjà utilisée, comparer les migrations déjà exécutées avec celles qui restent à appliquer. **Ne pas rejouer une migration déjà exécutée** simplement parce qu'elle apparaît dans cette documentation.
 
-- Un profil lié à chaque utilisateur Supabase Auth via trigger.
-- Les commerces et leurs membres avec rôles `owner`, `manager`, `staff`.
-- Un programme de fidélité initial par commerce (points ou tampons).
-- Les clients, cartes QR, récompenses et transactions.
-- Une fonction `create_merchant_tenant` qui rattache le commerce au compte actuellement authentifié. Le navigateur ne choisit pas le propriétaire.
-- RLS pour isoler les lectures par commerce.
-- Aucun droit direct d'écriture sur les tables métier depuis le navigateur : les mutations doivent passer par des opérations serveur validées et atomiques.
+Les migrations utilisent des tables, fonctions, contraintes et politiques RLS qui dépendent des étapes précédentes. Ne pas changer leur ordre.
 
-## Ce que fournit la migration Super Admin
+## Ordre des migrations
 
-- Une liste d'autorisation `platform_admins` pour les administrateurs de la plateforme.
-- Une fonction de vérification côté base, avec des droits RLS dédiés.
-- Une table d'audit destinée aux événements d'administration.
+| # | Fichier | Rôle principal |
+|---:|---|---|
+| 1 | `20261204160000_platform_admins.sql` | Administrateurs Fidigo et journal d'audit |
+| 2 | `20261204170000_fidigo_tenant_core.sql` | Schéma principal, commerces, clients, cartes, récompenses et isolation |
+| 3 | `20261204180000_collective_loyalty_networks.sql` | Programmes multiples et infrastructure des réseaux collectifs |
+| 4 | `20261204220000_platform_admin_merchant_management.sql` | Consultation globale et création de commerces par Super Admin |
+| 5 | `20261204230000_platform_admin_merchant_status.sql` | Activation et suspension des commerces |
+| 6 | `20261205090000_secure_loyalty_operations.sql` | Création de clients/récompenses, points, tampons et échanges sécurisés |
+| 7 | `20261205100000_customer_birthdate_email.sql` | Date de naissance et e-mail des clients |
+| 8 | `20261205110000_customer_card_status.sql` | Blocage et déblocage des cartes |
+| 9 | `20261205120000_reward_management.sql` | Modification, activation, désactivation et suppression sûre des récompenses |
+| 10 | `20261205130000_merchant_qr_card_lookup.sql` | Recherche sécurisée d'une carte à partir de son QR |
 
-La connexion Super Admin utilise un compte Supabase Auth provisionné manuellement ; aucune inscription publique n'est prévue.
+---
 
-## Ce que fournit la migration collective
+## Détail des migrations
 
-- Autorise plusieurs programmes individuels par commerce, sans supprimer les cartes existantes.
-- Ajoute les réseaux collectifs administrés par Fidigo et leurs commerces partenaires.
-- Ajoute les adhérents collectifs, les liens facultatifs vers les fiches client locales, les portefeuilles, les récompenses et le journal des opérations.
-- Prépare des clés d'idempotence pour empêcher qu'une même opération collective soit enregistrée deux fois.
-- N'expose pas les soldes, les adhérents et les historiques collectifs aux autres commerçants via une lecture directe.
-- Ne donne pas aux commerçants le droit de créer eux-mêmes un réseau.
+### 1. Administrateurs de la plateforme
 
-## Ce que fournit la migration de gestion des commerçants
+**Fichier :** `20261204160000_platform_admins.sql`
 
-- Autorise les Super Admins à lire, via RLS, les commerces et les données associées nécessaires à leur inspection (gérants, programmes, clients, cartes, récompenses et transactions).
-- Ajoute la fonction sécurisée `admin_create_merchant`, qui crée atomiquement le commerce, son propriétaire, son programme de fidélité et une entrée d'audit.
-- La fonction exige un utilisateur propriétaire déjà créé dans Supabase Auth. La création du compte Auth doit être effectuée par une action serveur de confiance ; cette migration ne crée pas de compte Auth et n'ajoute aucun champ téléphone, adresse ou abonnement.
-- Les nouveaux commerces sont créés avec le statut `pending`. L'appel RPC est réservé aux utilisateurs présents et actifs dans `platform_admins`.
+Crée les éléments réservés à l'administration centrale de Fidigo :
 
-## Ce que fournit la migration de statut des commerçants
+- `platform_admins` : liste d'autorisation des administrateurs de la plateforme. Chaque entrée est liée à un utilisateur existant de Supabase Auth.
+- `platform_admin_audit_logs` : journal destiné à conserver les actions administratives, leur auteur, leur cible, leurs métadonnées et leur date.
+- `is_platform_admin()` : fonction qui vérifie si l'utilisateur authentifié figure dans la liste et si son accès est actif.
 
-- Permet aux Super Admins d'activer ou de suspendre un commerce via la fonction contrôlée `admin_set_merchant_status`.
-- Chaque changement de statut est ajouté au journal `platform_admin_audit_logs`.
-- Renforce `is_active_tenant_member` : un membre ne peut accéder aux données de son commerce que si le commerce est lui-même actif. La suspension bloque ainsi l'accès aux données tenant-scoped sans supprimer les clients, cartes ou historiques.
+**Sécurité et accès :**
 
-## Ce que fournit la migration des opérations de fidélité
+- RLS est activé sur les deux tables.
+- Un administrateur actif peut lire sa propre entrée dans `platform_admins`.
+- Les clients anonymes n'ont aucun droit sur cette table.
+- Les écritures directes dans les tables d'administration et d'audit sont interdites aux rôles client.
+- La fonction de vérification est exécutable par les utilisateurs authentifiés.
 
-- Lie les récompenses au programme de fidélité concerné, en conservant les anciennes récompenses dont le programme ne peut pas être déterminé automatiquement.
-- Ajoute les RPC réservées aux utilisateurs authentifiés pour créer un client et sa carte, créer une récompense, créditer des points, ajouter un tampon et échanger une récompense.
-- Chaque opération retrouve le commerce à partir de la carte et de l'utilisateur connecté ; aucun identifiant de commerce fourni par le navigateur n'est considéré comme une autorisation.
-- Vérifie que le commerce est actif, que le membre est actif, que la carte et le programme sont actifs et que la récompense appartient au même commerce et au même programme.
-- Verrouille la carte pendant l'opération pour éviter les courses concurrentes ; le solde et le journal des transactions sont modifiés dans la même transaction SQL.
-- Refuse les montants invalides et les échanges lorsque le solde est insuffisant. Les soldes ne sont jamais modifiables directement par le navigateur.
+**À prévoir hors migration :** le compte Super Admin doit être créé dans Supabase Auth, puis son identifiant doit être ajouté à `platform_admins` par une procédure d'administration de confiance. La migration ne crée pas automatiquement le compte Super Admin.
 
-Les Server Actions `createCustomerAction`, `createRewardAction`, `addPointsAction`, `addStampAction` et `redeemRewardAction` appellent ces RPC avec la session Supabase de l'utilisateur. L'interface commerçant permet d'ajouter un client, de créer une récompense et de gérer les soldes de ses cartes. Ne jamais utiliser la clé `service_role` pour ces opérations.
+### 2. Socle multi-commerce Fidigo
 
-## Ce que fournit la migration des informations et du statut des cartes client
+**Fichier :** `20261204170000_fidigo_tenant_core.sql`
 
-- Ajoute les colonnes facultatives `birth_date` et `email` aux clients.
-- Ajoute la RPC sécurisée `merchant_set_loyalty_card_status` pour bloquer ou débloquer une carte depuis le contexte du commerçant authentifié.
-- Un blocage conserve le client, le solde de points/tampons et l'historique. Les RPC d'ajout de points, de tampons et d'échange de récompense refusent déjà les cartes dont le statut n'est pas `active`.
-- L'interface Clients affiche le statut et permet de bloquer ou débloquer une carte avec confirmation. Ne jamais modifier le statut directement depuis le navigateur.
+C'est la fondation du modèle de données individuel de Fidigo.
 
-## Ce que fournit la migration de gestion des récompenses
+**Tables créées :**
 
-- Permet au commerçant authentifié de modifier le nom, la description et le coût d'une récompense.
-- Permet d'activer ou de désactiver une récompense sans perdre son historique.
-- Autorise la suppression uniquement si aucune transaction ne référence la récompense.
-- Si une récompense a déjà été utilisée, sa suppression est refusée : il faut la désactiver afin de conserver l'historique.
-- Les RPC déterminent le commerce depuis l'utilisateur connecté et vérifient l'appartenance de la récompense au commerce ; aucun identifiant de commerce fourni par le navigateur n'est utilisé.
-- Les modifications passent par des fonctions SQL sécurisées et des Server Actions authentifiées.
+- `profiles` : profil applicatif lié à un utilisateur Supabase Auth.
+- `tenants` : commerces, avec nom, slug unique et statut `pending`, `active` ou `suspended`.
+- `tenant_members` : utilisateurs associés à un commerce, avec rôle `owner`, `manager` ou `staff` et statut d'adhésion.
+- `loyalty_programs` : programme individuel du commerce, de type `points` ou `stamps`, avec paramètres de points par TND ou objectif de tampons.
+- `customers` : clients locaux du commerce, avec nom et téléphone uniques dans ce commerce.
+- `loyalty_cards` : cartes de fidélité liées au client et au programme, avec jeton QR UUID aléatoire, soldes points/tampons et statut `active` ou `blocked`.
+- `rewards` : récompenses individuelles, avec coût en points ou en tampons.
+- `loyalty_transactions` : journal des crédits, tampons, échanges et ajustements.
 
+**Fonctions et automatisations :**
 
-## Ce que fournit la migration de lecture QR commerçant
+- `handle_new_auth_user()` et le trigger associé créent une ligne de profil lorsqu'un utilisateur est créé dans Supabase Auth.
+- `is_active_tenant_member(p_tenant_id)` vérifie l'appartenance active à un commerce. La vérification du statut actif du commerce est renforcée par la migration 5.
+- `create_merchant_tenant(p_name, p_slug, p_program_type)` crée un commerce, son propriétaire et son premier programme à partir de l'identité authentifiée. Le navigateur ne choisit pas le propriétaire ni l'identifiant du commerce.
 
-- Ajoute la RPC authentifiée `merchant_get_card_by_qr`, qui retrouve une carte depuis son jeton QR aléatoire.
-- La recherche est limitée au commerce actif auquel appartient le membre connecté ; un QR d'un autre commerce ne révèle aucune information client.
-- Le scanner utilise la caméra du téléphone ou de l'ordinateur et permet aussi une saisie manuelle du jeton pour les tests.
-- Le QR de chaque carte est affiché dans la fiche client. Le jeton QR ne contient aucune donnée personnelle ; il sert uniquement de clé de recherche côté serveur.
-- Les points et tampons continuent de passer par les RPC atomiques existantes. Une carte bloquée ne peut pas recevoir d'opération.
+**Sécurité :**
 
-## Important : pas encore prêt pour les données réelles
+- RLS est activé sur les tables métier.
+- Les membres ne peuvent lire que les données de leur commerce selon les politiques définies.
+- Les accès directs en écriture sont retirés aux rôles `anon` et `authenticated` sur les tables métier ; la colonne `profiles.display_name` conserve un droit de mise à jour limité.
+- Les écritures métier doivent être effectuées par les fonctions serveur sécurisées ajoutées dans les migrations suivantes.
 
-Ces migrations constituent une fondation de schéma et de lecture isolée. Les opérations individuelles, la création de clients et la création de récompenses disposent maintenant de RPC et de Server Actions, mais doivent être testées après application de la migration. L'inscription à un réseau, l'association d'un client local à un membre collectif, le crédit/débit du portefeuille collectif et les échanges de récompenses collectifs restent à développer.
+### 3. Programmes multiples et réseaux collectifs
 
-Pour la migration tenant core, vérifier en particulier que les lectures sont isolées entre deux commerces et que les écritures métier ne peuvent pas contourner les opérations serveur. Ne pas utiliser les données réelles avant que ces contrôles soient terminés.
+**Fichier :** `20261204180000_collective_loyalty_networks.sql`
 
-Le commit dans GitHub ne lance pas les migrations. Il faut les exécuter explicitement dans le projet Supabase voulu. Ne jamais coller une clé `service_role` dans le navigateur ou dans une variable `NEXT_PUBLIC_*`.
+Cette migration étend le modèle sans supprimer les cartes, soldes ou transactions individuels existants.
+
+**Évolution des programmes et récompenses individuels :**
+
+- Ajoute un nom aux programmes de fidélité.
+- Remplace l'unicité d'un seul programme par commerce par une unicité du nom de programme à l'intérieur du commerce.
+- Ajoute `rewards.loyalty_program_id`.
+- Associe automatiquement les anciennes récompenses au programme lorsqu'il n'existe qu'un seul programme correspondant. Si plusieurs programmes rendent l'association ambiguë, la valeur peut rester nulle et demande une vérification.
+- Ajoute une clé étrangère composite et un index pour rattacher une récompense à un programme du même commerce.
+
+**Tables collectives créées :**
+
+- `loyalty_networks` : réseaux collectifs créés et administrés par Fidigo, avec type de programme, règles, paramètres et statut `draft`, `active`, `paused` ou `archived`.
+- `network_merchants` : commerces invités ou admis dans un réseau, avec statut de partenariat.
+- `network_members` : identité d'un client dans un réseau. Le téléphone est unique à l'intérieur du réseau, pas à l'échelle de Fidigo.
+- `network_member_customers` : lien explicite entre un client local et un membre collectif. Un client local peut être lié à des membres de plusieurs réseaux.
+- `network_wallets` : portefeuille collectif d'un membre dans un réseau, avec soldes points/tampons, cumuls et statut.
+- `network_rewards` : récompenses proposées par le réseau, avec coûts, stock facultatif, limites de rédemption et période de validité.
+- `network_transactions` : journal collectif des opérations, avec clé d'idempotence unique par réseau pour éviter les doublons.
+
+**Sécurité et périmètre :**
+
+- RLS est activé sur toutes les tables collectives.
+- Les Super Admins peuvent lire les données collectives prévues par les politiques.
+- Les commerces partenaires peuvent lire le catalogue des réseaux et les informations de partenariat autorisées.
+- Les commerçants ordinaires ne disposent pas d'un accès de lecture au répertoire des membres collectifs, aux portefeuilles, aux liens inter-commerces ou au journal collectif.
+- Les créations de réseaux, invitations, inscriptions, crédits/débits de portefeuilles et échanges collectifs ne sont pas implémentés par cette migration : ces opérations sont réservées à de futures actions serveur de confiance.
+
+### 4. Gestion des commerces par Super Admin
+
+**Fichier :** `20261204220000_platform_admin_merchant_management.sql`
+
+Ajoute des politiques de lecture permettant aux Super Admins authentifiés d'inspecter les données nécessaires à l'administration :
+
+- profils et membres des commerces ;
+- commerces et programmes de fidélité ;
+- clients, cartes, récompenses et transactions individuelles.
+
+Ajoute la fonction sécurisée :
+
+- `admin_create_merchant(...)` : crée dans une seule transaction un commerce, l'adhésion `owner`, son programme de fidélité et une entrée dans le journal d'audit.
+- La fonction vérifie que l'appelant est un Super Admin actif.
+- Le commerce est créé avec le statut initial `pending`.
+- Les paramètres du programme sont validés : type points/tampons, nom, points par TND et objectif de tampons.
+
+**Limite importante :** `p_owner_user_id` doit déjà correspondre à un utilisateur Supabase Auth existant. Cette fonction ne crée pas de compte Auth, n'envoie pas de SMS et ne configure pas de mot de passe. La création du compte propriétaire doit être réalisée par un mécanisme serveur de confiance avant l'appel RPC.
+
+### 5. Activation et suspension des commerces
+
+**Fichier :** `20261204230000_platform_admin_merchant_status.sql`
+
+Renforce la fonction `is_active_tenant_member(p_tenant_id)` pour vérifier simultanément :
+
+- que l'utilisateur connecté est membre du commerce ;
+- que son adhésion est active ;
+- que le commerce lui-même est actif.
+
+Ajoute la fonction :
+
+- `admin_set_merchant_status(p_tenant_id, p_status)` : permet à un Super Admin actif de passer un commerce en `active` ou `suspended`.
+- Le commerce est verrouillé pendant le changement pour éviter des mises à jour concurrentes.
+- Le statut précédent et le nouveau statut sont enregistrés dans `platform_admin_audit_logs`.
+
+**Conséquence :** la suspension bloque l'accès des membres ordinaires aux données tenant-scoped protégées par `is_active_tenant_member`. Elle ne supprime pas les clients, les cartes, les soldes ou les historiques. La réactivation rétablit l'accès si l'adhésion du membre est toujours active.
+
+### 6. Opérations individuelles de fidélité sécurisées
+
+**Fichier :** `20261205090000_secure_loyalty_operations.sql`
+
+Prépare les récompenses en les associant au programme individuel du commerce, puis ajoute les RPC utilisées par les Server Actions.
+
+**Fonctions ajoutées :**
+
+- `merchant_create_customer(p_full_name, p_phone)` : crée un client et sa carte dans le commerce et le programme actifs de l'utilisateur connecté.
+- `merchant_create_reward(p_name, p_description, p_cost)` : crée une récompense dans le programme actif ; le coût est enregistré dans la colonne points ou tampons selon le type du programme.
+- `merchant_add_points(p_loyalty_card_id, p_points, p_note)` : crédite les points d'une carte.
+- `merchant_add_stamp(p_loyalty_card_id, p_note)` : ajoute un tampon.
+- `merchant_redeem_reward(p_loyalty_card_id, p_reward_id, p_note)` : échange une récompense active et débite le solde correspondant.
+
+**Contrôles effectués par les RPC :**
+
+- utilisateur authentifié obligatoire ;
+- commerce et adhésion actifs ;
+- carte appartenant au commerce du membre et carte active ;
+- programme actif et de type correspondant à l'opération ;
+- récompense active, appartenant au même commerce et au même programme ;
+- coût et quantité valides, solde suffisant pour un échange.
+
+**Atomicité :**
+
+- Les opérations verrouillent les lignes concernées avec `FOR UPDATE`.
+- La modification du solde et l'insertion de la transaction sont exécutées dans la même transaction SQL.
+- Si une validation échoue, l'opération est annulée ; le solde ne doit pas être modifié seul.
+- Les fonctions sont retirées à `public` et `anon`, puis accordées au rôle `authenticated`.
+
+Le navigateur ne doit jamais envoyer un `tenant_id` comme preuve d'autorisation ni modifier directement les soldes. Les Server Actions doivent appeler ces RPC avec la session de l'utilisateur.
+
+### 7. Date de naissance et e-mail des clients
+
+**Fichier :** `20261205100000_customer_birthdate_email.sql`
+
+- Ajoute `customers.birth_date` et `customers.email`. Les deux colonnes sont nullable pour conserver la compatibilité des clients existants.
+- Remplace l'ancienne fonction à deux paramètres `merchant_create_customer(text, text)` par une version acceptant le nom, le téléphone, une date de naissance et un e-mail facultatif.
+- Le téléphone est normalisé : espaces et tirets sont retirés, le préfixe `+216` est accepté, puis le numéro doit contenir huit chiffres.
+- La date, lorsqu'elle est fournie, ne peut pas être future ni antérieure au 1er janvier 1900.
+- L'e-mail, lorsqu'il est fourni, est normalisé en minuscules et contrôlé avant insertion.
+- Le commerce et le programme sont toujours déterminés depuis l'utilisateur authentifié ; la fonction crée également la carte de fidélité.
+
+**Compatibilité :** les anciennes fiches restent valides puisque les nouvelles colonnes sont facultatives au niveau SQL. Le formulaire de l'application peut appliquer des règles de saisie plus strictes que la base.
+
+### 8. Blocage et déblocage des cartes
+
+**Fichier :** `20261205110000_customer_card_status.sql`
+
+Ajoute :
+
+- `merchant_set_loyalty_card_status(p_loyalty_card_id, p_status)` : permet au membre actif du commerce propriétaire de passer une carte à `active` ou `blocked`.
+- La fonction vérifie l'authentification, le statut du commerce et l'appartenance active du membre.
+- La ligne de carte est verrouillée pendant la modification.
+
+Le blocage ne supprime ni le client, ni la carte, ni les soldes, ni l'historique. Les RPC de crédit de points, d'ajout de tampon et d'échange de récompense exigent déjà une carte active : une carte bloquée ne peut donc pas effectuer ces opérations. Le changement de statut doit passer par la RPC, jamais par une mise à jour directe depuis le navigateur.
+
+### 9. Gestion des récompenses
+
+**Fichier :** `20261205120000_reward_management.sql`
+
+Ajoute deux fonctions :
+
+- `merchant_update_reward(p_reward_id, p_name, p_description, p_cost, p_is_active)` : modifie le nom, la description, le coût et le statut d'une récompense du commerce authentifié. Le coût est enregistré dans la bonne colonne selon le type du programme.
+- `merchant_delete_reward(p_reward_id)` : supprime une récompense uniquement si aucune transaction ne la référence.
+
+**Règle de conservation de l'historique :** si une récompense a déjà été utilisée, la suppression est refusée. Il faut la désactiver avec `is_active = false` pour la retirer des récompenses proposées sans perdre les anciennes transactions.
+
+Les deux fonctions vérifient l'utilisateur, le commerce actif et l'appartenance de la récompense au commerce. Elles sont exécutables par les utilisateurs authentifiés et non par les utilisateurs anonymes.
+
+### 10. Recherche de carte par QR côté commerçant
+
+**Fichier :** `20261205130000_merchant_qr_card_lookup.sql`
+
+Ajoute la RPC :
+
+- `merchant_get_card_by_qr(p_qr_token)` : recherche une carte depuis le jeton QR UUID de la carte.
+
+La fonction retourne uniquement les informations nécessaires à l'écran de scan :
+
+- identifiant de la carte ;
+- nom et téléphone du client ;
+- solde de points et de tampons ;
+- statut de la carte ;
+- type de programme et objectif de tampons.
+
+**Contrôle d'accès :**
+
+- une session authentifiée est obligatoire ;
+- le commerce doit être actif ;
+- le membre connecté doit avoir une adhésion active à ce commerce ;
+- le jeton doit correspondre à une carte de ce commerce.
+
+Un QR appartenant à un autre commerce ne doit pas révéler les informations du client. Le jeton QR est un identifiant aléatoire, pas un espace de stockage de données personnelles.
+
+Le composant de scan utilise la caméra avec `html5-qrcode` et propose une saisie manuelle de secours. La lecture QR identifie la carte ; l'ajout de points ou de tampons reste effectué par les RPC atomiques de la migration 6. Une carte bloquée peut être identifiée, mais ne peut pas recevoir d'opération de fidélité.
+
+---
+
+## Procédure d'installation
+
+Pour une **nouvelle base de développement** :
+
+1. Ouvrir le projet dans Supabase Dashboard.
+2. Aller dans **SQL Editor** et créer une nouvelle requête.
+3. Ouvrir le premier fichier SQL dans GitHub ou dans le dépôt local.
+4. Copier le contenu complet du fichier dans SQL Editor et exécuter la requête.
+5. Vérifier que Supabase indique que la requête s'est terminée sans erreur.
+6. Passer au fichier suivant, dans l'ordre du tableau.
+7. En cas d'erreur, arrêter la séquence et corriger le problème avant de continuer. Ne pas exécuter les migrations suivantes sur une base dont l'étape précédente a échoué.
+
+Pour une **base déjà en service** :
+
+1. Faire une sauvegarde.
+2. Identifier précisément les migrations déjà appliquées.
+3. Exécuter uniquement les migrations manquantes, dans l'ordre.
+4. Ne pas supposer qu'un fichier est appliqué parce qu'il existe dans GitHub ou parce qu'une Pull Request est fusionnée.
+
+## Vérifications après installation
+
+Effectuer les contrôles suivants dans un environnement de développement avant d'utiliser des données réelles.
+
+### Schéma et fonctions
+
+- Vérifier que les tables individuelles existent : `profiles`, `tenants`, `tenant_members`, `loyalty_programs`, `customers`, `loyalty_cards`, `rewards`, `loyalty_transactions`.
+- Vérifier que les tables Super Admin existent : `platform_admins`, `platform_admin_audit_logs`.
+- Vérifier que les tables collectives existent : `loyalty_networks`, `network_merchants`, `network_members`, `network_member_customers`, `network_wallets`, `network_rewards`, `network_transactions`.
+- Vérifier la présence des RPC introduites par les migrations, notamment `merchant_create_customer`, `merchant_add_points`, `merchant_add_stamp`, `merchant_redeem_reward`, `merchant_set_loyalty_card_status`, `merchant_update_reward`, `merchant_delete_reward` et `merchant_get_card_by_qr`.
+- Vérifier que RLS est activé sur les tables concernées.
+
+### Scénarios fonctionnels
+
+- Créer deux commerces de test avec deux comptes commerçants distincts.
+- Vérifier qu'un commerçant ne peut pas lire les clients, cartes, récompenses ou transactions de l'autre commerce.
+- Créer un client et vérifier la création de sa carte.
+- Tester un programme points : créditer des points, vérifier le solde et l'historique, puis tester un échange avec solde suffisant et insuffisant.
+- Tester un programme tampons : ajouter un tampon et vérifier le solde et l'historique.
+- Bloquer une carte et vérifier que les opérations de crédit et d'échange sont refusées ; la débloquer ensuite.
+- Désactiver une récompense et vérifier qu'elle n'est plus proposée et qu'elle ne peut plus être échangée.
+- Tenter de supprimer une récompense déjà utilisée et vérifier que la suppression est refusée.
+- Scanner le QR d'une carte du commerce connecté et vérifier l'affichage du bon client.
+- Scanner le QR d'un autre commerce et vérifier qu'aucune donnée client n'est retournée.
+- Tester la caméra sur téléphone et ordinateur dans un contexte HTTPS, avec autorisation caméra, ainsi que la saisie manuelle de secours.
+- Vérifier l'activation et la suspension d'un commerce avec un compte Super Admin.
+
+## Sécurité et règles importantes
+
+- Ne jamais faire confiance à un `tenant_id` envoyé par le navigateur. Les RPC doivent déterminer le commerce depuis `auth.uid()`, la carte ou la ressource concernée.
+- Ne jamais modifier directement depuis le navigateur les soldes, les transactions, le statut d'une carte ou les données d'une récompense protégées par les RPC.
+- Ne jamais exposer la clé Supabase `service_role` dans le navigateur, dans une variable `NEXT_PUBLIC_*`, dans GitHub ou dans un message.
+- Ne jamais utiliser un QR code comme conteneur de nom, téléphone, e-mail ou autre donnée personnelle. Il transporte uniquement le jeton aléatoire.
+- Conserver les transactions historiques : désactiver une récompense utilisée au lieu de la supprimer.
+- La suspension d'un commerce doit bloquer son accès sans supprimer ses données.
+- Les fonctions `SECURITY DEFINER` doivent conserver un `search_path` contrôlé et des droits d'exécution limités aux rôles nécessaires.
+- En cas d'erreur SQL, partager uniquement le texte de l'erreur, jamais de mot de passe, clé API ou contenu de fichier d'environnement.
+
+## Fonctionnalités qui restent à développer
+
+Les migrations créent une partie de la structure nécessaire aux réseaux collectifs, mais ne fournissent pas encore les opérations métier collectives. Restent notamment à développer :
+
+- création et administration des réseaux par Fidigo ;
+- invitation et adhésion des commerces partenaires ;
+- inscription et consentement des membres collectifs ;
+- association sécurisée entre une fiche client locale et un membre collectif ;
+- crédit, débit, expiration et échange de récompenses sur les portefeuilles collectifs ;
+- actions serveur atomiques et interfaces de gestion correspondantes.
+
+Les migrations ne remplacent pas les tests applicatifs. Le build Next.js, le lint, les tests automatisés, les contrôles RLS réels et les essais de caméra doivent être exécutés dans l'environnement du projet avant le lancement en production.
