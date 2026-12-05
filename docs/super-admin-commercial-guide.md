@@ -27,7 +27,10 @@ Dans le catalogue, utiliser l'action Attribuer une offre :
 2. Choisir l'offre standard active.
 3. Choisir Mensuel ou Annuel.
 4. Choisir la date de début.
-5. Confirmer.
+5. Choisir la date de début de l'abonnement (préremplie avec la date du jour en Tunisie, mais modifiable).
+6. Confirmer.
+
+La date de début est obligatoire. Lorsqu'une facture a déjà été créée pour une période, la nouvelle date doit être postérieure à la fin de la dernière période facturée afin d'éviter un chevauchement.
 
 L'offre attribuée détermine les droits fonctionnels du commerce. Une nouvelle affectation remplace l'affectation courante. Vérifier le commerce et l'offre avant de confirmer.
 
