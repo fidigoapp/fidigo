@@ -42,11 +42,12 @@ async function SettingsDetailContent({ params }: Props) {
     .select("settings, logo_url")
     .eq("tenant_id", merchant.tenantId)
     .maybeSingle();
-  const initialBrandingSettings = brandingRow?.settings
+  const initialBrandingSettings = features.includes("branding") && brandingRow?.settings
     ? normalizeMerchantBranding(brandingRow.settings)
     : DEFAULT_MERCHANT_BRANDING;
+  const initialLogoUrl = features.includes("branding") ? brandingRow?.logo_url ?? null : null;
 
-  return <MerchantSettings locale={locale} tab={subsection as (typeof tabs)[number]} initialBrandingSettings={initialBrandingSettings} initialLogoUrl={brandingRow?.logo_url ?? null} features={features} tenantName={merchant.tenantName} tenantSlug={merchant.tenantSlug} accountName={merchant.accountName} accountEmail={merchant.accountEmail} accountPhone={merchant.accountPhone} programName={merchant.programName} programType={merchant.programType} stampsTarget={merchant.stampsTarget} />;
+  return <MerchantSettings locale={locale} tab={subsection as (typeof tabs)[number]} initialBrandingSettings={initialBrandingSettings} initialLogoUrl={initialLogoUrl} features={features} tenantName={merchant.tenantName} tenantSlug={merchant.tenantSlug} accountName={merchant.accountName} accountEmail={merchant.accountEmail} accountPhone={merchant.accountPhone} programName={merchant.programName} programType={merchant.programType} stampsTarget={merchant.stampsTarget} />;
 }
 
 export default function MerchantSettingsDetailRoute(props: Props) {
