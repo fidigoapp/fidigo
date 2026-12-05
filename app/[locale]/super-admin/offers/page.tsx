@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { SignOutButton } from "@/features/auth/components/sign-out-button";
 import { SubscriptionOffersManagement } from "@/features/super-admin/components/subscription-offers-management";
 
-type PageProps = { params: Promise<{ locale: string }> };
+type PageProps = { params: Promise<{ locale: string }>; searchParams: Promise<{ tenantId?: string }> };
 
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
@@ -19,6 +19,7 @@ async function SubscriptionOffersContent({ params }: PageProps) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   await connection();
+  const { tenantId: requestedTenantId } = await props.searchParams;
 
   if (!(await isPlatformAdmin())) redirect(`/${locale}/super-admin/login`);
 
@@ -97,6 +98,7 @@ async function SubscriptionOffersContent({ params }: PageProps) {
                 offers={offers}
                 merchants={(tenantRows ?? []).map((tenant) => ({ id: tenant.id, name: tenant.name }))}
                 locale={locale}
+                initialCustomTenantId={(tenantRows ?? []).some((tenant) => tenant.id === requestedTenantId) ? requestedTenantId : null}
               />
             )}
           </div>
