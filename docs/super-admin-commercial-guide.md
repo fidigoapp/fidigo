@@ -155,7 +155,7 @@ Effectuer ces essais sur un environnement de test et avec un commerce/facture de
 4. **Paiement complet :** régler le solde restant. Après actualisation, cette facture doit disparaître du bloc rouge. Si aucune autre facture n'est en retard, le bloc entier doit disparaître.
 5. **Échéance non dépassée :** une facture impayée dont la date limite est aujourd'hui ou future ne doit pas déclencher le bloc rouge.
 
-Pour accélérer le test, ajuster la date limite d'une facture de test dans SQL Editor ou utiliser une facture de test avec une échéance passée. L'alerte est recalculée au chargement/à l'actualisation de la page.
+Pour accélérer le test, modifier uniquement la date limite de la facture de test dans SQL Editor. Ne jamais modifier une facture réelle. L'alerte est recalculée au chargement/à l'actualisation de la page.
 
 
 ## 13. Migration de facturation automatique
