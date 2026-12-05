@@ -23,6 +23,7 @@ export async function saveSubscriptionOfferAction(formData: FormData): Promise<O
   }
   if (selectedFeatures.has("pwa_install")) selectedFeatures.add("branding");
   if (selectedFeatures.has("manual_customer_add")) selectedFeatures.add("customers");
+  selectedFeatures.add("dashboard");
   const features = [...selectedFeatures];
   const monthlyPrice = Number(formData.get("monthlyPrice"));
   const annualPrice = Number(formData.get("annualPrice"));
@@ -116,8 +117,12 @@ export async function assignSubscriptionOfferAction(formData: FormData): Promise
   const tenantId = String(formData.get("tenantId") ?? "").trim();
   const offerId = String(formData.get("offerId") ?? "").trim();
   const billingInterval = String(formData.get("billingInterval") ?? "monthly");
+  const startsOn = String(formData.get("startsOn") ?? "").trim();
   if (!uuidPattern.test(tenantId) || !uuidPattern.test(offerId)) {
     return { success: false, message: "Commerce ou offre invalide." };
+  }
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(startsOn) || Number.isNaN(Date.parse(`${startsOn}T12:00:00Z`))) {
+    return { success: false, message: "La date de début est invalide." };
   }
   if (billingInterval !== "monthly" && billingInterval !== "annual") {
     return { success: false, message: "Période de facturation invalide." };
@@ -128,6 +133,7 @@ export async function assignSubscriptionOfferAction(formData: FormData): Promise
     p_tenant_id: tenantId,
     p_offer_id: offerId,
     p_billing_interval: billingInterval,
+    p_start_date: startsOn,
   });
   if (error) {
     console.error("[Fidigo] Assign subscription offer failed:", error);
