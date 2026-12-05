@@ -564,3 +564,8 @@ La migration `20261205210000_automatic_subscription_invoice_generation.sql` (apr
 Les prix et remises sont lus depuis l'offre active côté PostgreSQL. Chaque facture conserve un instantané du tarif. `generation_source` permet de distinguer la facture créée à l'affectation (`assignment`) des cycles automatiques (`recurring`). Les paiements restent saisis manuellement par le Super Admin ; aucun prélèvement automatique ni suspension pour impayé n'est déclenché.
 
 **Contrôle après migration :** dans Supabase Dashboard → Integrations / Cron (ou la page Cron disponible dans le projet), vérifier le job `fidigo-generate-subscription-invoices-daily`. En SQL Editor, `select public.generate_due_subscription_invoices();` peut être exécuté par un administrateur de base pour tester la génération. Ne pas exécuter de test destructif sur les factures de vrais commerces.
+
+
+## Téléphone de contact du commerce
+
+La migration `20261205220000_merchant_contact_phone.sql` ajoute `tenants.phone`, reprend le téléphone du compte propriétaire lorsqu'il est disponible et fournit `admin_update_merchant_phone(...)` pour modifier le contact depuis le Super Admin. La modale des échéances en retard permet d'enregistrer le numéro et de lancer l'appel via le lien `tel:`. Appliquer cette migration après les migrations 17 et 18, dans l'ordre chronologique, après intégration de la branche.
