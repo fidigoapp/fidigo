@@ -15,31 +15,6 @@ export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
 }
 
-function tunisianDate(offsetDays = 0) {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Africa/Tunis", year: "numeric", month: "2-digit", day: "2-digit",
-  }).formatToParts(new Date());
-  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
-  const date = new Date(Date.UTC(Number(values.year), Number(values.month) - 1, Number(values.day) + offsetDays));
-  return date.toISOString().slice(0, 10);
-}
-
-function addDays(dateString: string, days: number) {
-  const date = new Date(dateString + "T12:00:00Z");
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
-}
-
-function addMonths(dateString: string, months: number) {
-  const [year, month, day] = dateString.split("-").map(Number);
-  const targetMonth = new Date(Date.UTC(year, month - 1 + months, 1));
-  const lastDay = new Date(Date.UTC(targetMonth.getUTCFullYear(), targetMonth.getUTCMonth() + 1, 0)).getUTCDate();
-  const periodEnd = new Date(Date.UTC(targetMonth.getUTCFullYear(), targetMonth.getUTCMonth(), Math.min(day, lastDay)));
-  // Period end is inclusive: a monthly period ends the day before the next cycle.
-  periodEnd.setUTCDate(periodEnd.getUTCDate() - 1);
-  return periodEnd.toISOString().slice(0, 10);
-}
-
 async function SubscriptionBillingContent({ params }: PageProps) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
@@ -57,7 +32,7 @@ async function SubscriptionBillingContent({ params }: PageProps) {
     supabase.from("tenants").select("id,name,status").order("name", { ascending: true }),
     supabase.from("tenant_subscriptions").select("tenant_id,offer_id,billing_interval,status,starts_on"),
     supabase.from("subscription_offers").select("id,name,monthly_price,annual_price,monthly_discount_percent,annual_discount_percent"),
-    supabase.from("subscription_invoices").select("id,tenant_id,offer_name,billing_interval,period_start,period_end,due_date,subtotal,discount_percent,total_amount,status").order("created_at", { ascending: false }),
+    supabase.from("subscription_invoices").select("id,tenant_id,offer_name,billing_interval,period_start,period_end,due_date,subtotal,discount_percent,total_amount,status,generation_source").order("created_at", { ascending: false }),
     supabase.from("subscription_payments").select("id,invoice_id,amount,payment_method,reference,note,received_at,status").order("received_at", { ascending: false }),
   ]);
 
@@ -108,9 +83,7 @@ async function SubscriptionBillingContent({ params }: PageProps) {
   });
 
   const t = getAdminDictionary(locale);
-  const periodStart = tunisianDate();
-  const periodEnd = addMonths(periodStart, 1);
-  const dueDate = addDays(periodEnd, 15);
+
 
   return (
     <main className="min-h-screen bg-[#f7f9fc]" dir={locale === "ar-TN" ? "rtl" : "ltr"} lang={locale}>
@@ -150,7 +123,7 @@ async function SubscriptionBillingContent({ params }: PageProps) {
                 {locale === "ar-TN" ? "تعذّر تحميل الاشتراكات. تأكد من تطبيق ترحيل المدفوعات." : "Impossible de charger les abonnements et paiements. Vérifiez que la migration de facturation est appliquée dans Supabase."}
               </div>
             ) : (
-              <SubscriptionBillingManagement merchants={merchants} locale={locale} defaultPeriodStart={periodStart} defaultPeriodEnd={periodEnd} defaultDueDate={dueDate} />
+              <SubscriptionBillingManagement merchants={merchants} locale={locale} />
             )}
           </div>
         </section>
