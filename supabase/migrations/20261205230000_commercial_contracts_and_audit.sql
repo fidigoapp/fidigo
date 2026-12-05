@@ -95,11 +95,13 @@ $$;
 -- Keep the agreed price stable even if the public offer catalogue changes later.
 alter table public.tenant_subscriptions
   add column if not exists contract_offer_name text,
+  add column if not exists contract_features text[],
   add column if not exists contract_amount numeric(12,3),
   add column if not exists contract_discount_percent numeric(5,2);
 
 update public.tenant_subscriptions subscription
    set contract_offer_name = coalesce(subscription.contract_offer_name, offer.name),
+       contract_features = coalesce(subscription.contract_features, offer.features),
        contract_amount = coalesce(subscription.contract_amount,
          case when subscription.billing_interval = 'annual' then offer.annual_price else offer.monthly_price end),
        contract_discount_percent = coalesce(subscription.contract_discount_percent,
@@ -107,11 +109,13 @@ update public.tenant_subscriptions subscription
   from public.subscription_offers offer
  where offer.id = subscription.offer_id
    and (subscription.contract_offer_name is null
+     or subscription.contract_features is null
      or subscription.contract_amount is null
      or subscription.contract_discount_percent is null);
 
 alter table public.tenant_subscriptions
   alter column contract_offer_name set not null,
+  alter column contract_features set not null,
   alter column contract_amount set not null,
   alter column contract_discount_percent set not null;
 
@@ -237,7 +241,7 @@ as $$
        and subscription.status = 'active'
        and subscription.starts_on <= (now() at time zone 'Africa/Tunis')::date
        and tenant.status = 'active'
-       and p_feature_key = any(offer.features)
+       and p_feature_key = any(subscription.contract_features)
   ), false);
 $$;
 
@@ -249,7 +253,7 @@ security definer
 set search_path = public, pg_temp
 as $$
   select coalesce((
-    select offer.features
+    select subscription.contract_features
       from public.tenant_members membership
       join public.tenants tenant on tenant.id = membership.tenant_id
       join public.tenant_subscriptions subscription on subscription.tenant_id = tenant.id
@@ -530,11 +534,11 @@ begin
 
   insert into public.tenant_subscriptions (
     tenant_id, offer_id, billing_interval, status, starts_on, billing_anchor_day, assigned_at, updated_at,
-    contract_offer_name, contract_amount, contract_discount_percent
+    contract_offer_name, contract_features, contract_amount, contract_discount_percent
   ) values (
     p_tenant_id, p_offer_id, p_billing_interval, 'active', p_start_date, extract(day from p_start_date)::smallint,
     (p_start_date::timestamp at time zone 'Africa/Tunis'), now(),
-    v_offer.name,
+    v_offer.name, v_offer.features,
     case when p_billing_interval = 'annual' then v_offer.annual_price else v_offer.monthly_price end,
     case when p_billing_interval = 'annual' then v_offer.annual_discount_percent else v_offer.monthly_discount_percent end
   )
@@ -547,6 +551,7 @@ begin
         assigned_at = excluded.assigned_at,
         updated_at = now(),
         contract_offer_name = excluded.contract_offer_name,
+        contract_features = excluded.contract_features,
         contract_amount = excluded.contract_amount,
         contract_discount_percent = excluded.contract_discount_percent;
 
@@ -576,6 +581,7 @@ begin
         'offer_id', p_offer_id, 'offer_name', v_offer.name,
         'billing_interval', p_billing_interval, 'starts_on', p_start_date,
         'billing_anchor_day', extract(day from p_start_date)::integer,
+        'contract_features', v_offer.features,
         'contract_amount', case when p_billing_interval = 'annual' then v_offer.annual_price else v_offer.monthly_price end,
         'contract_discount_percent', case when p_billing_interval = 'annual' then v_offer.annual_discount_percent else v_offer.monthly_discount_percent end
       ),
