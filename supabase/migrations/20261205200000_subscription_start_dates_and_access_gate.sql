@@ -10,6 +10,10 @@ update public.tenant_subscriptions
    set starts_on = coalesce(starts_on, (assigned_at at time zone 'Africa/Tunis')::date, current_date)
  where starts_on is null;
 
+update public.subscription_offers
+   set features = array(select distinct feature_key from unnest(array['dashboard']::text[] || features) as feature_key)
+ where not ('dashboard' = any(features));
+
 alter table public.tenant_subscriptions
   alter column starts_on set default current_date,
   alter column starts_on set not null;
