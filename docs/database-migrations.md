@@ -55,6 +55,7 @@ Les migrations utilisent des tables, fonctions, contraintes et politiques RLS qu
 | 26 | `20261206140000_current_program_version_enrollment.sql` | Inscription sur la version courante qui accepte les nouveaux clients |
 | 27 | `20261206150000_multi_program_customer_memberships.sql` | Plusieurs cartes par profil client et QR partagé |
 | 28 | `20261206160000_web_push_campaigns.sql` | Abonnements Web Push clients, consentement/révocation, campagnes marketing et journal de livraison |
+| 29 | `20261206170000_allow_marketing_campaign_offer_feature.sql` | Autorise `marketing_campaigns` dans la liste blanche des fonctionnalités d’offres Super Admin |
 
 ---
 
