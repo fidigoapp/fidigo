@@ -83,7 +83,17 @@ Une offre coûte 60 TND par mois.
 
 L'annulation d'un paiement confirmé exige un motif. Le motif est conservé dans la trace d'audit. L'annulation ne doit pas être utilisée pour corriger silencieusement l'historique : enregistrer ensuite le paiement correct si nécessaire.
 
-## 7. Comprendre les statuts
+## 7. Tableau de suivi et alertes de retard
+
+La page Abonnements et paiements présente un résumé financier : montant restant à récupérer, montants encaissés, échéances à venir sous 7 jours et montant des factures en retard.
+
+Une facture est considérée en retard lorsque sa date limite est dépassée et que son solde restant est supérieur à zéro. L'alerte rouge détaille, pour chaque facture : commerce, offre, période facturée, montant initial, paiements déjà enregistrés, solde restant, date limite et nombre de jours de retard. Le bouton « Voir le détail » ouvre la fiche du commerce et son historique des factures et règlements.
+
+Le total restant à récupérer additionne les soldes de toutes les factures non annulées. Le total encaissé additionne les paiements confirmés. Un paiement partiel réduit immédiatement le solde restant ; une facture réglée sort des alertes de retard.
+
+**Limite actuelle :** l'indicateur de retard est calculé à l'affichage de la page. Il ne s'agit pas encore d'une notification push, d'un e-mail ou d'un SMS envoyé automatiquement. Le Super Admin doit ouvrir/actualiser le tableau de bord pour consulter les alertes.
+
+## 8. Comprendre les statuts
 
 ### Facture
 - En attente : aucun paiement confirmé.
@@ -98,7 +108,7 @@ L'annulation d'un paiement confirmé exige un motif. Le motif est conservé dans
 
 Un statut de facture en retard n'entraîne pas automatiquement une suspension du commerce dans le fonctionnement actuel. Le Super Admin doit traiter la situation selon la politique commerciale de Fidigo.
 
-## 8. Ce que le système ne fait pas encore
+## 9. Ce que le système ne fait pas encore
 
 Ne pas annoncer les fonctions suivantes comme disponibles :
 - paiement par carte ou passerelle en ligne ;
@@ -112,7 +122,7 @@ Ne pas annoncer les fonctions suivantes comme disponibles :
 
 Les paiements pris en charge dans le flux actuel sont les espèces et les virements bancaires, saisis manuellement par un Super Admin.
 
-## 9. Contrôles avant mise en production
+## 10. Contrôles avant mise en production
 
 - Vérifier que les migrations nécessaires sont exécutées sur le bon projet Supabase.
 - Vérifier qu'un commerce sans offre active n'accède pas à son back-office.
@@ -123,7 +133,7 @@ Les paiements pris en charge dans le flux actuel sont les espèces et les vireme
 - Vérifier les journaux d'audit.
 - Vérifier qu'un commerçant ne peut jamais consulter ou modifier les données commerciales d'un autre commerce.
 
-## 10. État des migrations
+## 11. État des migrations
 
 Le flux date de début et le contrôle d'accès associé sont portés par la migration 17 : 20261205200000_subscription_start_dates_and_access_gate.sql.
 
