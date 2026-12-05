@@ -49,7 +49,8 @@ export function MerchantLoyaltyPrograms({ locale, programs, used, limit }: { loc
     rewardDescription: "وصف المكافأة", example: "مثال: قهوة مجانية", cancel: "إلغاء",
     save: "حفظ", saving: "جاري الحفظ...", activeHelp: "البرنامج النشط متاح للحرفاء.",
     inactiveHelp: "البرنامج المتوقف لا يقبل عمليات جديدة.", close: "إغلاق",
-    typeWarning: "بعد إصدار بطاقات أو إنشاء مكافآت، لا يمكن تغيير نوع البرنامج حتى لا تضيع أرصدة الحرفاء.",
+    typeWarning: "إذا الحرفاء بداو يستعملوا البرنامج، القواعد الأساسية تتقفل. اعمل نسخة جديدة باش تبدّلها وتحافظ على أرصدتهم.",
+    versionInfo: "الحرفاء الحاليين يبقاو على النسخة القديمة خلال فترة الانتقال. الحرفاء الجدد ينضمّوا للنسخة الجديدة. ما يصير حتى تحويل آلي للأرصدة.",
     rewardsCount: "مكافأة", enable: "تفعيل", disable: "إيقاف", version: "نسخة", newVersion: "نسخة جديدة", stop: "إيقاف نهائي", transition: "في فترة انتقالية", closed: "مغلق", transitionDays: "أيام الانتقال",
   } : {
     title: "Mes programmes de fidélité", intro: "Organisez vos programmes, consultez leurs règles et récompenses, puis modifiez leurs paramètres.",
@@ -62,7 +63,8 @@ export function MerchantLoyaltyPrograms({ locale, programs, used, limit }: { loc
     rewardDescription: "Description de la récompense", example: "Ex. : Un café offert", cancel: "Annuler",
     save: "Enregistrer", saving: "Enregistrement...", activeHelp: "Le programme actif est disponible pour les clients.",
     inactiveHelp: "Le programme désactivé n'accepte plus de nouvelles opérations.", close: "Fermer",
-    typeWarning: "Après l'émission de cartes ou la création de récompenses, le mode ne peut plus être changé afin de protéger les soldes clients.",
+    typeWarning: "Si des clients utilisent déjà ce programme, ses règles principales sont verrouillées. Créez une nouvelle version pour les faire évoluer sans toucher à leurs soldes.",
+    versionInfo: "Les clients actuels gardent leur ancienne version pendant la transition. Les nouveaux clients rejoignent la nouvelle version. Aucun solde n’est transféré automatiquement.",
     rewardsCount: "récompense(s)", enable: "Activer", disable: "Désactiver", version: "Version", newVersion: "Nouvelle version", stop: "Arrêter le programme", transition: "En transition", closed: "Clôturé", transitionDays: "Durée de transition (jours)",
   };
 
@@ -82,6 +84,7 @@ export function MerchantLoyaltyPrograms({ locale, programs, used, limit }: { loc
         {mode === "stamps" ? <label className="block text-sm font-medium">{t.target}<input name="stampsTarget" type="number" min="2" max="100" required defaultValue={program?.stampsTarget ?? 10} className={fieldClass} /></label> : <input type="hidden" name="stampsTarget" value={program?.stampsTarget ?? 10} />}
         <label className="block text-sm font-medium">{t.rewardDescription}<textarea name="rewardDescription" maxLength={500} rows={3} defaultValue={program?.rewardDescription ?? ""} placeholder={t.example} className="mt-1.5 w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary" /></label>
         <p className="text-xs leading-5 text-secondary-text">{t.typeWarning}</p>
+        {transitionDays ? <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs leading-5 text-amber-950">{t.versionInfo}</p> : null}
         {state.message ? <p role="status" className={state.success ? "rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800" : "rounded-lg bg-red-50 p-3 text-sm text-red-800"}>{state.message}</p> : null}
         <div className="flex flex-wrap justify-end gap-2">
           <button type="button" onClick={onCancel} className={buttonClass + " border border-border bg-background"}>{t.cancel}</button>
