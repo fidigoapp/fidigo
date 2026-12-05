@@ -1,127 +1,153 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { BellRing, CalendarClock, Megaphone, Send } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { BellRing, CalendarClock, Megaphone, Plus, Search, Send, Users, X } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import type { Locale } from "@/lib/i18n/config";
 import { cancelMarketingCampaignAction, createMarketingCampaignAction, sendMarketingCampaignAction } from "../actions/manage-marketing-campaigns";
 
 type Campaign = {
-  id: string;
-  title: string;
-  message: string;
-  target_url: string | null;
-  audience_filter: { program_ids?: string[] };
-  status: string;
-  scheduled_at: string | null;
-  sent_at: string | null;
-  total_recipients: number;
-  delivered_count: number;
-  failed_count: number;
-  created_at: string;
-  active_subscriptions: number;
+  id: string; title: string; message: string; target_url: string | null;
+  audience_filter: { program_ids?: string[]; customer_ids?: string[]; inactive_days?: number; min_points?: number; max_points?: number; birthday_within_days?: number };
+  status: string; scheduled_at: string | null; sent_at: string | null;
+  total_recipients: number; delivered_count: number; failed_count: number; created_at: string; active_subscriptions: number;
 };
-
 type Program = { id: string; name: string; programType: "points" | "stamps" };
+type Customer = { id: string; full_name: string; phone: string; birth_date: string | null };
 
-export function MerchantMarketingCampaigns({ locale, campaigns, programs, stats }: {
-  locale: Locale;
-  campaigns: Campaign[];
-  programs: Program[];
+export function MerchantMarketingCampaigns({ locale, campaigns, programs, customers, stats }: {
+  locale: Locale; campaigns: Campaign[]; programs: Program[]; customers: Customer[];
   stats: { active_subscriptions: number; total_campaigns: number; total_delivered: number } | null;
 }) {
   const fr = locale === "fr";
+  const [open, setOpen] = useState(false);
   const [timezoneOffset, setTimezoneOffset] = useState(0);
   const [minimumSchedule, setMinimumSchedule] = useState("");
+  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("all");
+  const [customerSearch, setCustomerSearch] = useState("");
   useEffect(() => {
     setTimezoneOffset(new Date().getTimezoneOffset());
     const minimum = new Date(Date.now() + 60_000);
     setMinimumSchedule(new Date(minimum.getTime() - minimum.getTimezoneOffset() * 60_000).toISOString().slice(0, 16));
   }, []);
+
   const statusLabels: Record<string, string> = fr ? {
-    draft: "Brouillon", scheduled: "Programmée", sending: "En cours",
-    sent: "Envoyée", partially_sent: "Partiellement envoyée",
-    failed: "Échec", cancelled: "Annulée",
+    draft: "Brouillon", scheduled: "Programmée", sending: "En cours", sent: "Envoyée",
+    partially_sent: "Partiellement envoyée", failed: "Échec", cancelled: "Annulée",
   } : {
-    draft: "مسودة", scheduled: "مبرمجة", sending: "قاعدة تتبعث",
-    sent: "تبعثت", partially_sent: "تبعثت جزئياً",
-    failed: "فشل", cancelled: "تلغات",
+    draft: "مسودة", scheduled: "مبرمجة", sending: "قاعدة تتبعث", sent: "تبعثت",
+    partially_sent: "تبعثت جزئياً", failed: "فشل", cancelled: "تلغات",
   };
+  const filtered = useMemo(() => campaigns.filter((campaign) =>
+    (status === "all" || campaign.status === status) &&
+    (campaign.title.toLowerCase().includes(search.toLowerCase()) || campaign.message.toLowerCase().includes(search.toLowerCase()))
+  ), [campaigns, search, status]);
+  const pageSize = 10;
+  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const visible = filtered.slice((page - 1) * pageSize, page * pageSize);
+  const filteredCustomers = customers.filter((customer) =>
+    (customer.full_name + " " + customer.phone).toLowerCase().includes(customerSearch.toLowerCase())
+  );
+  const formatDate = (value: string) => new Date(value).toLocaleString(fr ? "fr-FR" : "ar-TN");
 
   return (
     <div className="space-y-6">
-      <header className="space-y-1">
-        <p className="text-sm font-medium text-primary">{fr ? "Marketing client" : "التسويق للحرفاء"}</p>
-        <h1 className="font-heading text-2xl font-semibold">{fr ? "Web Push et campagnes" : "إشعارات الويب والحملات"}</h1>
-        <p className="text-sm text-secondary-text">{fr ? "Préparez des messages pour les clients qui ont accepté les notifications de votre commerce." : "حضّر رسائل للحرفاء اللي وافقوا على إشعارات المحل."}</p>
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-1">
+          <p className="text-sm font-medium text-primary">{fr ? "Marketing client" : "التسويق للحرفاء"}</p>
+          <h1 className="font-heading text-2xl font-semibold">{fr ? "Campagnes marketing" : "الحملات التسويقية"}</h1>
+          <p className="text-sm text-secondary-text">{fr ? "Créez des campagnes ciblées et suivez leurs résultats." : "حضّر حملات موجّهة وتابع نتائجها."}</p>
+        </div>
+        <Button onClick={() => setOpen(true)} className="gap-2"><Plus className="size-4" />{fr ? "Créer une campagne" : "إنشاء حملة"}</Button>
       </header>
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Card><CardHeader className="pb-2"><CardDescription>{fr ? "Campagnes créées" : "الحملات المحضّرة"}</CardDescription><CardTitle className="text-2xl">{stats?.total_campaigns ?? campaigns.length}</CardTitle></CardHeader></Card>
         <Card><CardHeader className="pb-2"><CardDescription>{fr ? "Abonnements actifs" : "اشتراكات نشيطة"}</CardDescription><CardTitle className="text-2xl">{stats?.active_subscriptions ?? 0}</CardTitle></CardHeader></Card>
-        <Card><CardHeader className="pb-2"><CardDescription>{fr ? "Notifications délivrées" : "الإشعارات اللي وصلوا"}</CardDescription><CardTitle className="text-2xl">{stats?.total_delivered ?? campaigns.reduce((sum, campaign) => sum + campaign.delivered_count, 0)}</CardTitle></CardHeader></Card>
+        <Card><CardHeader className="pb-2"><CardDescription>{fr ? "Notifications délivrées" : "الإشعارات اللي وصلوا"}</CardDescription><CardTitle className="text-2xl">{stats?.total_delivered ?? campaigns.reduce((sum, item) => sum + item.delivered_count, 0)}</CardTitle></CardHeader></Card>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2"><Megaphone className="size-5 text-primary" />{fr ? "Créer une campagne" : "حضّر حملة جديدة"}</CardTitle>
-          <CardDescription>{fr ? "Rédigez une notification et choisissez les programmes concernés. Sans sélection, tous les clients abonnés seront ciblés." : "اكتب الإشعار واختار البرامج المعنية. كان ما تختار حتى برنامج، الحملة تستهدف كل الحرفاء المشتركين."}</CardDescription>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div><CardTitle className="flex items-center gap-2"><BellRing className="size-5 text-primary" />{fr ? "Historique des campagnes" : "سجل الحملات"}</CardTitle><CardDescription>{fr ? "Consultez, filtrez et gérez vos campagnes." : "شوف وصفّي وتصرّف في حملاتك."}</CardDescription></div>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <div className="relative"><Search className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder={fr ? "Rechercher..." : "بحث..."} className="h-10 w-full rounded-lg border border-border bg-background ps-9 pe-3 text-sm sm:w-56" /></div>
+              <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+                <option value="all">{fr ? "Tous les statuts" : "كل الحالات"}</option>
+                {Object.entries(statusLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+              </select>
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
-          <form action={createMarketingCampaignAction} className="grid gap-4">
-            <input type="hidden" name="timezone_offset" value={timezoneOffset} />
-            <label className="grid gap-1.5 text-sm font-medium">
-              {fr ? "Titre de la notification" : "عنوان الإشعار"}
-              <input name="title" required minLength={2} maxLength={80} placeholder={fr ? "Ex. Offre spéciale ce week-end" : "مثال: عرض خاص آخر الأسبوع"} className="h-11 rounded-lg border border-border bg-background px-3 font-normal" />
-            </label>
-            <label className="grid gap-1.5 text-sm font-medium">
-              {fr ? "Message" : "الرسالة"}
-              <textarea name="message" required minLength={2} maxLength={240} rows={3} placeholder={fr ? "Votre message (240 caractères maximum)" : "رسالتك (240 حرف كحد أقصى)"} className="rounded-lg border border-border bg-background px-3 py-2 font-normal" />
-            </label>
-            <label className="grid gap-1.5 text-sm font-medium">
-              {fr ? "Lien HTTPS (facultatif)" : "رابط HTTPS (اختياري)"}
-              <input name="target_url" type="url" placeholder="https://…" className="h-11 rounded-lg border border-border bg-background px-3 font-normal" />
-            </label>
-            <fieldset className="grid gap-2">
-              <legend className="text-sm font-medium">{fr ? "Cibler des programmes (facultatif)" : "اختار برامج معيّنة (اختياري)"}</legend>
-              <p className="text-xs text-secondary-text">{fr ? "Aucune case cochée = tous les clients abonnés." : "كان ما تختار حتى برنامج = كل الحرفاء المشتركين."}</p>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {programs.map((program) => <label key={program.id} className="flex items-center gap-2 rounded-lg border border-border p-3 text-sm">
-                  <input type="checkbox" name="program_ids" value={program.id} className="size-4 accent-primary" />
-                  <span>{program.name}</span>
-                  <span className="ms-auto text-xs text-secondary-text">{program.programType === "points" ? (fr ? "Points" : "نقاط") : (fr ? "Tampons" : "طوابع")}</span>
-                </label>)}
-              </div>
-            </fieldset>
-            <label className="grid gap-1.5 text-sm font-medium">
-              <span className="flex items-center gap-2"><CalendarClock className="size-4" />{fr ? "Programmer l'envoi (heure locale de votre appareil, facultatif)" : "برمج وقت الإرسال (حسب توقيت جهازك، اختياري)"}</span>
-              <input name="scheduled_at" type="datetime-local" min={minimumSchedule} className="h-11 rounded-lg border border-border bg-background px-3 font-normal" />
-            </label>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-xs text-secondary-text">{fr ? "L'envoi sera activé après configuration du service Web Push." : "الإرسال يتفعّل بعد إعداد خدمة Web Push."}</p>
-              <Button type="submit" className="gap-2"><Send className="size-4" />{fr ? "Enregistrer la campagne" : "احفظ الحملة"}</Button>
+          {visible.length === 0 ? <div className="rounded-xl border border-dashed border-border px-6 py-12 text-center"><Megaphone className="mx-auto mb-3 size-8 text-muted-foreground" /><p className="font-medium">{fr ? "Aucune campagne trouvée" : "ما لقيناش حملات"}</p><p className="mt-1 text-sm text-secondary-text">{fr ? "Créez votre première campagne avec le bouton en haut." : "أنشئ أول حملة من الزر اللي فوق."}</p></div> : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[760px] text-sm">
+                <thead><tr className="border-b border-border text-start text-xs text-secondary-text"><th className="px-3 py-3 font-medium">{fr ? "Campagne" : "الحملة"}</th><th className="px-3 py-3 font-medium">{fr ? "Cible" : "الفئة"}</th><th className="px-3 py-3 font-medium">{fr ? "Date" : "التاريخ"}</th><th className="px-3 py-3 font-medium">{fr ? "Statut" : "الحالة"}</th><th className="px-3 py-3 font-medium">{fr ? "Résultats" : "النتائج"}</th><th className="px-3 py-3 text-end font-medium">{fr ? "Actions" : "إجراءات"}</th></tr></thead>
+                <tbody>{visible.map((campaign) => {
+                  const filter = campaign.audience_filter ?? {};
+                  const targetParts = [];
+                  if (filter.customer_ids?.length) targetParts.push(fr ? filter.customer_ids.length + " client(s)" : filter.customer_ids.length + " حريف");
+                  if (filter.program_ids?.length) targetParts.push(fr ? filter.program_ids.length + " programme(s)" : filter.program_ids.length + " برنامج");
+                  if (filter.inactive_days) targetParts.push(fr ? "Inactifs " + filter.inactive_days + " j" : "غايبين " + filter.inactive_days + " يوم");
+                  if (filter.min_points !== undefined || filter.max_points !== undefined) targetParts.push(fr ? "Solde points" : "رصيد النقاط");
+                  if (filter.birthday_within_days !== undefined) targetParts.push(fr ? "Anniversaire ≤ " + filter.birthday_within_days + " j" : "عيد ميلاد خلال " + filter.birthday_within_days + " يوم");
+                  return <tr key={campaign.id} className="border-b border-border/70 align-top last:border-0">
+                    <td className="px-3 py-4"><p className="font-semibold">{campaign.title}</p><p className="mt-1 max-w-xs truncate text-xs text-secondary-text">{campaign.message}</p></td>
+                    <td className="px-3 py-4 text-secondary-text">{targetParts.length ? targetParts.join(" · ") : (fr ? "Tous les abonnés" : "كل المشتركين")}</td>
+                    <td className="px-3 py-4 whitespace-nowrap text-secondary-text">{formatDate(campaign.scheduled_at ?? campaign.created_at)}</td>
+                    <td className="px-3 py-4"><span className="inline-flex rounded-full bg-muted px-2.5 py-1 text-xs">{statusLabels[campaign.status] ?? campaign.status}</span></td>
+                    <td className="px-3 py-4 whitespace-nowrap text-secondary-text">{campaign.total_recipients > 0 ? <>{campaign.delivered_count} {fr ? "envoyées" : "وصلوا"}<br />{campaign.failed_count} {fr ? "échecs" : "فشل"}</> : "—"}</td>
+                    <td className="px-3 py-4"><div className="flex justify-end gap-2">
+                      {campaign.status === "draft" ? <form action={sendMarketingCampaignAction}><input type="hidden" name="campaign_id" value={campaign.id} /><Button type="submit" size="sm"><Send className="me-1 size-3" />{fr ? "Envoyer" : "ابعث"}</Button></form> : null}
+                      {campaign.status === "draft" || campaign.status === "scheduled" ? <form action={cancelMarketingCampaignAction}><input type="hidden" name="campaign_id" value={campaign.id} /><Button type="submit" size="sm" variant="outline">{fr ? "Annuler" : "إلغاء"}</Button></form> : null}
+                    </div></td>
+                  </tr>;
+                })}</tbody>
+              </table>
             </div>
-          </form>
+          )}
+          <div className="mt-4 flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs text-secondary-text">{fr ? (filtered.length ? "Affichage " + ((page - 1) * pageSize + 1) + "–" + Math.min(page * pageSize, filtered.length) + " sur " + filtered.length : "0 résultat") : (filtered.length ? "عرض " + ((page - 1) * pageSize + 1) + "–" + Math.min(page * pageSize, filtered.length) + " من " + filtered.length : "0 نتيجة")}</p>
+            <div className="flex items-center gap-2"><Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>{fr ? "Précédent" : "السابق"}</Button><span className="text-xs text-secondary-text">{page} / {pageCount}</span><Button variant="outline" size="sm" disabled={page >= pageCount} onClick={() => setPage((p) => Math.min(pageCount, p + 1))}>{fr ? "Suivant" : "التالي"}</Button></div>
+          </div>
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader><CardTitle className="flex items-center gap-2"><BellRing className="size-5 text-primary" />{fr ? "Historique des campagnes" : "سجل الحملات"}</CardTitle></CardHeader>
-        <CardContent className="space-y-3">
-          {campaigns.length === 0 ? <p className="rounded-lg bg-muted/50 p-5 text-sm text-secondary-text">{fr ? "Aucune campagne pour le moment." : "ما فما حتى حملة توّة."}</p> : campaigns.map((campaign) => (
-            <article key={campaign.id} className="flex flex-col gap-3 rounded-xl border border-border p-4 sm:flex-row sm:items-start sm:justify-between">
-              <div className="min-w-0 space-y-1">
-                <div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">{campaign.title}</h3><span className="rounded-full bg-muted px-2.5 py-1 text-xs">{statusLabels[campaign.status] ?? campaign.status}</span></div>
-                <p className="text-sm text-secondary-text">{campaign.message}</p>
-                <p className="text-xs text-secondary-text">{campaign.scheduled_at ? (fr ? "Programmée le " : "مبرمجة في ") + new Date(campaign.scheduled_at).toLocaleString(fr ? "fr-FR" : "ar-TN") : new Date(campaign.created_at).toLocaleDateString(fr ? "fr-FR" : "ar-TN")}</p>
-                {campaign.total_recipients > 0 ? <p className="text-xs text-secondary-text">{campaign.delivered_count} {fr ? "délivrées ·" : "وصلوا ·"} {campaign.failed_count} {fr ? "échecs" : "فشل"}</p> : null}
+      {open ? <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-6" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
+        <section role="dialog" aria-modal="true" aria-labelledby="campaign-modal-title" className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl">
+          <header className="flex items-start justify-between border-b border-border p-5"><div><h2 id="campaign-modal-title" className="text-lg font-semibold">{fr ? "Créer une campagne" : "إنشاء حملة"}</h2><p className="mt-1 text-sm text-secondary-text">{fr ? "Définissez le message, la cible et la date d'envoi." : "حدّد الرسالة والفئة ووقت الإرسال."}</p></div><Button type="button" variant="ghost" size="icon" onClick={() => setOpen(false)} aria-label={fr ? "Fermer" : "إغلاق"}><X className="size-4" /></Button></header>
+          <form action={createMarketingCampaignAction} onSubmit={() => setOpen(false)} className="min-h-0 space-y-5 overflow-y-auto p-5">
+            <input type="hidden" name="timezone_offset" value={timezoneOffset} />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="grid gap-1.5 text-sm font-medium">{fr ? "Titre" : "العنوان"}<input name="title" required minLength={2} maxLength={80} placeholder={fr ? "Ex. Offre spéciale ce week-end" : "عرض خاص آخر الأسبوع"} className="h-10 rounded-lg border border-border bg-background px-3 font-normal" /></label>
+              <label className="grid gap-1.5 text-sm font-medium">{fr ? "Lien HTTPS (facultatif)" : "رابط HTTPS (اختياري)"}<input name="target_url" type="url" placeholder="https://…" className="h-10 rounded-lg border border-border bg-background px-3 font-normal" /></label>
+            </div>
+            <label className="grid gap-1.5 text-sm font-medium">{fr ? "Message (240 caractères maximum)" : "الرسالة (240 حرف كحد أقصى)"}<textarea name="message" required minLength={2} maxLength={240} rows={3} className="rounded-lg border border-border bg-background px-3 py-2 font-normal" placeholder={fr ? "Votre message..." : "اكتب رسالتك..."} /></label>
+
+            <section className="space-y-3 rounded-xl border border-border p-4">
+              <div className="flex items-center gap-2 font-semibold"><Users className="size-4" />{fr ? "Ciblage de l'audience" : "اختيار الفئة المستهدفة"}</div>
+              <p className="text-xs text-secondary-text">{fr ? "Les critères sélectionnés se cumulent : un client doit respecter tous les critères pour recevoir la campagne. Seuls les clients ayant accepté les notifications seront contactés." : "المعايير المختارة تتجمع: الحريف لازم يستجيب لكل الشروط. الإشعارات تمشي كان للي وافقوا عليها."}</p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <fieldset className="space-y-2"><legend className="text-sm font-medium">{fr ? "Programmes" : "البرامج"}</legend>{programs.length ? programs.map((program) => <label key={program.id} className="flex items-center gap-2 text-sm"><input type="checkbox" name="program_ids" value={program.id} className="size-4 accent-primary" />{program.name}<span className="ms-auto text-xs text-secondary-text">{program.programType === "points" ? "Points" : "Tampons"}</span></label>) : <p className="text-xs text-secondary-text">{fr ? "Aucun programme" : "ما فماش برامج"}</p>}</fieldset>
+                <fieldset className="space-y-2"><legend className="text-sm font-medium">{fr ? "Clients précis" : "حرفاء معيّنين"}</legend><input value={customerSearch} onChange={(e) => setCustomerSearch(e.target.value)} placeholder={fr ? "Rechercher un client..." : "ابحث عن حريف..."} className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm" /><div className="max-h-40 space-y-2 overflow-y-auto rounded-lg border border-border p-2">{filteredCustomers.length ? filteredCustomers.map((customer) => <label key={customer.id} className="flex items-center gap-2 text-sm"><input type="checkbox" name="customer_ids" value={customer.id} className="size-4 accent-primary" /><span className="min-w-0 flex-1 truncate">{customer.full_name}</span><span className="text-xs text-secondary-text">{customer.phone}</span></label>) : <p className="p-2 text-xs text-secondary-text">{fr ? "Aucun client trouvé" : "ما لقيناش حريف"}</p>}</div><p className="text-xs text-secondary-text">{fr ? "Laisser vide pour ne pas limiter à des clients précis." : "خليه فارغ إذا ما تحبش تحدد حرفاء بالاسم."}</p></fieldset>
               </div>
-              {campaign.status === "draft" || campaign.status === "scheduled" ? <div className="flex gap-2"><form action={sendMarketingCampaignAction}><input type="hidden" name="campaign_id" value={campaign.id} /><Button type="submit" size="sm" disabled={campaign.status !== "draft"}>{fr ? "Envoyer maintenant" : "ابعث توّة"}</Button></form><form action={cancelMarketingCampaignAction}><input type="hidden" name="campaign_id" value={campaign.id} /><Button type="submit" variant="outline" size="sm">{fr ? "Annuler" : "إلغاء"}</Button></form></div> : null}
-            </article>
-          ))}
-        </CardContent>
-      </Card>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="grid gap-1.5 text-sm font-medium">{fr ? "Dernière visite" : "آخر زيارة"}<select name="inactive_days" defaultValue="" className="h-10 rounded-lg border border-border bg-background px-3 font-normal"><option value="">{fr ? "Sans filtre" : "بدون تصفية"}</option><option value="7">{fr ? "Aucune visite depuis 7 jours" : "ما زارش من 7 أيام"}</option><option value="15">{fr ? "Depuis 15 jours" : "من 15 يوم"}</option><option value="30">{fr ? "Depuis 30 jours" : "من 30 يوم"}</option><option value="60">{fr ? "Depuis 60 jours" : "من 60 يوم"}</option><option value="90">{fr ? "Depuis 90 jours" : "من 90 يوم"}</option><option value="180">{fr ? "Depuis 180 jours" : "من 180 يوم"}</option></select></label>
+                <div className="grid grid-cols-2 gap-2"><label className="grid gap-1.5 text-sm font-medium">{fr ? "Points minimum" : "أقل نقاط"}<input name="min_points" type="number" min="0" max="10000000" placeholder="0" className="h-10 rounded-lg border border-border bg-background px-3 font-normal" /></label><label className="grid gap-1.5 text-sm font-medium">{fr ? "Points maximum" : "أقصى نقاط"}<input name="max_points" type="number" min="0" max="10000000" placeholder="—" className="h-10 rounded-lg border border-border bg-background px-3 font-normal" /></label></div>
+                <label className="grid gap-1.5 text-sm font-medium">{fr ? "Anniversaire" : "عيد الميلاد"}<select name="birthday_within_days" defaultValue="" className="h-10 rounded-lg border border-border bg-background px-3 font-normal"><option value="">{fr ? "Sans filtre" : "بدون تصفية"}</option><option value="0">{fr ? "Aujourd'hui" : "اليوم"}</option><option value="7">{fr ? "Dans les 7 prochains jours" : "خلال 7 أيام"}</option><option value="15">{fr ? "Dans les 15 prochains jours" : "خلال 15 يوم"}</option><option value="30">{fr ? "Dans les 30 prochains jours" : "خلال 30 يوم"}</option></select></label>
+              </div>
+            </section>
+
+            <label className="grid gap-1.5 text-sm font-medium"><span className="flex items-center gap-2"><CalendarClock className="size-4" />{fr ? "Programmer l'envoi (facultatif)" : "برمجة الإرسال (اختياري)"}</span><input name="scheduled_at" type="datetime-local" min={minimumSchedule} className="h-10 rounded-lg border border-border bg-background px-3 font-normal" /></label>
+            <footer className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end"><Button type="button" variant="outline" onClick={() => setOpen(false)}>{fr ? "Fermer" : "إغلاق"}</Button><Button type="submit" className="gap-2"><Send className="size-4" />{fr ? "Enregistrer la campagne" : "حفظ الحملة"}</Button></footer>
+          </form>
+        </section>
+      </div> : null}
     </div>
   );
 }
