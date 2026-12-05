@@ -26,6 +26,10 @@ create table if not exists public.platform_admin_workspace_sessions (
   admin_user_id uuid primary key references auth.users(id) on delete cascade,
   tenant_id uuid not null references public.tenants(id) on delete cascade,
   created_membership boolean not null default false,
+  previous_role text,
+  previous_status text,
+  previous_created_at timestamptz,
+  previous_is_platform_admin_access boolean,
   started_at timestamptz not null default now(),
   expires_at timestamptz not null,
   constraint platform_admin_workspace_expiry_check check (expires_at > started_at)
@@ -83,6 +87,9 @@ declare
   v_admin_id uuid := auth.uid();
   v_tenant_name text;
   v_existing_status text;
+  v_existing_role text;
+  v_existing_created_at timestamptz;
+  v_existing_admin_access boolean;
   v_created_membership boolean := false;
   v_previous public.platform_admin_workspace_sessions%rowtype;
 begin
@@ -106,16 +113,27 @@ begin
    where admin_user_id = v_admin_id
    for update;
 
-  if found and v_previous.created_membership then
-    delete from public.tenant_members
-     where tenant_id = v_previous.tenant_id
-       and user_id = v_admin_id
-       and is_platform_admin_access = true;
+  if found then
+    if v_previous.created_membership then
+      delete from public.tenant_members
+       where tenant_id = v_previous.tenant_id
+         and user_id = v_admin_id
+         and is_platform_admin_access = true;
+    else
+      update public.tenant_members
+         set role = v_previous.previous_role,
+             status = v_previous.previous_status,
+             created_at = v_previous.previous_created_at,
+             is_platform_admin_access = coalesce(v_previous.previous_is_platform_admin_access, false)
+       where tenant_id = v_previous.tenant_id
+         and user_id = v_admin_id;
+    end if;
   end if;
   delete from public.platform_admin_workspace_sessions
    where admin_user_id = v_admin_id;
 
-  select membership.status into v_existing_status
+  select membership.status, membership.role, membership.created_at, membership.is_platform_admin_access
+    into v_existing_status, v_existing_role, v_existing_created_at, v_existing_admin_access
     from public.tenant_members membership
    where membership.tenant_id = p_tenant_id
      and membership.user_id = v_admin_id
@@ -125,6 +143,9 @@ begin
     if v_existing_status <> 'active' then
       raise exception 'An inactive membership already exists for this administrator and merchant' using errcode = '42501';
     end if;
+    update public.tenant_members
+       set role = 'platform_admin', is_platform_admin_access = true, created_at = now()
+     where tenant_id = p_tenant_id and user_id = v_admin_id;
   else
     insert into public.tenant_members (
       tenant_id, user_id, role, status, is_platform_admin_access
@@ -135,9 +156,16 @@ begin
   end if;
 
   insert into public.platform_admin_workspace_sessions (
-    admin_user_id, tenant_id, created_membership, expires_at
+    admin_user_id, tenant_id, created_membership,
+    previous_role, previous_status, previous_created_at, previous_is_platform_admin_access,
+    expires_at
   ) values (
-    v_admin_id, p_tenant_id, v_created_membership, now() + interval '2 hours'
+    v_admin_id, p_tenant_id, v_created_membership,
+    case when v_created_membership then null else v_existing_role end,
+    case when v_created_membership then null else v_existing_status end,
+    case when v_created_membership then null else v_existing_created_at end,
+    case when v_created_membership then null else coalesce(v_existing_admin_access, false) end,
+    now() + interval '2 hours'
   );
 
   insert into public.platform_admin_audit_logs (
@@ -199,6 +227,14 @@ begin
      where tenant_id = v_session.tenant_id
        and user_id = v_admin_id
        and is_platform_admin_access = true;
+  else
+    update public.tenant_members
+       set role = v_session.previous_role,
+           status = v_session.previous_status,
+           created_at = v_session.previous_created_at,
+           is_platform_admin_access = coalesce(v_session.previous_is_platform_admin_access, false)
+     where tenant_id = v_session.tenant_id
+       and user_id = v_admin_id;
   end if;
 
   insert into public.platform_admin_audit_logs (
