@@ -1,5 +1,7 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
+
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { normalizeMerchantBranding } from "@/features/settings/types/merchant-branding";
@@ -64,7 +66,7 @@ export async function createMerchantLogoUploadAction(extension: "png" | "jpg" | 
     return { success: false, message: "Formats acceptés : PNG, JPG et WEBP." };
   }
 
-  const path = tenantId + "/logo." + extension;
+  const path = tenantId + "/logo-" + randomUUID() + "." + extension;
   const { data, error } = await supabase.storage
     .from("merchant-branding")
     .createSignedUploadUrl(path, { upsert: true });
