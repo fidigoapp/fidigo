@@ -133,6 +133,31 @@ create trigger tenant_subscription_history_usage_limits
 
 revoke all on function public.enrich_subscription_history_usage_limits() from public, anon, authenticated;
 
+-- Merchants can read only the two limits for their authenticated workspace.
+-- The subscription table itself remains restricted to Super Admins.
+create or replace function public.merchant_get_usage_limits()
+returns table(max_programs integer, max_customers integer)
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $
+  select subscription.contract_max_programs, subscription.contract_max_customers
+    from public.tenant_members membership
+    join public.tenants tenant on tenant.id = membership.tenant_id
+    join public.tenant_subscriptions subscription on subscription.tenant_id = tenant.id
+   where membership.user_id = auth.uid()
+     and membership.status = 'active'
+     and tenant.status = 'active'
+     and subscription.status = 'active'
+     and subscription.starts_on <= (now() at time zone 'Africa/Tunis')::date
+   order by membership.created_at desc
+   limit 1;
+$;
+
+revoke all on function public.merchant_get_usage_limits() from public, anon;
+grant execute on function public.merchant_get_usage_limits() to authenticated;
+
 -- Serialize quota checks per tenant so concurrent requests cannot exceed a cap.
 -- Every customer row is one distinct customer for the tenant, regardless of
 -- how many loyalty cards/programs that customer may join.
