@@ -222,6 +222,7 @@ La présence du code ou la fusion d'une PR ne prouve pas les étapes suivantes. 
 - Cahier des charges initial : document de référence des exigences.
 - Guide Super Admin — offres, abonnements et paiements : procédure opératoire.
 - Prompt Stitch — refonte UX Super Admin : brief de conception.
+- État d'avancement et roadmap.
 - Architecture technique.
 - Guide des migrations Supabase.
 - Guide de la base Supabase.
