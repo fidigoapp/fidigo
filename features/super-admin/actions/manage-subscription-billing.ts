@@ -44,12 +44,14 @@ function refreshBillingPages() {
 export async function recordSubscriptionPaymentAction(formData: FormData): Promise<SubscriptionBillingActionResult> {
   if (!(await isPlatformAdmin())) return { success: false, message: "Accès refusé." };
   const invoiceId = String(formData.get("invoiceId") ?? "").trim();
+  const idempotencyKey = String(formData.get("idempotencyKey") ?? "").trim();
   const amount = Number(formData.get("amount"));
   const method = String(formData.get("paymentMethod") ?? "");
   const reference = String(formData.get("reference") ?? "").trim();
   const note = String(formData.get("note") ?? "").trim();
   const receivedAt = String(formData.get("receivedAt") ?? "").trim();
   if (!uuidPattern.test(invoiceId)) { await logBillingFailure(null, "payment.record", "Échéance invalide.", "INVALID_INVOICE_ID"); return { success: false, message: "Échéance invalide." }; }
+  if (!uuidPattern.test(idempotencyKey)) { await logBillingFailure(null, "payment.record", "Identifiant de paiement invalide.", "INVALID_IDEMPOTENCY_KEY", { invoice_id: invoiceId }); return { success: false, message: "Identifiant de paiement invalide. Rechargez la fiche et réessayez." }; }
   if (!Number.isFinite(amount) || amount <= 0 || amount > 100000000) { await logBillingFailure(null, "payment.record", "Le montant doit être supérieur à zéro.", "INVALID_PAYMENT_AMOUNT", { amount }); return { success: false, message: "Le montant doit être supérieur à zéro." }; }
   if (method !== "cash" && method !== "bank_transfer") { await logBillingFailure(null, "payment.record", "Mode de paiement invalide.", "INVALID_PAYMENT_METHOD", { method }); return { success: false, message: "Mode de paiement invalide." }; }
   if (reference.length > 160 || note.length > 1000) { await logBillingFailure(null, "payment.record", "La référence ou la note est trop longue.", "PAYMENT_TEXT_TOO_LONG", { invoice_id: invoiceId }); return { success: false, message: "La référence ou la note est trop longue." }; }
@@ -62,6 +64,7 @@ export async function recordSubscriptionPaymentAction(formData: FormData): Promi
   const supabase = await createClient();
   const { error } = await supabase.rpc("admin_record_subscription_payment", {
     p_invoice_id: invoiceId,
+    p_idempotency_key: idempotencyKey,
     p_amount: amount,
     p_payment_method: method,
     p_reference: reference || null,
