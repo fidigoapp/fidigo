@@ -168,7 +168,8 @@ export function SubscriptionBillingManagement({
     const sortedEnds = merchant.invoices.filter((invoice) => invoice.status !== "cancelled").map((invoice) => invoice.period_end).sort();
     const latestEnd = sortedEnds[sortedEnds.length - 1];
     const start = latestEnd ? addDays(latestEnd, 1) : merchant.starts_on ?? defaultPeriodStart;
-    return { start, end: shiftDate(start, interval), due: addDays(start, 7) };
+    const end = shiftDate(start, interval);
+    return { start, end, due: addDays(end, 15) };
   }
 
   const filteredMerchants = useMemo(() => merchants.filter((merchant) => {
