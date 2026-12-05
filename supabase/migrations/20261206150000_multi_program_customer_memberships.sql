@@ -223,9 +223,6 @@ begin
     and branding.enrollment_enabled = true
     and public.tenant_has_feature(tenant.id, 'qr_enrollment');
 
-  if v_result is null or jsonb_array_length(coalesce(v_result->'programs', '[]'::jsonb)) = 0 then
-    return null;
-  end if;
   return v_result;
 end;
 $$;
