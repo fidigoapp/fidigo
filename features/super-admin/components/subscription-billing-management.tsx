@@ -49,6 +49,9 @@ type Merchant = {
   billing_interval: "monthly" | "annual";
   subscription_status: "active" | "suspended" | null;
   starts_on: string | null;
+  contract_amount: number | null;
+  contract_discount_percent: number | null;
+  billing_anchor_day: number | null;
   invoices: Invoice[];
 };
 
@@ -263,6 +266,9 @@ export function SubscriptionBillingManagement({
                   <Info label="Référence du commerce" value={selectedMerchant.id} />
                   <Info label="Offre" value={selectedMerchant.offer_name ?? "Aucune offre"} />
                   <Info label="Périodicité" value={selectedMerchant.billing_interval === "annual" ? "Annuelle" : "Mensuelle"} />
+                  <Info label={isArabic ? "السعر التعاقدي" : "Tarif contractuel"} value={selectedMerchant.contract_amount !== null ? money(selectedMerchant.contract_amount) + " TND" : (isArabic ? "غير محدد" : "Non renseigné")} />
+                  <Info label={isArabic ? "التخفيض التعاقدي" : "Remise contractuelle"} value={selectedMerchant.contract_discount_percent !== null ? selectedMerchant.contract_discount_percent + " %" : (isArabic ? "غير محدد" : "Non renseignée")} />
+                  <Info label={isArabic ? "يوم التجديد" : "Jour d’ancrage"} value={selectedMerchant.billing_anchor_day ? String(selectedMerchant.billing_anchor_day) : "—"} />
                   <Info label="Statut de l’abonnement" value={selectedMerchant.subscription_status === "active" ? "Actif" : selectedMerchant.subscription_status === "suspended" ? "Suspendu" : "Non attribué"} />
                   <Info label="Début de l’abonnement" value={selectedMerchant.starts_on ? date(selectedMerchant.starts_on) : "Non renseigné"} />
                   <div className="sm:col-span-2 rounded-lg border border-slate-200 bg-white p-3">
