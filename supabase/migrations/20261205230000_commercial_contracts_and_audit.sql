@@ -16,7 +16,7 @@ begin
     raise exception 'Duplicate invoice periods exist, including cancelled invoices. Reconcile them manually before applying commercial hardening.';
   end if;
 end;
-$;
+$$;
 drop index if exists public.subscription_invoices_period_unique_idx;
 create unique index subscription_invoices_period_unique_idx
   on public.subscription_invoices (tenant_id, period_start, period_end);
