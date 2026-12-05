@@ -161,6 +161,28 @@ begin
     raise exception 'Merchant not found' using errcode = 'P0002';
   end if;
 
+  v_period_end := public.subscription_period_end(p_start_date, p_billing_interval);
+
+  -- Never create overlapping billed periods when an offer is changed.
+  -- Repeating the exact same assignment remains idempotent.
+  if exists (
+    select 1
+      from public.subscription_invoices invoice
+     where invoice.tenant_id = p_tenant_id
+       and invoice.status <> 'cancelled'
+       and daterange(invoice.period_start, invoice.period_end, '[]')
+           && daterange(p_start_date, v_period_end, '[]')
+       and not (
+         invoice.period_start = p_start_date
+         and invoice.period_end = v_period_end
+         and invoice.offer_id = p_offer_id
+         and invoice.billing_interval = p_billing_interval
+       )
+  ) then
+    raise exception 'The selected start date overlaps an already invoiced period. Start the new offer after the last billed period.'
+      using errcode = '23P01';
+  end if;
+
   insert into public.tenant_subscriptions (
     tenant_id, offer_id, billing_interval, status, starts_on, assigned_at, updated_at
   ) values (
@@ -174,8 +196,6 @@ begin
         starts_on = excluded.starts_on,
         assigned_at = excluded.assigned_at,
         updated_at = now();
-
-  v_period_end := public.subscription_period_end(p_start_date, p_billing_interval);
   perform public.create_subscription_invoice_internal(
     p_tenant_id, p_start_date, v_period_end, 'assignment', v_actor
   );
