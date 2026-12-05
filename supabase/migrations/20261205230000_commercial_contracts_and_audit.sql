@@ -317,7 +317,8 @@ begin
     v_entity_id := coalesce(new.id, old.id)::text;
     v_action := case when tg_op = 'INSERT' then 'payment.recorded' else 'payment.updated' end;
     v_message := case when tg_op = 'INSERT' then 'Paiement enregistré'
-      when new.status = 'voided' then 'Paiement annulé : ' || coalesce(new.void_reason, 'motif non renseigné')\n      else 'Paiement modifié' end;
+      when new.status = 'voided' then 'Paiement annulé : ' || coalesce(new.void_reason, 'motif non renseigné')
+      else 'Paiement modifié' end;
     v_details := jsonb_build_object(
       'invoice_id', coalesce(new.invoice_id, old.invoice_id),
       'amount', coalesce(new.amount, old.amount),
