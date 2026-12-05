@@ -27,6 +27,8 @@ function tunisianDate(offsetDays = 0) {
 function addMonths(dateString: string, months: number) {
   const [year, month, day] = dateString.split("-").map(Number);
   const date = new Date(Date.UTC(year, month - 1 + months, day));
+  // Period end is inclusive: a monthly period ends the day before next month.
+  date.setUTCDate(date.getUTCDate() - 1);
   return date.toISOString().slice(0, 10);
 }
 
