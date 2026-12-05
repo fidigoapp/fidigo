@@ -86,7 +86,7 @@ export function SubscriptionBillingManagement({
     voidConfirm: "اكتب سبب إلغاء هذا الخلاص:", voided: "ملغى", noInvoices: "ما فماش فواتير بعد.",
     loading: "جاري الحفظ...", success: "تمت العملية.", error: "صار خطأ. عاود حاول.",
     billingPeriod: "فترة الفوترة", invoice: "فاتورة", due: "آخر أجل", chooseMerchant: "اختار محل",
-    noSubscription: "يلزم تعيين عرض نشط قبل إنشاء فاتورة.", goOffers: "امشي لإدارة العروض",
+    goOffers: "امشي لإدارة العروض",
     details: "تفاصيل الاشتراك", automaticInvoice: "فاتورة آلية", manualInvoice: "فاتورة يدوية",
   } : {
     title: "Suivi des abonnements et paiements", subtitle: "Sélectionnez un commerce pour gérer son offre, ses factures et ses règlements.",
@@ -105,7 +105,7 @@ export function SubscriptionBillingManagement({
     voidConfirm: "Indiquez le motif de l’annulation :", voided: "Annulé", noInvoices: "Aucune facture pour le moment.",
     loading: "Enregistrement...", success: "Opération effectuée.", error: "Une erreur est survenue. Réessayez.",
     billingPeriod: "Période de facturation", invoice: "Facture", due: "À payer avant le", chooseMerchant: "Choisir un commerce",
-    noSubscription: "Attribuez une offre active avant de créer une facture.", goOffers: "Gérer les offres",
+    goOffers: "Gérer les offres",
     details: "Détails de l’abonnement", automaticInvoice: "Facture automatique", manualInvoice: "Facture manuelle",
   };
 
