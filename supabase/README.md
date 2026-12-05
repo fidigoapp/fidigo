@@ -373,3 +373,21 @@ Les signatures SQL exactes et les droits `GRANT/REVOKE` font foi dans les fichie
 
 - [Guide détaillé des migrations](../docs/database-migrations.md) — procédure et explications complémentaires.
 - [Dossier des migrations SQL](./migrations/) — définitions exécutables de la structure, des politiques et des fonctions.
+
+
+## 15. Personnalisation visuelle des commerces
+
+La migration `20261205140000_merchant_branding_settings.sql` ajoute la table `merchant_branding_settings`, isolée par `tenant_id`, pour enregistrer les préférences d'identité visuelle, le rendu de la carte et les champs optionnels du formulaire d'inscription.
+
+Les réglages JSONB sont validés et normalisés côté serveur. Le commerçant connecté est déterminé à partir de `auth.uid()` et de son appartenance active ; le navigateur ne choisit jamais le `tenant_id` à modifier.
+
+Le bucket Storage public `merchant-branding` conserve les logos (PNG, JPG ou WEBP, 2 Mo maximum). Les écritures dans Storage sont limitées par des politiques RLS au dossier UUID du commerce auquel l'utilisateur appartient. Les URL publiques du logo sont enregistrées dans `merchant_branding_settings.logo_url`.
+
+Paramètres actuellement persistés :
+- Palette : couleur principale, secondaire, arrière-plan et texte.
+- Carte : style classique/dégradé/minimal, motif, arrondis et typographie.
+- Contenu : titre et message d'accueil, titre et pied de carte.
+- Affichage : logo, QR personnel et progression.
+- Formulaire : demande facultative de l'e-mail et de la date de naissance.
+
+**Limite actuelle :** l'éditeur et son aperçu en direct sont disponibles dans les paramètres du commerçant. Le formulaire public d'inscription et la véritable carte du client ne sont pas encore reliés à ces réglages ; le lien/QR affiché reste une prévisualisation jusqu'à la livraison du parcours d'inscription autonome et de l'espace client réel. L'exécution de la migration dans Supabase est obligatoire avant d'enregistrer ces paramètres.
