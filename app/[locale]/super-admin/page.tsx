@@ -35,6 +35,8 @@ async function SuperAdminContent({ params }: SuperAdminPageProps) {
     { count: transactionCount, error: transactionsError },
     { count: redemptionCount, error: redemptionsError },
     { count: activeProgramCount, error: activeProgramsError },
+    { data: subscriptionRows, error: subscriptionsError },
+    { data: offerRows, error: offersError },
   ] = await Promise.all([
     supabase.from("tenants").select("id,name,slug,status,created_at").order("created_at", { ascending: false }),
     supabase.from("tenant_members").select("tenant_id,user_id,role,status").eq("role", "owner"),
@@ -43,9 +45,13 @@ async function SuperAdminContent({ params }: SuperAdminPageProps) {
     supabase.from("loyalty_transactions").select("id", { count: "exact", head: true }),
     supabase.from("loyalty_transactions").select("id", { count: "exact", head: true }).eq("transaction_type", "redeem"),
     supabase.from("loyalty_programs").select("id", { count: "exact", head: true }).eq("is_active", true),
+    supabase.from("tenant_subscriptions").select("tenant_id,offer_id,billing_interval,status"),
+    supabase.from("subscription_offers").select("id,name,offer_type,tenant_id,is_active").eq("is_active", true).eq("is_system", false),
   ]);
 
-  const queryError = tenantsError || membershipsError || programsError || customersError || transactionsError || redemptionsError || activeProgramsError;
+  const queryError = tenantsError || membershipsError || programsError || customersError || transactionsError || redemptionsError || activeProgramsError || subscriptionsError || offersError;
+  const subscriptionsByTenant = new Map((subscriptionRows ?? []).map((row) => [row.tenant_id, row]));
+  const offersById = new Map((offerRows ?? []).map((offer) => [offer.id, offer]));
   let profilesById = new Map<string, string>();
   const ownerIds = [...new Set((memberships ?? []).map((member) => member.user_id))];
   if (ownerIds.length > 0) {
@@ -68,6 +74,10 @@ async function SuperAdminContent({ params }: SuperAdminPageProps) {
       programType: program?.program_type ?? null,
       programActive: program?.is_active ?? false,
       customerCount: (customerRows ?? []).filter((row) => row.tenant_id === tenant.id).length,
+      subscriptionOfferId: subscriptionsByTenant.get(tenant.id)?.offer_id ?? "",
+      subscriptionOfferName: offersById.get(subscriptionsByTenant.get(tenant.id)?.offer_id ?? "")?.name ?? null,
+      billingInterval: subscriptionsByTenant.get(tenant.id)?.billing_interval ?? "monthly",
+      subscriptionStatus: subscriptionsByTenant.get(tenant.id)?.status ?? "suspended",
     };
   });
 
@@ -129,7 +139,13 @@ async function SuperAdminContent({ params }: SuperAdminPageProps) {
                 {t.merchantLoadError}
               </div>
             ) : (
-              <MerchantsManagement merchants={merchants} locale={locale} platformStats={platformStats} />
+              <MerchantsManagement
+                merchants={merchants}
+                locale={locale}
+                platformStats={platformStats}
+                assignableOffers={(offerRows ?? []).filter((offer) => offer.offer_type === "standard").map((offer) => ({ id: offer.id, name: offer.name, offerType: "standard" as const, tenantId: null }))}
+                customOffers={(offerRows ?? []).filter((offer) => offer.offer_type === "custom").map((offer) => ({ id: offer.id, name: offer.name, offerType: "custom" as const, tenantId: offer.tenant_id }))}
+              />
             )}
           </div>
         </section>
