@@ -73,6 +73,8 @@ Sur la facture concernée, cliquer sur Enregistrer un paiement puis renseigner :
 
 Le paiement peut être partiel. Le solde restant est calculé à partir des paiements confirmés.
 
+Depuis l'alerte des factures en retard, le bouton « Voir le détail » sélectionne le commerce concerné, ouvre directement le formulaire de règlement de la facture en retard et amène l'utilisateur au panneau de détail.
+
 Dans l'interface, le formulaire de règlement ouvert se referme lorsque le Super Admin sélectionne un autre commerce. Il faut donc ouvrir la facture concernée depuis la fiche du commerce sélectionné avant d'enregistrer un paiement.
 
 ### Exemple
