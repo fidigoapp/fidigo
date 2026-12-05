@@ -11,6 +11,7 @@ import {
 import { isLocale } from "@/lib/i18n/config";
 import { createClient } from "@/lib/supabase/server";
 import { isPlatformAdmin } from "@/lib/auth/platform-admin";
+import { getAdminWorkspaceContext } from "@/lib/auth/admin-workspace";
 import { getMerchantFeatureAccess } from "@/features/subscriptions/data/get-merchant-feature-access";
 import type { MerchantFeatureKey } from "@/features/subscriptions/types/merchant-features";
 
@@ -39,7 +40,14 @@ async function SectionContent({ params, searchParams }: Props) {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getClaims();
   if (error || !data?.claims?.sub) redirect("/" + locale + "/login");
-  if (await isPlatformAdmin()) redirect("/" + locale + "/super-admin");
+
+  // A platform admin may browse merchant routes only while an explicit,
+  // database-verified workspace session is active. Do not redirect an active
+  // support session back to the Super Admin dashboard on every section route.
+  const platformAdmin = await isPlatformAdmin();
+  if (platformAdmin && !(await getAdminWorkspaceContext())) {
+    redirect("/" + locale + "/super-admin");
+  }
 
   const features = await getMerchantFeatureAccess();
   const requiredFeature: Partial<Record<MerchantSection, MerchantFeatureKey>> = {
