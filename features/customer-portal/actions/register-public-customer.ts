@@ -15,7 +15,8 @@ export async function registerPublicCustomerAction(input: {
 }): Promise<PublicEnrollmentResult> {
   const slug = input.slug.trim().toLowerCase();
   const fullName = input.fullName.trim();
-  const phone = input.phone.trim().replace(/[^0-9]/g, "");
+  const compactPhone = input.phone.trim().replace(/[^0-9]/g, "");
+  const phone = compactPhone.startsWith("216") && compactPhone.length === 11 ? compactPhone.slice(3) : compactPhone;
   const email = input.email?.trim().toLowerCase() || null;
   const birthDate = input.birthDate?.trim() || null;
 
