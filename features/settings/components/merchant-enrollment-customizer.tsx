@@ -60,7 +60,7 @@ export function MerchantEnrollmentCustomizer({
 
   const save = () => {
     startTransition(async () => {
-      const result = await saveMerchantBrandingAction(settings);
+      const result = await saveMerchantBrandingAction({ settings, logoUrl });
       setMessage(result.message);
       setSaved(result.success);
     });
