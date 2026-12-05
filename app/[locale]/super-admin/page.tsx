@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { isLocale, locales } from "@/lib/i18n/config";
@@ -91,6 +92,7 @@ async function SuperAdminContent({ params }: SuperAdminPageProps) {
           <nav className="flex-1 space-y-2 px-3 py-6">
             <div className="rounded-lg px-4 py-3 text-sm text-slate-300">{t.overviewNav}</div>
             <div className="rounded-lg bg-blue-600 px-4 py-3 text-sm font-semibold text-white">{t.merchantsNav}</div>
+            <Link href={`/${locale}/super-admin/offers`} className="block rounded-lg px-4 py-3 text-sm text-slate-300 transition hover:bg-white/10">{locale === "ar-TN" ? "إدارة العروض" : "Gestion des offres"}</Link>
             <div className="rounded-lg px-4 py-3 text-sm text-slate-300">{t.subscriptionsNav}</div>
             <div className="rounded-lg px-4 py-3 text-sm text-slate-300">{t.usersNav}</div>
             <div className="rounded-lg px-4 py-3 text-sm text-slate-300">{t.activityNav}</div>
