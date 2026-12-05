@@ -3,7 +3,7 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Banknote, CalendarDays, CheckCircle2, ChevronDown, CircleDollarSign, FilePlus2, Search, Store, Wallet, XCircle } from "lucide-react";
+import { AlertTriangle, Banknote, CalendarDays, CheckCircle2, ChevronDown, CircleDollarSign, FilePlus2, Search, Store, Wallet, XCircle } from "lucide-react";
 import type { Locale } from "@/lib/i18n/config";
 import {
   createSubscriptionInvoiceAction,
@@ -136,10 +136,17 @@ export function SubscriptionBillingManagement({
   function paidAmount(invoice: Invoice) {
     return invoice.payments.filter((payment) => payment.status === "confirmed").reduce((sum, payment) => sum + Number(payment.amount), 0);
   }
+  function remainingAmount(invoice: Invoice) {
+    return Math.max(0, invoice.total_amount - paidAmount(invoice));
+  }
+  function daysLate(invoice: Invoice) {
+    if (invoice.due_date >= today || remainingAmount(invoice) <= 0 || invoice.status === "cancelled") return 0;
+    return Math.floor((Date.parse(today + "T12:00:00Z") - Date.parse(invoice.due_date + "T12:00:00Z")) / 86400000);
+  }
   function invoiceStatus(invoice: Invoice) {
     if (invoice.status === "cancelled") return "cancelled";
-    if (invoice.status === "paid") return "paid";
-    if (invoice.due_date < today) return "overdue";
+    if (remainingAmount(invoice) <= 0) return "paid";
+    if (daysLate(invoice) > 0) return "overdue";
     return invoice.status;
   }
   function statusLabel(status: string) {
@@ -178,10 +185,15 @@ export function SubscriptionBillingManagement({
     return matchesSearch && matchesOffer && matchesStatus;
   }), [merchants, search, offerFilter, statusFilter, today]);
 
-  const selectedMerchant = filteredMerchants.find((merchant) => merchant.id === selectedMerchantId) ?? null;
+  const selectedMerchant = merchants.find((merchant) => merchant.id === selectedMerchantId) ?? null;
   const activeCount = merchants.filter((merchant) => merchant.subscription_status === "active").length;
   const unpaidCount = merchants.reduce((count, merchant) => count + merchant.invoices.filter((invoice) => ["pending", "partial"].includes(invoice.status)).length, 0);
-  const overdueCount = merchants.reduce((count, merchant) => count + merchant.invoices.filter((invoice) => invoiceStatus(invoice) === "overdue").length, 0);
+  const overdueInvoices = merchants.flatMap((merchant) => merchant.invoices.filter((invoice) => invoiceStatus(invoice) === "overdue").map((invoice) => ({ merchant, invoice, remaining: remainingAmount(invoice), days: daysLate(invoice) }))).sort((a, b) => b.days - a.days);
+  const overdueCount = overdueInvoices.length;
+  const overdueTotal = overdueInvoices.reduce((sum, item) => sum + item.remaining, 0);
+  const outstandingTotal = merchants.reduce((sum, merchant) => sum + merchant.invoices.filter((invoice) => invoice.status !== "cancelled").reduce((subtotal, invoice) => subtotal + remainingAmount(invoice), 0), 0);
+  const upcomingTotal = merchants.reduce((sum, merchant) => sum + merchant.invoices.filter((invoice) => invoice.status !== "cancelled" && remainingAmount(invoice) > 0 && invoice.due_date >= today && invoice.due_date <= addDays(today, 7)).reduce((subtotal, invoice) => subtotal + remainingAmount(invoice), 0), 0);
+  const receivedTotal = merchants.reduce((sum, merchant) => sum + merchant.invoices.reduce((subtotal, invoice) => subtotal + paidAmount(invoice), 0), 0);
 
   async function submitAction(event: FormEvent<HTMLFormElement>, action: (data: FormData) => Promise<{ success: boolean; message: string }>, invoiceId?: string) {
     event.preventDefault();
@@ -221,6 +233,32 @@ export function SubscriptionBillingManagement({
         <Metric label={t.active} value={activeCount} icon={<CheckCircle2 className="size-4" />} />
         <Metric label={t.unpaid} value={unpaidCount} icon={<Wallet className="size-4" />} />
         <Metric label={t.overdue} value={overdueCount} icon={<CalendarDays className="size-4" />} />
+      </section>
+
+      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <MoneyMetric label="Total restant à récupérer" value={money(outstandingTotal) + " TND"} />
+        <MoneyMetric label="Total encaissé" value={money(receivedTotal) + " TND"} />
+        <MoneyMetric label="À échéance sous 7 jours" value={money(upcomingTotal) + " TND"} />
+        <MoneyMetric label="En retard" value={money(overdueTotal) + " TND"} danger={overdueCount > 0} />
+      </section>
+
+      <section className="overflow-hidden rounded-xl border border-rose-200 bg-white">
+        <div className="flex flex-col justify-between gap-3 border-b border-rose-100 bg-rose-50 p-4 sm:flex-row sm:items-center">
+          <div className="flex items-start gap-3">
+            <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg bg-rose-100 text-rose-700"><AlertTriangle className="size-5" /></span>
+            <div><h2 className="font-bold text-rose-900">Alertes — factures en retard</h2><p className="mt-1 text-sm text-rose-800">{overdueCount} facture(s) dépassée(s) · {money(overdueTotal)} TND restant(s) à récupérer</p></div>
+          </div>
+          <span className="w-fit rounded-full bg-rose-100 px-3 py-1 text-xs font-bold text-rose-800">{overdueCount > 0 ? "Action requise" : "Aucun retard"}</span>
+        </div>
+        {overdueInvoices.length === 0 ? <p className="p-5 text-sm text-slate-500">Aucune facture impayée au-delà de sa date limite.</p> : <div className="divide-y divide-rose-100">
+          {overdueInvoices.map(({ merchant, invoice, remaining, days }) => <article key={invoice.id} className="grid gap-3 p-4 lg:grid-cols-[minmax(0,1.3fr)_repeat(3,minmax(0,0.7fr))_auto] lg:items-center">
+            <div className="min-w-0"><p className="font-semibold text-slate-900">{merchant.name}</p><p className="text-xs text-slate-500">Facture {date(invoice.period_start)} – {date(invoice.period_end)} · {invoice.offer_name}</p></div>
+            <div><p className="text-[10px] text-slate-400">Montant facture</p><p className="text-sm font-semibold">{money(invoice.total_amount)} TND</p></div>
+            <div><p className="text-[10px] text-slate-400">Déjà payé</p><p className="text-sm font-semibold">{money(paidAmount(invoice))} TND</p></div>
+            <div><p className="text-[10px] text-slate-400">Reste · échéance</p><p className="text-sm font-bold text-rose-700">{money(remaining)} TND</p><p className="text-xs text-slate-500">{date(invoice.due_date)} · {days} j de retard</p></div>
+            <button type="button" onClick={() => { setSelectedMerchantId(merchant.id); setShowInvoiceForm(false); setOpenPaymentFor(null); setFeedback(""); }} className="inline-flex h-9 items-center justify-center rounded-lg border border-rose-200 px-3 text-xs font-semibold text-rose-700 hover:bg-rose-50">Voir le détail</button>
+          </article>)}
+        </div>}
       </section>
 
       {feedback ? <p role="status" className="rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-800">{feedback}</p> : null}
@@ -325,6 +363,9 @@ export function SubscriptionBillingManagement({
 
 function Metric({ label, value, icon }: { label: string; value: number; icon: ReactNode }) {
   return <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4"><div className="grid size-9 place-items-center rounded-lg bg-slate-50 text-slate-500">{icon}</div><div><p className="text-xs text-slate-500">{label}</p><p className="mt-0.5 text-xl font-bold tabular-nums text-slate-950">{value}</p></div></div>;
+}
+function MoneyMetric({ label, value, danger = false }: { label: string; value: string; danger?: boolean }) {
+  return <div className={"rounded-xl border p-4 " + (danger ? "border-rose-200 bg-rose-50" : "border-slate-200 bg-white")}><p className={"text-xs " + (danger ? "text-rose-700" : "text-slate-500")}>{label}</p><p className={"mt-1 text-xl font-bold tabular-nums " + (danger ? "text-rose-700" : "text-slate-950")}>{value}</p></div>;
 }
 function Amount({ label, value }: { label: string; value: string }) {
   return <div><p className="text-[10px] text-slate-400">{label}</p><p className="mt-0.5 text-sm font-semibold tabular-nums text-slate-900">{value}</p></div>;
