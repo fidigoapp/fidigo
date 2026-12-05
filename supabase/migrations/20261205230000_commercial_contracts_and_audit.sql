@@ -31,7 +31,6 @@ alter table public.tenant_subscriptions
 create table if not exists public.tenant_subscription_history (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null references public.tenants(id) on delete restrict,
-  subscription_id uuid,
   event_type text not null check (event_type in ('assigned','changed','corrected')),
   previous_snapshot jsonb,
   new_snapshot jsonb not null,
@@ -401,9 +400,9 @@ begin
   perform public.create_subscription_invoice_internal(p_tenant_id, p_start_date, v_period_end, 'assignment', v_actor);
 
   insert into public.tenant_subscription_history (
-    tenant_id, subscription_id, event_type, previous_snapshot, new_snapshot, actor_user_id
+    tenant_id, event_type, previous_snapshot, new_snapshot, actor_user_id
   )
-  select p_tenant_id, p_tenant_id, v_event_type, v_previous_snapshot,
+  select p_tenant_id, v_event_type, v_previous_snapshot,
     jsonb_build_object('offer_id', p_offer_id, 'billing_interval', p_billing_interval,
       'status', 'active', 'starts_on', p_start_date, 'offer_name', v_offer.name,
       'contract_amount', case when p_billing_interval = 'annual' then v_offer.annual_price else v_offer.monthly_price end,
