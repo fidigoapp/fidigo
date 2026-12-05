@@ -119,7 +119,8 @@ export function MerchantEnrollmentCustomizer({
           });
 
         if (uploadError) {
-          setMessage(fr ? "Le téléversement a échoué. Réessayez." : "فشل رفع اللوغو. عاود حاول.");
+          console.error("[Fidigo] Logo upload failed", uploadError);
+          setMessage((fr ? "Échec Supabase Storage : " : "فشل الرفع: ") + uploadError.message);
           return;
         }
 
@@ -130,7 +131,11 @@ export function MerchantEnrollmentCustomizer({
         }
 
         setLogoUrl(persisted.url);
-        // Keep the local preview visible for this session; the saved URL is loaded on refresh.
+        setLogoPreviewUrl(persisted.url);
+        if (logoPreviewObjectUrl.current) {
+          URL.revokeObjectURL(logoPreviewObjectUrl.current);
+          logoPreviewObjectUrl.current = null;
+        }
         setMessage(fr ? "Logo enregistré et aperçu actualisé." : "تم حفظ الشعار وتحديث المعاينة.");
         setSaved(false);
       } catch {
