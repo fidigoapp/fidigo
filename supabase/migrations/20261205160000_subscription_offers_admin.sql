@@ -299,7 +299,7 @@ begin
   if v_actor is null or not public.is_platform_admin() then
     raise exception 'Platform administrator access required' using errcode = '42501';
   end if;
-  if p_billing_interval not in ('monthly', 'annual') then
+  if p_billing_interval is null or p_billing_interval not in ('monthly', 'annual') then
     raise exception 'Invalid billing interval' using errcode = '22023';
   end if;
   select * into v_offer from public.subscription_offers
