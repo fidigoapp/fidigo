@@ -168,3 +168,9 @@ Pour accélérer le test, modifier uniquement la date limite de la facture de te
 ## 13. Migration de facturation automatique
 
 La migration `20261205210000_automatic_subscription_invoice_generation.sql` doit être appliquée après la migration 17 (dates de début et contrôle d'accès). Elle ajoute la source de génération, crée la première facture dans `admin_assign_subscription_offer(...)`, puis installe le job quotidien Supabase `pg_cron`. Le job utilise la date locale `Africa/Tunis`, génère les cycles échus, et peut rattraper plusieurs périodes si le job a été indisponible. Ne pas annoncer le système comme opérationnel tant que la migration est exécutée et que le job est visible dans Supabase Cron.
+
+## 14. Modale de détail d'une échéance en retard
+
+Depuis le bloc « Alertes — factures en retard », l'action « Voir le détail » ouvre une modale sans quitter la page. Elle présente les informations du commerce disponibles dans les données chargées (nom, référence, offre, périodicité, statut et date de début), puis le détail de la facture concernée : période, date limite, montant initial, paiements confirmés, reste à payer et nombre de jours de retard. L'historique des paiements est affiché et le Super Admin peut enregistrer un règlement partiel ou complet depuis cette modale.
+
+Le numéro de téléphone n'est pas actuellement fourni à cet écran par la requête de la page Abonnements. La modale l'indique comme non disponible au lieu d'inventer une coordonnée. Pour afficher un vrai numéro, il faudra d'abord confirmer et utiliser le champ de contact effectivement stocké dans le schéma et renseigné pour les commerces.
