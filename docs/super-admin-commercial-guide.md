@@ -243,3 +243,15 @@ Ces scénarios doivent être exécutés sur un projet Supabase de test après ap
 ## 17. Désactiver une offre sans couper les contrats existants
 
 Désactiver une offre signifie qu'elle n'est plus disponible pour les nouvelles affectations. Les commerces déjà abonnés conservent leurs droits et leur facturation selon le contrat enregistré. La désactivation du catalogue ne suspend donc pas les abonnements existants. Pour arrêter ou remplacer un abonnement, utiliser une opération explicite d'affectation/changement de contrat ; l'historique conserve les valeurs précédentes et nouvelles.
+
+
+## Limites d'utilisation par offre
+
+Chaque offre commerciale comporte deux limites configurables :
+
+- **Programmes de fidélité** : nombre total de programmes qu'un commerce peut créer. Les programmes désactivés continuent de compter.
+- **Clients inscrits** : nombre de clients distincts enregistrés dans le commerce, tous programmes confondus. Un même client inscrit à plusieurs programmes ne compte qu'une fois.
+
+Pour chaque limite, renseignez un entier positif ou cochez **Illimité**. La valeur illimitée est enregistrée en base sous forme de `NULL`. Les valeurs sont copiées dans le contrat au moment de l'affectation de l'offre ; une modification ultérieure du catalogue n'altère pas les limites d'un abonnement déjà en cours.
+
+Les dépassements sont bloqués par PostgreSQL lors de la création d'un client ou d'un programme, et non uniquement par un contrôle visuel dans le navigateur.
