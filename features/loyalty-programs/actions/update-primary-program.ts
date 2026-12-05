@@ -52,5 +52,7 @@ export async function updatePrimaryProgramAction(
 
   revalidatePath("/fr");
   revalidatePath("/ar-TN");
+  revalidatePath("/fr/program");
+  revalidatePath("/ar-TN/program");
   return { success: true, message: "Votre programme de fidélité a été enregistré." };
 }
