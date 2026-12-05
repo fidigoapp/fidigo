@@ -79,6 +79,24 @@ Le commerçant crée et gère des récompenses. Lors d'un échange, le serveur v
 - Les opérations critiques verrouillent les lignes concernées et enregistrent l'historique dans la même transaction.
 - Les cartes utilisent un jeton QR aléatoire, sans donnée personnelle encodée.
 
+## 4 bis. Marketing et notifications Web Push
+
+Le module marketing permet au commerçant de préparer des campagnes destinées uniquement aux clients ayant accepté les notifications Web Push.
+
+L'écran Campagnes présente un tableau avec recherche, filtre par statut et pagination de 10 lignes, ainsi qu'une fenêtre modale de création. Une campagne contient un titre, un message, un lien HTTPS facultatif, une cible et une date d'envoi facultative.
+
+Les critères de ciblage disponibles dans cette première version sont :
+- tous les abonnés Web Push du commerce ;
+- un ou plusieurs programmes de fidélité ;
+- une sélection de clients individuels ;
+- l'absence de transaction de fidélité depuis un nombre de jours ;
+- un solde total de points minimum et/ou maximum ;
+- un anniversaire aujourd'hui ou dans les 7, 15 ou 30 prochains jours.
+
+Les critères sélectionnés sont combinés en logique ET. Le filtre d'inactivité se base sur la dernière transaction de fidélité enregistrée (ou, en l'absence de transaction, sur la création du profil). Le filtre de points additionne les soldes des cartes actives. Les clients sans date de naissance ne correspondent pas au filtre anniversaire.
+
+Les campagnes programmées nécessitent un ordonnanceur sécurisé qui appelle périodiquement l'Edge Function. La présence du code ne signifie pas que les clés VAPID, la fonction ou le Cron sont déjà configurés sur Supabase.
+
 ## 5. Offres et droits fonctionnels
 
 Le catalogue utilise la table subscription_offers. Une offre contient notamment :
