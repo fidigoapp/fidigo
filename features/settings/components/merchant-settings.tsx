@@ -144,7 +144,8 @@ export function MerchantSettings({
         <h2 className="mt-1 font-heading text-xl font-semibold">{tabTitle}</h2>
       </div>
 
-      {tab === "business" ? (\n      <Card className="shadow-sm">
+      {tab === "business" ? (
+      <Card className="shadow-sm">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <Building2 aria-hidden="true" className="size-5 text-primary" />
@@ -158,7 +159,9 @@ export function MerchantSettings({
         </CardContent>
       </Card>
 
-      ) : null}\n      {tab === "account" ? (\n      <Card className="shadow-sm">
+      ) : null}
+      {tab === "account" ? (
+      <Card className="shadow-sm">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <UserRound aria-hidden="true" className="size-5 text-primary" />
@@ -173,7 +176,12 @@ export function MerchantSettings({
         </CardContent>
       </Card>
 
-      ) : null}\n      {tab === "customer-enrollment" ? (\n        <MerchantEnrollmentCustomizer locale={locale} tenantName={tenantName} tenantSlug={tenantSlug} programName={programName} programType={programType} stampsTarget={stampsTarget} />\n      ) : null}\n      {tab === "program" ? (\n      <Card className="shadow-sm">
+      ) : null}
+      {tab === "customer-enrollment" ? (
+        <MerchantEnrollmentCustomizer locale={locale} tenantName={tenantName} tenantSlug={tenantSlug} programName={programName} programType={programType} stampsTarget={stampsTarget} />
+      ) : null}
+      {tab === "program" ? (
+      <Card className="shadow-sm">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <Globe2 aria-hidden="true" className="size-5 text-primary" />
@@ -200,6 +208,7 @@ export function MerchantSettings({
           <p className="text-xs leading-5 text-secondary-text">{labels.note}</p>
         </CardContent>
       </Card>
-      ) : null}\n    </section>
+      ) : null}
+    </section>
   );
 }
