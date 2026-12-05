@@ -32,11 +32,10 @@ async function getActiveMerchantTenantId() {
 
 export async function saveMerchantBrandingAction(input: unknown): Promise<ActionResult> {
   const canBrand = await merchantHasFeature("branding");
-  const canEnrollment = await merchantHasFeature("branding")
-    && await merchantHasFeature("enrollment_customization")
-    && await merchantHasFeature("qr_enrollment");
-  const canInstall = await merchantHasFeature("branding") && await merchantHasFeature("pwa_install");
-  if (!canBrand && !canEnrollment && !canInstall) {
+  const canQrEnrollment = await merchantHasFeature("qr_enrollment");
+  const canEnrollmentCustomization = canBrand && canQrEnrollment && await merchantHasFeature("enrollment_customization");
+  const canInstall = canBrand && await merchantHasFeature("pwa_install");
+  if (!canBrand && !canQrEnrollment && !canInstall) {
     return { success: false, message: "Aucune option de personnalisation n'est incluse dans votre offre." };
   }
 
@@ -63,10 +62,10 @@ export async function saveMerchantBrandingAction(input: unknown): Promise<Action
     ] as const;
     for (const key of keys) merged[key] = requested[key] as never;
   }
-  if (canEnrollment) {
+  if (canQrEnrollment) merged.enrollmentEnabled = requested.enrollmentEnabled;
+  if (canEnrollmentCustomization) {
     merged.askEmail = requested.askEmail;
     merged.askBirthDate = requested.askBirthDate;
-    merged.enrollmentEnabled = requested.enrollmentEnabled;
   }
   if (canInstall) {
     const keys = [
