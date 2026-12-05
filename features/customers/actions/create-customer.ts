@@ -59,6 +59,9 @@ export async function createCustomerAction(input: {
   });
 
   if (error || typeof data !== "string") {
+    if (error?.message.toLowerCase().includes("customer quota reached") || error?.details?.includes("FIDIGO_CUSTOMER_QUOTA_REACHED")) {
+      return { success: false, message: "La limite de clients de votre offre est atteinte. Contactez Fidigo pour faire évoluer votre abonnement." };
+    }
     if (error?.message.includes("duplicate key")) {
       return { success: false, message: "Ce numéro est déjà inscrit dans votre commerce." };
     }
