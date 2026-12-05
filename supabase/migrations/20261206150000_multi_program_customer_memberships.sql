@@ -61,6 +61,45 @@ begin
 end;
 $$;
 
+-- A configured reward catalogue alone does not lock the rules before the first client joins.
+-- Once at least one card exists, earning rules are immutable in place; create a new version.
+create or replace function public.protect_used_loyalty_program_rules()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $
+begin
+  if (new.program_type is distinct from old.program_type
+      or new.points_per_tnd is distinct from old.points_per_tnd
+      or new.stamps_target is distinct from old.stamps_target)
+     and (
+       old.lifecycle_status in ('transitioning', 'closed', 'archived')
+       or exists (
+         select 1 from public.loyalty_cards card
+          where card.tenant_id = old.tenant_id
+            and card.loyalty_program_id = old.id
+       )
+       or exists (
+         select 1
+           from public.loyalty_transactions transaction_row
+           join public.loyalty_cards card
+             on card.tenant_id = transaction_row.tenant_id
+            and card.id = transaction_row.loyalty_card_id
+          where transaction_row.tenant_id = old.tenant_id
+            and card.loyalty_program_id = old.id
+       )
+     ) then
+    raise exception 'Create a new program version to change active loyalty rules'
+      using errcode = '23514',
+            detail = 'FIDIGO_PROGRAM_VERSION_REQUIRED';
+  end if;
+  return new;
+end;
+$;
+
+revoke all on function public.protect_used_loyalty_program_rules() from public, anon, authenticated;
+
 create or replace function public.public_get_enrollment_config(p_slug text)
 returns jsonb
 language plpgsql
