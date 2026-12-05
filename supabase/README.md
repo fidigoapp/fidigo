@@ -516,29 +516,28 @@ La migration `20261205180000_subscription_payments.sql` ajoute une première ges
 ### Parcours Super Admin
 
 1. Ouvrir **Abonnements et paiements**.
-2. Choisir un commerce ayant une offre active.
-3. Créer une échéance en indiquant le début, la fin de période et la date limite.
-4. Le montant est calculé côté PostgreSQL à partir du prix et de la remise de l'offre affectée au commerce.
-5. Enregistrer un règlement en espèces ou par virement bancaire. Le montant peut être inférieur au solde restant pour permettre un paiement partiel.
-6. Consulter l'historique et le solde restant. Un règlement erroné peut être annulé avec un motif obligatoire ; l'écriture originale est conservée.
+2. Attribuer une offre au commerce avec sa périodicité et sa date de début : la première échéance est créée automatiquement.
+3. Les cycles suivants sont générés par la tâche quotidienne Supabase `pg_cron`, le lendemain de la fin de la période précédente ; la date limite est à J+15.
+4. Enregistrer un règlement en espèces ou par virement bancaire. Le montant peut être inférieur au solde restant pour permettre un paiement partiel.
+5. Consulter l'historique et le solde restant. Un règlement erroné peut être annulé avec un motif obligatoire ; l'écriture originale est conservée.
 
 ### RPC et sécurité
 
 | Fonction | Usage | Contrôles essentiels |
 |---|---|---|
-| `admin_create_subscription_invoice(...)` | Créer une échéance | Super Admin actif, abonnement et offre actifs, période valide, montant calculé côté serveur, unicité de période et audit |
+| `generate_due_subscription_invoices()` | Générer les échéances récurrentes | Exécution réservée au rôle PostgreSQL par le job Cron ; périodes idempotentes, montant calculé côté serveur |
 | `admin_record_subscription_payment(...)` | Enregistrer un règlement | Super Admin actif, échéance non annulée, montant positif ne dépassant pas le solde restant, méthode autorisée et audit |
 | `admin_void_subscription_payment(...)` | Annuler une écriture de paiement | Super Admin actif, motif obligatoire, recalcul du solde et audit |
 
-Les tables sont lisibles uniquement par les Super Admins via RLS. Les écritures passent exclusivement par les fonctions SQL sécurisées ; aucun montant ou statut envoyé par le navigateur ne peut imposer le montant de l'échéance ou marquer une facture comme payée.
+Les tables sont lisibles uniquement par les Super Admins via RLS. Les paiements passent par les fonctions SQL sécurisées ; les factures sont créées par l'affectation ou par le job planifié. L'ancienne RPC de création manuelle est révoquée aux rôles client dans la migration 18.
 
 ### Limites de cette première version
 
 - Les méthodes prises en charge sont les espèces et le virement bancaire.
 - Le paiement en ligne et les webhooks de prestataires ne sont pas intégrés.
-- Les échéances sont créées manuellement par le Super Admin ; aucun prélèvement ni renouvellement automatique n'est exécuté.
+- Les échéances sont générées automatiquement après affectation et à chaque cycle. Les paiements restent manuels ; aucun prélèvement bancaire ni débit automatique n'est exécuté.
 - Un retard de paiement est signalé dans l'interface, mais ne suspend pas automatiquement le commerce ni ses fonctionnalités.
-- La création d'une échéance ne modifie pas à elle seule le statut d'accès de l'abonnement.
+- La génération d'une échéance ne modifie pas à elle seule le statut d'accès de l'abonnement.
 - Les reçus PDF, notifications, remboursements et rapprochements bancaires restent à développer.
 
 Appliquer cette migration après les migrations 13 et 14. Le merge GitHub ne l'exécute pas dans Supabase.
