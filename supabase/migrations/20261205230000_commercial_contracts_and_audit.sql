@@ -43,7 +43,7 @@ language plpgsql
 immutable
 strict
 set search_path = public, pg_temp
-as $
+as $$
 declare
   v_target_month date;
   v_target_year integer;
@@ -68,7 +68,7 @@ begin
   v_next_start := make_date(v_target_year, v_target_month_number, least(p_anchor_day, v_last_day));
   return v_next_start - 1;
 end;
-$;
+$$;
 
 -- Keep the original two-argument helper compatible while applying anchor-day rules.
 create or replace function public.subscription_period_end(p_period_start date, p_billing_interval text)
@@ -77,9 +77,9 @@ language sql
 immutable
 strict
 set search_path = public, pg_temp
-as $
+as $$
   select public.subscription_period_end(p_period_start, p_billing_interval, extract(day from p_period_start)::integer);
-$;
+$$;
 
 -- Keep the agreed price stable even if the public offer catalogue changes later.
 alter table public.tenant_subscriptions
