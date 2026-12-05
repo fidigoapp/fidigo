@@ -85,7 +85,7 @@ begin
      or p_annual_discount_percent is null or p_annual_discount_percent not between 0 and 100 then
     raise exception 'Discounts must be between 0 and 100' using errcode = '22023';
   end if;
-  if p_offer_type not in ('standard', 'custom') then
+  if p_offer_type is null or p_offer_type not in ('standard', 'custom') then
     raise exception 'Invalid offer type' using errcode = '22023';
   end if;
   if (p_offer_type = 'standard' and p_tenant_id is not null)
