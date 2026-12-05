@@ -37,7 +37,7 @@ async function SubscriptionBillingContent({ params }: PageProps) {
     supabase.from("tenant_subscriptions").select("tenant_id,offer_id,billing_interval,status,starts_on"),
     supabase.from("subscription_offers").select("id,name,monthly_price,annual_price,monthly_discount_percent,annual_discount_percent"),
     supabase.from("subscription_invoices").select("id,tenant_id,offer_name,billing_interval,period_start,period_end,due_date,subtotal,discount_percent,total_amount,status,generation_source").order("created_at", { ascending: false }),
-    supabase.from("subscription_payments").select("id,invoice_id,amount,payment_method,reference,note,received_at,status").order("received_at", { ascending: false }),
+    supabase.from("subscription_payments").select("id,invoice_id,amount,payment_method,reference,note,received_at,status,void_reason,voided_at,voided_by").order("received_at", { ascending: false }),
     supabase.from("commercial_operation_logs").select("id,tenant_id,actor_user_id,action,outcome,entity_type,entity_id,reason_code,message,details,created_at").order("created_at", { ascending: false }).limit(100),
     supabase.from("commercial_invoice_generation_runs").select("id,status,started_at,finished_at,merchants_checked,invoices_created,merchants_failed,summary").order("started_at", { ascending: false }).limit(10),
   ]);
