@@ -49,6 +49,7 @@ Les migrations utilisent des tables, fonctions, contraintes et politiques RLS qu
 | 18* | `20261205210000_automatic_subscription_invoice_generation.sql` | Première facture à l'affectation, génération récurrente mensuelle/annuelle par pg_cron et échéance à J+15 (branche PR19) |\n| 19* | `20261205220000_merchant_contact_phone.sql` | Téléphone de contact du commerce pour le suivi des impayés (branche PR19) |\n| 20* | `20261205230000_commercial_contracts_and_audit.sql` | Tarif contractuel figé, historique des abonnements et journal unifié des opérations commerciales/financières (branche PR19) |
 | 21 | `20261206090000_subscription_usage_limits.sql` | Limites de programmes et de clients sur les offres, instantanés contractuels et contrôles de quota PostgreSQL | 
 | 22 | `20261206100000_quota_aware_offer_management.sql` | RPC Super Admin pour créer/modifier les offres avec leurs limites numériques ou illimitées |
+| 23 | `20261206110000_merchant_primary_program_setup.sql` | Configuration du premier programme par le commerçant après sa connexion, avec protection des cartes déjà émises |
 
 ---
 
@@ -468,4 +469,11 @@ Le trigger de journalisation des paiements utilise une expression `CASE` SQL sur
 **Fichier :** `20261206100000_quota_aware_offer_management.sql`
 
 Ajoute les RPC Super Admin qui enregistrent les deux limites avec l'offre. La création d'une offre personnalisée et son affectation initiale restent atomiques. Les anciens RPC restent présents pour compatibilité ; l'interface actuelle utilise les nouvelles signatures avec quotas.
+
+
+### 23. Configuration du premier programme par le commerçant
+
+**Fichier :** `20261206110000_merchant_primary_program_setup.sql`
+
+Ajoute la RPC authentifiée `merchant_update_primary_loyalty_program`. Le commerce est résolu depuis l'adhésion de l'utilisateur connecté ; aucun identifiant de commerce n'est fourni par le navigateur. Le commerçant configure le nom, le mode points/tampons, les paramètres et la description de la récompense du programme initial. Le type du programme ne peut plus être changé après l'émission d'une carte client.
 
