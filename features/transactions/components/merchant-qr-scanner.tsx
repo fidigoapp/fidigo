@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useState, useTransition, type FormEvent } from "react";
 import { Html5Qrcode } from "html5-qrcode";
 import { Camera, CameraOff, Coins, RefreshCw, Stamp } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -74,7 +74,7 @@ export function MerchantQrScanner({ locale }: { locale: "fr" | "ar-TN" }) {
     };
   }, [cameraActive, fr, lookup]);
 
-  function submitManual(event: React.FormEvent<HTMLFormElement>) {
+  function submitManual(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (manualValue.trim()) startTransition(() => { void lookup(manualValue); });
   }
