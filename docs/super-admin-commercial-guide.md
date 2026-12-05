@@ -44,20 +44,20 @@ La date de début est importante : les droits d'accès ne doivent devenir effect
 
 La date limite de paiement n'est pas la date de fin de la période. Une facture peut être payable avant la fin de la période qu'elle couvre.
 
-## 4. Créer une facture interne
+## 4. Génération automatique des factures
 
-Dans Super Admin → Abonnements et paiements :
+Le Super Admin ne crée plus les factures à la main dans le parcours normal. Lorsqu'une offre est attribuée à un commerce, avec sa périodicité et sa date de début, la première facture est créée automatiquement dans la même transaction que l'affectation.
 
-1. Rechercher le commerce.
-2. Sélectionner sa fiche.
-3. Vérifier son offre, sa périodicité et sa date de début.
-4. Cliquer sur Créer une facture.
-5. Vérifier les dates proposées ; corriger si nécessaire.
-6. Confirmer la création.
+- **Périodicité mensuelle :** la période couvre un cycle d'un mois calendaire.
+- **Périodicité annuelle :** la période couvre un cycle de douze mois calendaires.
+- **Factures suivantes :** une tâche planifiée Supabase s'exécute chaque jour et crée la facture du nouveau cycle le lendemain de la fin de la période précédente.
+- **Date limite :** elle est fixée à 15 jours après la fin de la période facturée.
+- **Impayés :** la génération continue même si une ou plusieurs factures précédentes ne sont pas réglées. Aucun blocage ni suspension automatique n'est déclenché par cette génération.
+- **Doublons :** une contrainte unique par commerce et période, combinée à une génération idempotente, empêche de créer deux factures actives pour la même période.
 
-Le montant est calculé côté serveur à partir du prix de l'offre et de la remise correspondant à la périodicité. La facture conserve un instantané des informations commerciales utilisées pour cette période.
+Le montant est calculé côté PostgreSQL à partir du prix et de la remise de l'offre affectée au moment de la génération. Chaque facture conserve un instantané de ces conditions. L'historique indique si la facture a été créée lors de l'affectation ou par le renouvellement planifié.
 
-**Attention :** il s'agit d'un enregistrement interne de suivi. Il n'est pas envoyé automatiquement au commerçant et ne remplace pas une facture fiscale.
+**Attention :** il s'agit d'enregistrements internes de suivi. Ils ne sont pas envoyés automatiquement au commerçant et ne remplacent pas des factures fiscales. La génération automatique des factures n'est pas un prélèvement automatique : le Super Admin continue d'enregistrer les règlements reçus.
 
 ## 5. Enregistrer un paiement
 
@@ -125,6 +125,11 @@ Les paiements pris en charge dans le flux actuel sont les espèces et les vireme
 ## 10. Contrôles avant mise en production
 
 - Vérifier que les migrations nécessaires sont exécutées sur le bon projet Supabase.
+- Vérifier que l'extension Supabase `pg_cron` est disponible et que le job `fidigo-generate-subscription-invoices-daily` est planifié.
+- Attribuer une offre à un commerce de test et vérifier que la première facture apparaît immédiatement, avec une date limite à 15 jours après la fin de période.
+- Sur un commerce de test, déplacer temporairement la fin de période d'une facture à hier dans SQL Editor, exécuter `select public.generate_due_subscription_invoices();`, puis vérifier qu'une seule facture du cycle suivant est créée. Ne jamais faire ce test sur une facture réelle.
+- Relancer la fonction de génération et vérifier qu'aucun doublon n'est créé.
+- Vérifier qu'une facture impayée n'empêche pas la création du cycle suivant.
 - Vérifier qu'un commerce sans offre active n'accède pas à son back-office.
 - Vérifier qu'une offre future ne donne pas accès avant sa date de début.
 - Vérifier les prix mensuels/annuels et les remises.
@@ -150,4 +155,9 @@ Effectuer ces essais sur un environnement de test et avec un commerce/facture de
 4. **Paiement complet :** régler le solde restant. Après actualisation, cette facture doit disparaître du bloc rouge. Si aucune autre facture n'est en retard, le bloc entier doit disparaître.
 5. **Échéance non dépassée :** une facture impayée dont la date limite est aujourd'hui ou future ne doit pas déclencher le bloc rouge.
 
-La date limite peut être saisie dans le formulaire de création de facture. Pour accélérer le test, choisir une date passée (par exemple hier) sur une facture de test. L'alerte est recalculée au chargement/à l'actualisation de la page.
+Pour accélérer le test, ajuster la date limite d'une facture de test dans SQL Editor ou utiliser une facture de test avec une échéance passée. L'alerte est recalculée au chargement/à l'actualisation de la page.
+
+
+## 13. Migration de facturation automatique
+
+La migration `20261205210000_automatic_subscription_invoice_generation.sql` doit être appliquée après la migration 17 (dates de début et contrôle d'accès). Elle ajoute la source de génération, crée la première facture dans `admin_assign_subscription_offer(...)`, puis installe le job quotidien Supabase `pg_cron`. Le job utilise la date locale `Africa/Tunis`, génère les cycles échus, et peut rattraper plusieurs périodes si le job a été indisponible. Ne pas annoncer le système comme opérationnel tant que la migration est exécutée et que le job est visible dans Supabase Cron.
