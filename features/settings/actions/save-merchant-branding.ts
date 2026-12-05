@@ -31,17 +31,61 @@ async function getActiveMerchantTenantId() {
 }
 
 export async function saveMerchantBrandingAction(input: unknown): Promise<ActionResult> {
-  if (!(await merchantHasFeature("branding")) || !(await merchantHasFeature("enrollment_customization"))) return { success: false, message: "La personnalisation est réservée aux offres qui incluent ces fonctionnalités." };
+  const canBrand = await merchantHasFeature("branding");
+  const canEnrollment = await merchantHasFeature("enrollment_customization")
+    && await merchantHasFeature("qr_enrollment");
+  const canInstall = await merchantHasFeature("pwa_install");
+  if (!canBrand && !canEnrollment && !canInstall) {
+    return { success: false, message: "Aucune option de personnalisation n'est incluse dans votre offre." };
+  }
+
   const { supabase, tenantId } = await getActiveMerchantTenantId();
   if (!tenantId) return { success: false, message: "Session commerçant invalide. Reconnectez-vous." };
 
   const payload = input && typeof input === "object" ? input as { settings?: unknown; logoUrl?: unknown } : {};
-  const settings = normalizeMerchantBranding(payload.settings ?? input);
-  const logoUrl = typeof payload.logoUrl === "string" && payload.logoUrl.length <= 2048 ? payload.logoUrl : null;
+  const requested = normalizeMerchantBranding(payload.settings ?? input);
+  const { data: currentRow, error: readError } = await supabase
+    .from("merchant_branding_settings")
+    .select("settings, logo_url")
+    .eq("tenant_id", tenantId)
+    .maybeSingle();
+  if (readError) return { success: false, message: "Impossible de charger les paramètres actuels du commerce." };
+
+  const current = normalizeMerchantBranding(currentRow?.settings);
+  const merged = { ...current };
+
+  if (canBrand) {
+    const keys = [
+      "brandColor", "accentColor", "backgroundColor", "textColor", "cardStyle",
+      "cardPattern", "cornerStyle", "fontStyle", "welcomeTitle", "welcomeMessage",
+      "cardTitle", "cardFooter", "showLogoOnCard", "showQrOnCard", "showProgressOnCard",
+    ] as const;
+    for (const key of keys) merged[key] = requested[key] as never;
+  }
+  if (canEnrollment) {
+    merged.askEmail = requested.askEmail;
+    merged.askBirthDate = requested.askBirthDate;
+    merged.enrollmentEnabled = requested.enrollmentEnabled;
+  }
+  if (canInstall) {
+    const keys = [
+      "showInstallButton", "installButtonText", "installInstalledText", "installHelpText",
+      "installIosInstructions", "installAndroidInstructions", "installButtonTextAr",
+      "installInstalledTextAr", "installHelpTextAr", "installIosInstructionsAr",
+      "installAndroidInstructionsAr",
+    ] as const;
+    for (const key of keys) merged[key] = requested[key] as never;
+  }
+
+  const requestedLogoUrl = typeof payload.logoUrl === "string" && payload.logoUrl.length <= 2048
+    ? payload.logoUrl
+    : null;
+  const logoUrl = canBrand ? requestedLogoUrl ?? currentRow?.logo_url ?? null : currentRow?.logo_url ?? null;
+
   const { error } = await supabase.from("merchant_branding_settings").upsert({
     tenant_id: tenantId,
-    settings: settings as unknown as Record<string, unknown>,
-    enrollment_enabled: settings.enrollmentEnabled,
+    settings: merged as unknown as Record<string, unknown>,
+    enrollment_enabled: merged.enrollmentEnabled,
     logo_url: logoUrl,
     updated_at: new Date().toISOString(),
   }, { onConflict: "tenant_id" });
