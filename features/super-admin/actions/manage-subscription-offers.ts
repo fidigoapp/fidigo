@@ -7,6 +7,12 @@ import { isMerchantFeatureKey } from "@/features/subscriptions/types/merchant-fe
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+function isValidDateOnly(value: string) {
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
 export type OfferActionResult = { success: boolean; message: string };
 
 export async function saveSubscriptionOfferAction(formData: FormData): Promise<OfferActionResult> {
@@ -53,7 +59,7 @@ export async function saveSubscriptionOfferAction(formData: FormData): Promise<O
     return { success: false, message: "Une offre personnalisée doit être associée à un commerce." };
   }
 
-  if (offerType === "custom" && (!/^\d{4}-\d{2}-\d{2}$/.test(startsOn) || (billingInterval !== "monthly" && billingInterval !== "annual"))) {
+  if (offerType === "custom" && (!isValidDateOnly(startsOn) || (billingInterval !== "monthly" && billingInterval !== "annual"))) {
     return { success: false, message: "La date de début ou la périodicité de l’offre personnalisée est invalide." };
   }
 
@@ -140,7 +146,7 @@ export async function assignSubscriptionOfferAction(formData: FormData): Promise
   if (!uuidPattern.test(tenantId) || !uuidPattern.test(offerId)) {
     return { success: false, message: "Commerce ou offre invalide." };
   }
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(startsOn) || Number.isNaN(Date.parse(`${startsOn}T12:00:00Z`))) {
+  if (!isValidDateOnly(startsOn)) {
     return { success: false, message: "La date de début est invalide." };
   }
   if (billingInterval !== "monthly" && billingInterval !== "annual") {
