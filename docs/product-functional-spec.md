@@ -100,6 +100,8 @@ L'affectation d'un commerce est stockée dans tenant_subscriptions :
 
 La fonctionnalité dashboard est le droit minimal obligatoire. Les droits sont calculés côté serveur à partir de l'offre associée au membre authentifié. Le navigateur ne choisit pas son offre et ne peut pas déclarer ses propres droits.
 
+**Synchronisation des droits :** lorsqu'une offre standard est modifiée, les nouvelles fonctionnalités sont appliquées aux contrats de tous les commerces actuellement abonnés à cette offre. Pour une offre personnalisée, seul le commerce ciblé est concerné. Les droits contractuels sont synchronisés sans modifier automatiquement le prix, la remise ou les factures déjà établis. La synchronisation est historisée.
+
 ### Fonctionnalités référencées
 
 | Clé | Fonction |
