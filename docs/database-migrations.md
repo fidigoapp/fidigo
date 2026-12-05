@@ -531,4 +531,6 @@ Les identifiants de commerce ne sont jamais fournis par le navigateur comme preu
 - La page carte publique affiche les cartes du client sous un même lien et un QR partagé.
 - Les règles de points/tampons restent modifiables tant qu'aucune carte client n'a été créée ; le catalogue de récompenses seul ne verrouille plus les règles.
 
+**Correction SQL :** les deux fonctions PL/pgSQL de cette migration utilisent maintenant les délimiteurs `$` correctement ouverts et fermés. Cette correction règle l'erreur de syntaxe `syntax error at or near "$"` signalée à la ligne 71.
+
 **Ordre :** migration 27 après les migrations 21 à 26. Elle remplace les signatures RPC de création client et de lecture QR ; vérifier les migrations précédentes avant exécution. Le SQL présent dans Git n'est pas la preuve qu'il a été appliqué dans Supabase.
