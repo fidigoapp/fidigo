@@ -463,6 +463,7 @@ Le trigger de journalisation des paiements utilise une expression `CASE` SQL sur
 - Un trigger contrôle le nombre de clients distincts dans `customers`, tous programmes confondus.
 - Un trigger contrôle le nombre total de programmes, actifs ou désactivés.
 - Les contrôles sont faits dans PostgreSQL et sérialisés par commerce pour empêcher les dépassements concurrents. La RPC `merchant_get_usage_limits()` expose uniquement les deux plafonds à l'espace commerçant sans ouvrir la table des abonnements.
+- La définition SQL de `merchant_get_usage_limits()` utilise un délimiteur dollar `$` correctement apparié. Si une ancienne copie de cette migration a échoué dans SQL Editor, reprendre le fichier corrigé de la branche avant de la réexécuter.
 
 ### 22. Gestion des offres avec quotas
 
