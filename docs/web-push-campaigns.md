@@ -22,7 +22,7 @@ Dans l'environnement de déploiement Next.js, ajouter :
 
 - `NEXT_PUBLIC_VAPID_PUBLIC_KEY` : clé publique VAPID.
 
-Redéployer l'application après ajout de cette variable.
+Redéployer l'application après ajout de cette variable. L'action serveur normalise l'URL Supabase en retirant un éventuel slash final avant d'appeler l'Edge Function.
 
 ### 3. Configurer Supabase Edge Functions
 
