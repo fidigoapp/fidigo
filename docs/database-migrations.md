@@ -51,6 +51,7 @@ Les migrations utilisent des tables, fonctions, contraintes et politiques RLS qu
 | 22 | `20261206100000_quota_aware_offer_management.sql` | RPC Super Admin pour créer/modifier les offres avec leurs limites numériques ou illimitées |
 | 23 | `20261206110000_merchant_primary_program_setup.sql` | Configuration initiale du programme par le commerçant après sa connexion, avec protection des cartes déjà émises |
 | 24 | `20261206120000_merchant_loyalty_program_management.sql` | RPC sécurisées pour créer, modifier et activer/désactiver plusieurs programmes indépendants par commerce |
+| 28 | `20261206160000_web_push_campaigns.sql` | Abonnements Web Push clients, consentement/révocation, campagnes marketing et journal de livraison |
 
 ---
 
@@ -534,3 +535,19 @@ Les identifiants de commerce ne sont jamais fournis par le navigateur comme preu
 **Correction SQL :** les deux fonctions PL/pgSQL de cette migration utilisent maintenant les délimiteurs `$` correctement ouverts et fermés. Cette correction règle l'erreur de syntaxe `syntax error at or near "$"` signalée à la ligne 71.
 
 **Ordre :** migration 27 après les migrations 21 à 26. Elle remplace les signatures RPC de création client et de lecture QR ; vérifier les migrations précédentes avant exécution. Le SQL présent dans Git n'est pas la preuve qu'il a été appliqué dans Supabase.
+
+
+### 28. Web Push et campagnes marketing
+
+**Fichier :** `20261206160000_web_push_campaigns.sql`
+
+- Stocke les abonnements navigateur des clients par commerce, avec clés Web Push, date de consentement et révocation.
+- Ajoute les campagnes avec titre, message, URL HTTPS, filtre d'audience, date programmée et statut.
+- Conserve un journal de livraison par campagne et abonnement, avec état, réponse fournisseur et erreur.
+- Ajoute les RPC publiques d'inscription/révocation d'un abonnement à partir du jeton privé client.
+- Ajoute les RPC commerçant de création/modification et d'annulation, limitées aux rôles owner/manager et au droit `marketing_campaigns`.
+- Les tables ne sont pas directement accessibles depuis le navigateur ; les opérations passent par les RPC et le service d'envoi de confiance.
+
+**Important :** cette migration fournit le schéma et les RPC de base. L'envoi effectif nécessite encore le service Web Push, les clés VAPID, le Service Worker, l'interface client de consentement, l'interface de campagne et le worker de planification.
+
+**Ordre :** migration 28 après migration 27. Elle utilise `customers.public_token` créé par la migration 27.
