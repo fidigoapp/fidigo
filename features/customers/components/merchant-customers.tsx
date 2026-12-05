@@ -13,6 +13,19 @@ import { setLoyaltyCardStatusAction } from "@/features/customers/actions/set-loy
 import { createRewardAction } from "@/features/rewards/actions/create-reward";
 import { addPointsAction, addStampAction, redeemRewardAction } from "@/features/transactions/actions/loyalty-operations";
 
+type CustomerProgramCard = {
+  cardId: string;
+  programId: string;
+  programName: string;
+  programType: "points" | "stamps";
+  pointsBalance: number;
+  stampsBalance: number;
+  stampsTarget: number;
+  cardStatus: string;
+  programStatus: string;
+  rewards: Reward[];
+};
+
 type Customer = {
   id: string;
   fullName: string;
@@ -22,6 +35,7 @@ type Customer = {
   pointsBalance: number;
   stampsBalance: number;
   cardStatus: string | null;
+  cards: CustomerProgramCard[];
 };
 
 type Reward = {
@@ -147,6 +161,18 @@ function CustomerDetails({
               {blocked ? <Unlock aria-hidden="true" /> : <Ban aria-hidden="true" />}
               {blocked ? (isFrench ? "Débloquer la carte" : "إلغاء الحظر") : (isFrench ? "Bloquer la carte" : "حظر البطاقة")}
             </Button>
+          </div>
+        ) : null}
+        {customer.cards.length > 1 ? (
+          <div className="space-y-2 rounded-xl border p-3">
+            <p className="text-sm font-semibold">{isFrench ? "Programmes du client" : "برامج الحريف"}</p>
+            {customer.cards.map((item) => (
+              <div key={item.cardId} className="flex items-center justify-between gap-3 border-t py-2 text-sm">
+                <div className="min-w-0"><p className="truncate font-medium">{item.programName}</p><p className="text-xs text-muted-foreground">{item.programType === "points" ? (isFrench ? "Points" : "نقاط") : (isFrench ? "Tampons" : "طوابع")}</p></div>
+                <span className="shrink-0 text-xs font-semibold">{item.programType === "points" ? item.pointsBalance + " pts" : item.stampsBalance + " / " + item.stampsTarget}</span>
+              </div>
+            ))}
+            <p className="text-xs text-muted-foreground">{isFrench ? "Pour choisir précisément la carte à créditer, utilisez le scanner QR." : "باش تختار البطاقة اللي باش تزيدلها، استعمل ماسح QR."}</p>
           </div>
         ) : null}
         {qrImage ? (
