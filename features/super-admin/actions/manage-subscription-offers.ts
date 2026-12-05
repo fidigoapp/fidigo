@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { isPlatformAdmin } from "@/lib/auth/platform-admin";
 import { createClient } from "@/lib/supabase/server";
+import { isMerchantFeatureKey } from "@/features/subscriptions/types/merchant-features";
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -15,10 +16,7 @@ export async function saveSubscriptionOfferAction(formData: FormData): Promise<O
   const offerId = idValue || null;
   const name = String(formData.get("name") ?? "").trim();
   const description = String(formData.get("description") ?? "").trim();
-  const features = String(formData.get("features") ?? "")
-    .split("\n")
-    .map((item) => item.trim())
-    .filter(Boolean);
+  const features = [...new Set(formData.getAll("features").map((item) => String(item).trim()).filter(Boolean))];
   const monthlyPrice = Number(formData.get("monthlyPrice"));
   const annualPrice = Number(formData.get("annualPrice"));
   const monthlyDiscount = Number(formData.get("monthlyDiscount") || 0);
@@ -31,8 +29,8 @@ export async function saveSubscriptionOfferAction(formData: FormData): Promise<O
   if (offerId && !uuidPattern.test(offerId)) return { success: false, message: "Offre invalide." };
   if (name.length < 2 || name.length > 120) return { success: false, message: "Le nom doit contenir entre 2 et 120 caractères." };
   if (description.length > 1000) return { success: false, message: "La description est trop longue (1 000 caractères maximum)." };
-  if (features.length > 30 || features.some((item) => item.length > 120)) {
-    return { success: false, message: "Ajoutez au maximum 30 fonctionnalités de 120 caractères chacune." };
+  if (features.length > 30 || features.some((item) => !isMerchantFeatureKey(item))) {
+    return { success: false, message: "Sélectionnez uniquement les fonctionnalités proposées par Fidigo." };
   }
   if (![monthlyPrice, annualPrice].every((value) => Number.isFinite(value) && value >= 0 && value <= 1000000)) {
     return { success: false, message: "Les prix doivent être des montants valides en TND." };
