@@ -24,13 +24,14 @@ async function SubscriptionOffersContent({ params, searchParams }: PageProps) {
   if (!(await isPlatformAdmin())) redirect(`/${locale}/super-admin/login`);
 
   const supabase = await createClient();
-  const [{ data: offerRows, error: offersError }, { data: tenantRows, error: tenantsError }] = await Promise.all([
+  const [{ data: offerRows, error: offersError }, { data: tenantRows, error: tenantsError }, { data: subscriptionRows, error: subscriptionsError }] = await Promise.all([
     supabase
       .from("subscription_offers")
       .select("id,name,description,features,monthly_price,annual_price,monthly_discount_percent,annual_discount_percent,offer_type,tenant_id,is_active,created_at,is_system")
       .eq("is_system", false)
       .order("created_at", { ascending: false }),
     supabase.from("tenants").select("id,name").order("name", { ascending: true }),
+    supabase.from("tenant_subscriptions").select("tenant_id,offer_id,billing_interval,status,starts_on,assigned_at"),
   ]);
 
   const t = getAdminDictionary(locale);
@@ -89,7 +90,7 @@ async function SubscriptionOffersContent({ params, searchParams }: PageProps) {
             </div>
           </header>
           <div className="mx-auto max-w-[1500px] px-4 py-8 sm:px-8">
-            {offersError || tenantsError ? (
+            {offersError || tenantsError || subscriptionsError ? (
               <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-800">
                 {locale === "ar-TN" ? "تعذّر تحميل العروض. تأكد من تطبيق ترحيل قاعدة البيانات." : "Impossible de charger les offres. Vérifiez que la migration de gestion des offres est appliquée dans Supabase."}
               </div>
