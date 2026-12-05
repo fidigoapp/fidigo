@@ -23,6 +23,11 @@ export type MerchantBrandingSettings = {
   installHelpText: string;
   installIosInstructions: string;
   installAndroidInstructions: string;
+  installButtonTextAr: string;
+  installInstalledTextAr: string;
+  installHelpTextAr: string;
+  installIosInstructionsAr: string;
+  installAndroidInstructionsAr: string;
 };
 
 export const DEFAULT_MERCHANT_BRANDING: MerchantBrandingSettings = {
@@ -50,6 +55,11 @@ export const DEFAULT_MERCHANT_BRANDING: MerchantBrandingSettings = {
   installHelpText: "Si l’installation n’est pas proposée, suivez les instructions ci-dessous.",
   installIosInstructions: "Sur Safari : touchez Partager, puis « Sur l’écran d’accueil » et enfin « Ajouter ».",
   installAndroidInstructions: "Si l’installation n’est pas proposée, ouvrez le menu de votre navigateur et choisissez « Installer l’application » ou « Ajouter à l’écran d’accueil ». ",
+  installButtonTextAr: "أضف بطاقتي إلى الشاشة الرئيسية",
+  installInstalledTextAr: "Fidigo مثبتة على هاتفك.",
+  installHelpTextAr: "إذا ما ظهرش التثبيت، اتبع التعليمات الموجودة بالأسفل.",
+  installIosInstructionsAr: "في Safari: اضغط على مشاركة، ثم «إضافة إلى الشاشة الرئيسية»، وبعدها «إضافة».",
+  installAndroidInstructionsAr: "إذا ما ظهرش التثبيت، افتح قائمة المتصفح واختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».",
 };
 
 export function normalizeMerchantBranding(value: unknown): MerchantBrandingSettings {
@@ -89,5 +99,10 @@ export function normalizeMerchantBranding(value: unknown): MerchantBrandingSetti
     installHelpText: message("installHelpText", defaults.installHelpText, 180),
     installIosInstructions: message("installIosInstructions", defaults.installIosInstructions, 220),
     installAndroidInstructions: message("installAndroidInstructions", defaults.installAndroidInstructions, 220),
+    installButtonTextAr: message("installButtonTextAr", defaults.installButtonTextAr, 60),
+    installInstalledTextAr: message("installInstalledTextAr", defaults.installInstalledTextAr, 100),
+    installHelpTextAr: message("installHelpTextAr", defaults.installHelpTextAr, 180),
+    installIosInstructionsAr: message("installIosInstructionsAr", defaults.installIosInstructionsAr, 220),
+    installAndroidInstructionsAr: message("installAndroidInstructionsAr", defaults.installAndroidInstructionsAr, 220),
   };
 }
