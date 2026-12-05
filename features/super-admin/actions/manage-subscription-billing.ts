@@ -14,35 +14,6 @@ function refreshBillingPages() {
   revalidatePath("/ar-TN/super-admin");
 }
 
-export async function createSubscriptionInvoiceAction(formData: FormData): Promise<SubscriptionBillingActionResult> {
-  if (!(await isPlatformAdmin())) return { success: false, message: "Accès refusé." };
-  const tenantId = String(formData.get("tenantId") ?? "").trim();
-  const periodStart = String(formData.get("periodStart") ?? "").trim();
-  const periodEnd = String(formData.get("periodEnd") ?? "").trim();
-  const dueDate = String(formData.get("dueDate") ?? "").trim();
-  const datePattern = /^\d{4}-\d{2}-\d{2}$/;
-  if (!uuidPattern.test(tenantId) || !datePattern.test(periodStart) || !datePattern.test(periodEnd) || !datePattern.test(dueDate)) {
-    return { success: false, message: "Commerce ou dates invalides." };
-  }
-  if (periodEnd <= periodStart || dueDate < periodStart) {
-    return { success: false, message: "Vérifiez les dates de la période et de l'échéance." };
-  }
-
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("admin_create_subscription_invoice", {
-    p_tenant_id: tenantId,
-    p_period_start: periodStart,
-    p_period_end: periodEnd,
-    p_due_date: dueDate,
-  });
-  if (error) {
-    console.error("[Fidigo] Create subscription invoice failed:", error);
-    return { success: false, message: error.message || "Impossible de créer l'échéance." };
-  }
-  refreshBillingPages();
-  return { success: true, message: "Échéance créée." };
-}
-
 export async function recordSubscriptionPaymentAction(formData: FormData): Promise<SubscriptionBillingActionResult> {
   if (!(await isPlatformAdmin())) return { success: false, message: "Accès refusé." };
   const invoiceId = String(formData.get("invoiceId") ?? "").trim();
