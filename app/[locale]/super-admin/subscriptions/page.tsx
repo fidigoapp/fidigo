@@ -8,30 +8,13 @@ import { getAdminDictionary } from "@/lib/i18n/admin-dictionaries";
 import { createClient } from "@/lib/supabase/server";
 import { SignOutButton } from "@/features/auth/components/sign-out-button";
 import { SubscriptionBillingManagement } from "@/features/super-admin/components/subscription-billing-management";
+import { CommercialOperationLog } from "@/features/super-admin/components/commercial-operation-log";
+import { InvoiceGenerationHealth } from "@/features/super-admin/components/invoice-generation-health";
 
 type PageProps = { params: Promise<{ locale: string }> };
 
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
-}
-
-function tunisianDate(offsetDays = 0) {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Africa/Tunis", year: "numeric", month: "2-digit", day: "2-digit",
-  }).formatToParts(new Date());
-  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
-  const date = new Date(Date.UTC(Number(values.year), Number(values.month) - 1, Number(values.day) + offsetDays));
-  return date.toISOString().slice(0, 10);
-}
-
-function addMonths(dateString: string, months: number) {
-  const [year, month, day] = dateString.split("-").map(Number);
-  const targetMonth = new Date(Date.UTC(year, month - 1 + months, 1));
-  const lastDay = new Date(Date.UTC(targetMonth.getUTCFullYear(), targetMonth.getUTCMonth() + 1, 0)).getUTCDate();
-  const periodEnd = new Date(Date.UTC(targetMonth.getUTCFullYear(), targetMonth.getUTCMonth(), Math.min(day, lastDay)));
-  // Period end is inclusive: a monthly period ends the day before the next cycle.
-  periodEnd.setUTCDate(periodEnd.getUTCDate() - 1);
-  return periodEnd.toISOString().slice(0, 10);
 }
 
 async function SubscriptionBillingContent({ params }: PageProps) {
@@ -47,16 +30,20 @@ async function SubscriptionBillingContent({ params }: PageProps) {
     { data: offerRows, error: offersError },
     { data: invoiceRows, error: invoicesError },
     { data: paymentRows, error: paymentsError },
+    { data: operationLogRows, error: operationLogsError },
+    { data: generationRunRows, error: generationRunsError },
   ] = await Promise.all([
-    supabase.from("tenants").select("id,name,status").order("name", { ascending: true }),
-    supabase.from("tenant_subscriptions").select("tenant_id,offer_id,billing_interval,status"),
-    supabase.from("subscription_offers").select("id,name"),
-    supabase.from("subscription_invoices").select("id,tenant_id,offer_name,billing_interval,period_start,period_end,due_date,subtotal,discount_percent,total_amount,status").order("created_at", { ascending: false }),
-    supabase.from("subscription_payments").select("id,invoice_id,amount,payment_method,reference,note,received_at,status").order("received_at", { ascending: false }),
+    supabase.from("tenants").select("id,name,status,phone").order("name", { ascending: true }),
+    supabase.from("tenant_subscriptions").select("tenant_id,offer_id,billing_interval,status,starts_on,contract_offer_name,contract_amount,contract_discount_percent,billing_anchor_day"),
+    supabase.from("subscription_offers").select("id,name,monthly_price,annual_price,monthly_discount_percent,annual_discount_percent"),
+    supabase.from("subscription_invoices").select("id,tenant_id,offer_name,billing_interval,period_start,period_end,due_date,subtotal,discount_percent,total_amount,status,generation_source").order("created_at", { ascending: false }),
+    supabase.from("subscription_payments").select("id,invoice_id,amount,payment_method,reference,note,received_at,status,void_reason,voided_at,voided_by").order("received_at", { ascending: false }),
+    supabase.from("commercial_operation_logs").select("id,tenant_id,actor_user_id,action,outcome,entity_type,entity_id,reason_code,message,details,created_at").order("created_at", { ascending: false }).limit(100),
+    supabase.from("commercial_invoice_generation_runs").select("id,status,started_at,finished_at,merchants_checked,invoices_created,merchants_failed,summary").order("started_at", { ascending: false }).limit(10),
   ]);
 
-  const error = tenantsError || subscriptionsError || offersError || invoicesError || paymentsError;
-  const offersById = new Map((offerRows ?? []).map((offer) => [offer.id, offer.name]));
+  const error = tenantsError || subscriptionsError || offersError || invoicesError || paymentsError || operationLogsError || generationRunsError;
+  const offersById = new Map((offerRows ?? []).map((offer) => [offer.id, offer]));
   const subscriptionsByTenant = new Map((subscriptionRows ?? []).map((subscription) => [subscription.tenant_id, subscription]));
   const paymentsByInvoice = new Map<string, NonNullable<typeof paymentRows>>();
   for (const payment of paymentRows ?? []) {
@@ -77,12 +64,22 @@ async function SubscriptionBillingContent({ params }: PageProps) {
     return {
       id: tenant.id,
       name: tenant.name,
+      phone: tenant.phone ?? null,
       merchant_status: tenant.status,
-      offer_name: subscription ? offersById.get(subscription.offer_id) ?? null : null,
+      offer_name: subscription ? subscription.contract_offer_name ?? offersById.get(subscription.offer_id)?.name ?? null : null,
+      offer_monthly_price: subscription ? Number(offersById.get(subscription.offer_id)?.monthly_price ?? 0) : null,
+      offer_annual_price: subscription ? Number(offersById.get(subscription.offer_id)?.annual_price ?? 0) : null,
+      monthly_discount_percent: subscription ? Number(offersById.get(subscription.offer_id)?.monthly_discount_percent ?? 0) : 0,
+      annual_discount_percent: subscription ? Number(offersById.get(subscription.offer_id)?.annual_discount_percent ?? 0) : 0,
       billing_interval: (subscription?.billing_interval ?? "monthly") as "monthly" | "annual",
       subscription_status: (subscription?.status ?? null) as "active" | "suspended" | null,
+      starts_on: subscription?.starts_on ?? null,
+      contract_amount: subscription?.contract_amount === null || subscription?.contract_amount === undefined ? null : Number(subscription.contract_amount),
+      contract_discount_percent: subscription?.contract_discount_percent === null || subscription?.contract_discount_percent === undefined ? null : Number(subscription.contract_discount_percent),
+      billing_anchor_day: subscription?.billing_anchor_day ?? null,
       invoices: invoices.map((invoice) => ({
         ...invoice,
+        generation_source: invoice.generation_source as "manual" | "assignment" | "recurring",
         subtotal: Number(invoice.subtotal),
         discount_percent: Number(invoice.discount_percent),
         total_amount: Number(invoice.total_amount),
@@ -96,10 +93,23 @@ async function SubscriptionBillingContent({ params }: PageProps) {
     };
   });
 
+  const merchantNames = new Map((tenantRows ?? []).map((tenant) => [tenant.id, tenant.name]));
+  const actorIds = [...new Set((operationLogRows ?? []).map((log) => log.actor_user_id).filter((id): id is string => Boolean(id)))];
+  const { data: actorRows } = actorIds.length > 0
+    ? await supabase.from("profiles").select("id,display_name").in("id", actorIds)
+    : { data: [] };
+  const actorNames = new Map((actorRows ?? []).map((actor) => [actor.id, actor.display_name]));
+  const generationRuns = (generationRunRows ?? []).map((run) => ({ ...run, status: run.status as "running" | "completed" | "partial" }));
+  const operationLogs = (operationLogRows ?? []).map((log) => ({
+    ...log,
+    outcome: log.outcome as "ok" | "ko" | "review" | "system_error",
+    details: (log.details ?? {}) as Record<string, unknown>,
+    tenant_name: log.tenant_id ? merchantNames.get(log.tenant_id) ?? null : null,
+    actor_name: log.actor_user_id ? actorNames.get(log.actor_user_id) ?? null : null,
+  }));
+
   const t = getAdminDictionary(locale);
-  const periodStart = tunisianDate();
-  const periodEnd = addMonths(periodStart, 1);
-  const dueDate = tunisianDate(7);
+
 
   return (
     <main className="min-h-screen bg-[#f7f9fc]" dir={locale === "ar-TN" ? "rtl" : "ltr"} lang={locale}>
@@ -139,7 +149,7 @@ async function SubscriptionBillingContent({ params }: PageProps) {
                 {locale === "ar-TN" ? "تعذّر تحميل الاشتراكات. تأكد من تطبيق ترحيل المدفوعات." : "Impossible de charger les abonnements et paiements. Vérifiez que la migration de facturation est appliquée dans Supabase."}
               </div>
             ) : (
-              <SubscriptionBillingManagement merchants={merchants} locale={locale} defaultPeriodStart={periodStart} defaultPeriodEnd={periodEnd} defaultDueDate={dueDate} />
+              <><InvoiceGenerationHealth runs={generationRuns} locale={locale} /><CommercialOperationLog logs={operationLogs} locale={locale} /><SubscriptionBillingManagement merchants={merchants} locale={locale} /></>
             )}
           </div>
         </section>

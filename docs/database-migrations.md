@@ -20,7 +20,7 @@ Ce document décrit les migrations SQL présentes dans `supabase/migrations/`, l
 2. Ouvrir le bon projet dans le tableau de bord Supabase.
 3. Prévoir une sauvegarde avant toute intervention sur une base qui contient déjà des données.
 4. Lire le contenu de chaque migration avant son exécution.
-5. Pour une nouvelle base, appliquer les dix migrations dans l'ordre chronologique indiqué.
+5. Pour une nouvelle base, appliquer les migrations disponibles dans l'ordre chronologique indiqué. Vérifier la liste ci-dessous : les migrations 17 et 18 sont encore dans la branche de refonte commerciale et ne doivent pas être appliquées tant qu'elles ne sont pas intégrées et validées.
 6. Pour une base déjà utilisée, comparer les migrations déjà exécutées avec celles qui restent à appliquer. **Ne pas rejouer une migration déjà exécutée** simplement parce qu'elle apparaît dans cette documentation.
 
 Les migrations utilisent des tables, fonctions, contraintes et politiques RLS qui dépendent des étapes précédentes. Ne pas changer leur ordre.
@@ -39,6 +39,14 @@ Les migrations utilisent des tables, fonctions, contraintes et politiques RLS qu
 | 8 | `20261205110000_customer_card_status.sql` | Blocage et déblocage des cartes |
 | 9 | `20261205120000_reward_management.sql` | Modification, activation, désactivation et suppression sûre des récompenses |
 | 10 | `20261205130000_merchant_qr_card_lookup.sql` | Recherche sécurisée d'une carte à partir de son QR |
+| 11 | `20261205140000_merchant_branding_settings.sql` | Personnalisation de la marque, paramètres de carte et stockage du logo |
+| 12 | `20261205150000_public_customer_enrollment.sql` | Inscription publique par QR et consultation de la carte digitale |
+| 13 | `20261205160000_subscription_offers_admin.sql` | Catalogue d'offres, affectations et droits fonctionnels |
+| 14 | `20261205170000_super_admin_merchant_workspace.sql` | Accès temporaire Super Admin à un espace commerçant |
+| 15 | `20261205180000_subscription_payments.sql` | Factures internes, paiements partiels/complets et annulation auditée |
+| 16 | `20261205190000_fix_admin_workspace_tenant_ambiguity.sql` | Correction des fonctions d'accès temporaire Super Admin |
+| 17* | `20261205200000_subscription_start_dates_and_access_gate.sql` | Date de début d'abonnement et contrôle d'accès sans offre active (branche PR19) |
+| 18* | `20261205210000_automatic_subscription_invoice_generation.sql` | Première facture à l'affectation, génération récurrente mensuelle/annuelle par pg_cron et échéance à J+15 (branche PR19) |\n| 19* | `20261205220000_merchant_contact_phone.sql` | Téléphone de contact du commerce pour le suivi des impayés (branche PR19) |\n| 20* | `20261205230000_commercial_contracts_and_audit.sql` | Tarif contractuel figé, historique des abonnements et journal unifié des opérations commerciales/financières (branche PR19) |
 
 ---
 
@@ -260,6 +268,65 @@ Un QR appartenant à un autre commerce ne doit pas révéler les informations du
 
 Le composant de scan utilise la caméra avec `html5-qrcode` et propose une saisie manuelle de secours. La lecture QR identifie la carte ; l'ajout de points ou de tampons reste effectué par les RPC atomiques de la migration 6. Une carte bloquée peut être identifiée, mais ne peut pas recevoir d'opération de fidélité.
 
+### 11. Personnalisation de la marque commerçant
+
+**Fichier :** `20261205140000_merchant_branding_settings.sql`
+
+Ajoute les paramètres de personnalisation du commerce et les politiques de stockage nécessaires au logo. Les paramètres incluent les couleurs, le style de carte et certains textes de l'expérience client.
+
+### 12. Inscription publique et carte digitale
+
+**Fichier :** `20261205150000_public_customer_enrollment.sql`
+
+Ajoute les fonctions publiques contrôlées permettant de charger la configuration d'inscription, d'enregistrer un client depuis le parcours QR et de consulter une carte digitale via son jeton public. Le lien de carte doit être traité comme un secret : toute personne qui le possède peut l'ouvrir.
+
+### 13. Offres et droits fonctionnels
+
+**Fichier :** `20261205160000_subscription_offers_admin.sql`
+
+Ajoute le catalogue des offres standards et personnalisées, les affectations aux commerces, le suivi de la périodicité et les fonctions d'administration. Les droits fonctionnels sont évalués à partir de l'offre affectée et vérifiés côté serveur. Les quotas numériques ne doivent pas être considérés comme opérationnels sans contrôle de consommation dédié.
+
+### 14. Espace commerçant temporaire pour le support
+
+**Fichier :** `20261205170000_super_admin_merchant_workspace.sql`
+
+Ajoute les fonctions permettant à un Super Admin d'ouvrir un accès de support limité dans le temps à un commerce, de changer de commerce et de fermer la session. L'administrateur conserve son identité ; il ne se connecte pas avec les identifiants du commerçant. Les actions sont journalisées.
+
+### 15. Facturation et paiements manuels
+
+**Fichier :** `20261205180000_subscription_payments.sql`
+
+Ajoute les enregistrements internes de facturation et de paiement :
+- création d'une facture pour une période d'abonnement ;
+- calcul serveur du prix à partir de l'offre et de la remise ;
+- paiements en espèces ou par virement ;
+- paiements partiels et complets ;
+- calcul du solde restant ;
+- annulation d'un paiement avec motif et audit.
+
+Ces factures sont des outils internes de suivi et ne constituent pas des factures fiscales. Cette migration initiale introduisait une création manuelle ; la migration 18 la remplace par la génération automatique à l'affectation et à chaque cycle. Aucun paiement en ligne ni prélèvement automatique n'est ajouté.
+
+### 16. Correction de l'accès temporaire
+
+**Fichier :** `20261205190000_fix_admin_workspace_tenant_ambiguity.sql`
+
+Remplace les fonctions de gestion de l'espace commerçant temporaire afin de qualifier les références SQL ambiguës rencontrées dans les fonctions d'administration. À appliquer après la migration 15, dans l'ordre chronologique, si elle n'a pas déjà été exécutée.
+
+### 17. Date de début et accès conditionné à une offre
+
+**Fichier :** `20261205200000_subscription_start_dates_and_access_gate.sql`
+
+**État :** migration présente dans la branche de travail de la PR19 ; ne pas la considérer comme intégrée à main tant que la PR n'est pas fusionnée.
+
+Cette migration :
+- ajoute la date de début `starts_on` à l'affectation d'abonnement ;
+- remplace la RPC d'affectation pour accepter la périodicité et la date de début ;
+- tient compte de la date de début dans le calcul des droits ;
+- rend le tableau de bord obligatoire dans les offres ;
+- retire les affectations à l'offre technique de transition afin que chaque commerce ait une offre commerciale visible.
+
+**Impact à anticiper :** après son application, les commerces existants qui n'ont pas reçu d'offre commerciale valide peuvent perdre l'accès à leur back-office. Attribuer et vérifier les offres des commerces existants avant d'appliquer cette migration sur une base en service.
+
 ---
 
 ## Procédure d'installation
@@ -290,7 +357,7 @@ Effectuer les contrôles suivants dans un environnement de développement avant 
 - Vérifier que les tables individuelles existent : `profiles`, `tenants`, `tenant_members`, `loyalty_programs`, `customers`, `loyalty_cards`, `rewards`, `loyalty_transactions`.
 - Vérifier que les tables Super Admin existent : `platform_admins`, `platform_admin_audit_logs`.
 - Vérifier que les tables collectives existent : `loyalty_networks`, `network_merchants`, `network_members`, `network_member_customers`, `network_wallets`, `network_rewards`, `network_transactions`.
-- Vérifier la présence des RPC introduites par les migrations, notamment `merchant_create_customer`, `merchant_add_points`, `merchant_add_stamp`, `merchant_redeem_reward`, `merchant_set_loyalty_card_status`, `merchant_update_reward`, `merchant_delete_reward` et `merchant_get_card_by_qr`.
+- Vérifier la présence des RPC introduites par les migrations de fidélité et d'administration, notamment `merchant_create_customer`, `merchant_add_points`, `merchant_add_stamp`, `merchant_redeem_reward`, `merchant_set_loyalty_card_status`, `merchant_update_reward`, `merchant_delete_reward`, `merchant_get_card_by_qr`, `merchant_get_feature_access`, `generate_due_subscription_invoices`, `admin_record_subscription_payment` et `admin_void_subscription_payment`.
 - Vérifier que RLS est activé sur les tables concernées.
 
 ### Scénarios fonctionnels
@@ -331,3 +398,55 @@ Les migrations créent une partie de la structure nécessaire aux réseaux colle
 - actions serveur atomiques et interfaces de gestion correspondantes.
 
 Les migrations ne remplacent pas les tests applicatifs. Le build Next.js, le lint, les tests automatisés, les contrôles RLS réels et les essais de caméra doivent être exécutés dans l'environnement du projet avant le lancement en production.
+
+
+## Migration 18 — génération automatique des factures d'abonnement
+
+**Fichier :** `20261205210000_automatic_subscription_invoice_generation.sql`
+
+Cette migration dépend de la migration 17 et automatise les échéances :
+
+- ajoute `subscription_invoices.generation_source` (`assignment`, `recurring` ou `manual`) pour identifier l'origine de chaque facture ;
+- remplace `admin_assign_subscription_offer(...)` afin de créer la première facture dans la même transaction que l'affectation ;
+- calcule une période mensuelle ou annuelle avec une fin inclusive ;
+- fixe la date limite au quinzième jour après la fin de période ;
+- ajoute `generate_due_subscription_invoices()` pour créer les périodes suivantes à partir du lendemain de la dernière période facturée ;
+- installe un job Supabase `pg_cron` quotidien à 00:10 UTC (heure de Tunis prise en compte dans le calcul métier) ;
+- continue les générations malgré les factures impayées et évite les doublons grâce à l'unicité commerce/période ;
+- refuse une nouvelle affectation dont la période initiale chevaucherait une période déjà facturée, afin d'éviter une double facturation.
+
+La fonction planifiée est inaccessible aux rôles `anon` et `authenticated`. Le job Cron l'exécute côté base. Les montants sont calculés depuis l'offre active côté PostgreSQL. La génération de factures ne prélève aucun paiement et ne suspend pas le commerce.
+
+**Déploiement :** appliquer après la migration 17, puis vérifier dans Supabase Cron que `fidigo-generate-subscription-invoices-daily` est actif. Tester d'abord dans un projet de développement. Une migration présente dans GitHub ne prouve ni son exécution ni le fonctionnement du job.
+
+
+## 21. Contrats commerciaux, historique et journal des opérations
+
+**Fichier :** `20261205230000_commercial_contracts_and_audit.sql` (branche PR19, après la migration 19).
+
+Cette migration renforce trois fondations :
+
+### Tarif contractuel figé
+- `tenant_subscriptions.contract_offer_name`, `contract_features`, `contract_amount` et `contract_discount_percent` conservent le nom, les fonctionnalités, le tarif et la remise convenus lors de l'affectation. Modifier le catalogue ne change pas silencieusement les droits fonctionnels ni le prix des abonnements existants.
+- Les nouvelles factures automatiques utilisent cet instantané contractuel et non le tarif courant du catalogue.
+- Une modification du prix public d'une offre ne modifie donc pas silencieusement le prix des abonnements déjà affectés.
+- Les factures historiques ne sont pas recalculées ni modifiées par cette migration.
+- Les contrats existants sont initialisés à partir de l'offre actuellement affectée lorsque ses données sont disponibles. Les contrats sans offre correspondante doivent être contrôlés avant la mise en service.
+
+### Historique des abonnements
+- `tenant_subscription_history` conserve les instantanés avant/après d'une affectation ou d'un changement d'offre.
+- L'historique identifie le commerce, l'abonnement, le type d'événement, l'administrateur et la date.
+- Une répétition exacte d'une affectation déjà facturée est traitée comme une opération idempotente et ne crée pas une nouvelle facture.\n- La désactivation d'une offre la retire des nouvelles affectations, mais ne coupe pas les droits ni la facturation des contrats existants. L'affectation d'une nouvelle offre exige toujours une offre active.
+
+### Journal commercial unifié
+- `commercial_operation_logs` conserve le résultat (`ok`, `ko`, `review`, `system_error`), l'action, le commerce, l'administrateur, le motif, le message, les détails et une référence de corrélation.
+- Les créations et mises à jour de factures et de paiements sont journalisées automatiquement par des triggers SQL.
+- `admin_log_commercial_operation(...)` permet au serveur d'enregistrer un refus ou une erreur après l'échec de la transaction métier. Il est réservé aux Super Admins.\n- `admin_record_subscription_payment(...)` exige désormais une clé d'idempotence unique : une répétition de la même requête retourne le paiement déjà créé, tandis que la réutilisation de la clé pour un autre paiement est refusée.\n- Une période de facture reste réservée même si la facture est annulée. La migration vérifie d'abord qu'il n'existe pas plusieurs factures pour une même période ni des périodes qui se chevauchent pour un commerce, y compris parmi les factures annulées ; si une incohérence existe, elle s'arrête pour demander une réconciliation manuelle. Une affectation ne peut pas réutiliser silencieusement une période annulée. La date d'ancrage mensuelle/annuelle (jour initial, par exemple le 31) est conservée pour éviter la dérive des cycles après février ou un mois de 30 jours.\n- `admin_upsert_and_assign_custom_subscription_offer(...)` crée/modifie une offre personnalisée et réalise son affectation ainsi que sa première facture dans une seule transaction : en cas d'échec, l'ensemble est annulé.
+- Les journaux sont consultables par les Super Admins via RLS ; aucune écriture directe depuis le navigateur n'est autorisée.
+
+**État de l'interface :** le panneau « Journal des opérations commerciales » est affiché dans l'écran Abonnements et paiements et présente les 100 événements les plus récents, avec résultat, commerce, action, date, motif et détails. Les validations de formulaire d'offre, les opérations d'activation/désactivation/suppression d'offre, les affectations d'abonnement et les opérations d'enregistrement/annulation de paiement transmettent leurs résultats et certains refus au journal via `admin_log_commercial_operation(...)`.\n\n**Limites restantes :** l'instrumentation n'est pas encore exhaustive pour toutes les actions (activation/désactivation/suppression d'offre, toutes les erreurs de validation et événements d'accès). La table `commercial_invoice_generation_runs` conserve le résultat des exécutions quotidiennes (commerces vérifiés, factures créées, commerces en erreur, durée et résumé). Le panneau Super Admin affiche les métriques de la dernière exécution et signale une absence de run depuis plus de 36 heures. Les dix dernières exécutions sont chargées pour cette vue. Les erreurs sont isolées par commerce afin qu'une défaillance n'empêche pas le traitement des autres abonnements. Les alertes externes lorsqu'un job ne s'exécute plus et la corrélation bout en bout restent à livrer.
+
+**Ordre :** appliquer après les migrations 17, 18 et 19, uniquement après intégration de la PR #19 et vérification de l'état réel de la base. Ne pas rejouer une migration déjà exécutée.
+
+
+Le trigger de journalisation des paiements utilise une expression `CASE` SQL sur plusieurs lignes (pas des séquences littérales `\\n`). Si une ancienne copie de la migration 20 a été copiée avant le correctif du 5 décembre 2026, reprendre la version actuelle de la branche avant exécution.

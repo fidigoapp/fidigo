@@ -317,6 +317,8 @@ Les migrations doivent être appliquées dans l'ordre chronologique de leur pré
 | 13 | `20261205160000_subscription_offers_admin.sql` | Catalogue Super Admin des offres standards/personnalisées, prix, remises, activation/désactivation, suppression et audit |
 | 14 | `20261205170000_super_admin_merchant_workspace.sql` | Accès temporaire et audité du Super Admin à un espace commerçant, sélection/changement de commerce, sortie et expiration après 2 heures |
 | 15 | `20261205180000_subscription_payments.sql` | Échéances de facturation, paiements partiels ou complets en espèces/virement, historique et annulation auditée d’un règlement |
+| 16 | `20261205190000_fix_admin_workspace_tenant_ambiguity.sql` | Correction des fonctions d’accès temporaire Super Admin |
+| 17 | `20261205200000_subscription_start_dates_and_access_gate.sql` | Date de début d’abonnement, périodicité choisie et blocage de l’espace commerçant sans offre active |
 
 ### Procédure d'application
 
@@ -428,11 +430,14 @@ La migration `20261205160000_subscription_offers_admin.sql` met en place le cata
 ### Modèle de données
 
 - `subscription_offers` : nom, description, liste des fonctionnalités, prix mensuel/annuel, remises, type standard/personnalisé et statut.
-- `tenant_subscriptions` : offre actuellement attribuée au commerce, période de facturation et statut d'accès.
+- `tenant_subscriptions` : offre actuellement attribuée au commerce, période de facturation, date de début (`starts_on`) et statut d’accès.
 - Une offre standard est créée par le Super Admin puis attribuée à un commerce depuis le back-office.
-- Une offre personnalisée est liée à un seul commerce et lui est attribuée automatiquement lors de sa création.
-- Une offre désactivée suspend l'accès fonctionnel des commerces qui l'utilisent. Une offre affectée ne peut pas être supprimée avant réaffectation.
-- Une offre technique de transition conserve les accès actuels des commerces déjà présents au moment de la migration. Elle est masquée du catalogue d'administration et ne doit pas être utilisée comme offre commerciale.
+- Une offre personnalisée est liée à un seul commerce et lui est attribuée automatiquement lors de sa création, avec une périodicité et une date de début choisies.
+- L’interface Super Admin est organisée autour du catalogue : chaque offre affiche les commerces qui lui sont associés, leur périodicité et leur date de début. Un filtre permet d’isoler une offre.
+- Lors d’une affectation, le Super Admin choisit le commerce, l’offre, la périodicité mensuelle/annuelle et la date de début. Le changement d’offre remplace l’affectation précédente du commerce.
+- La fonctionnalité `dashboard` est obligatoire dans chaque offre. Sans offre active ayant commencé, l’espace commerçant est redirigé vers une page expliquant que l’activation d’une offre est nécessaire.
+- Désactiver une offre la retire des nouvelles affectations, mais ne coupe pas les droits et la facturation des abonnements déjà conclus. Pour arrêter un abonnement existant, le Super Admin doit effectuer une opération explicite de changement/suspension. Une offre affectée ne peut pas être supprimée avant réaffectation.
+- La migration 17 retire les affectations à l'offre technique de transition : les commerces déjà présents doivent recevoir une offre commerciale visible avant de retrouver l'accès à leur backoffice.
 
 ### Catalogue des fonctionnalités
 
@@ -511,29 +516,28 @@ La migration `20261205180000_subscription_payments.sql` ajoute une première ges
 ### Parcours Super Admin
 
 1. Ouvrir **Abonnements et paiements**.
-2. Choisir un commerce ayant une offre active.
-3. Créer une échéance en indiquant le début, la fin de période et la date limite.
-4. Le montant est calculé côté PostgreSQL à partir du prix et de la remise de l'offre affectée au commerce.
-5. Enregistrer un règlement en espèces ou par virement bancaire. Le montant peut être inférieur au solde restant pour permettre un paiement partiel.
-6. Consulter l'historique et le solde restant. Un règlement erroné peut être annulé avec un motif obligatoire ; l'écriture originale est conservée.
+2. Attribuer une offre au commerce avec sa périodicité et sa date de début : la première échéance est créée automatiquement.
+3. Les cycles suivants sont générés par la tâche quotidienne Supabase `pg_cron`, le lendemain de la fin de la période précédente ; la date limite est à J+15.
+4. Enregistrer un règlement en espèces ou par virement bancaire. Le montant peut être inférieur au solde restant pour permettre un paiement partiel.
+5. Consulter l'historique et le solde restant. Un règlement erroné peut être annulé avec un motif obligatoire ; l'écriture originale est conservée.
 
 ### RPC et sécurité
 
 | Fonction | Usage | Contrôles essentiels |
 |---|---|---|
-| `admin_create_subscription_invoice(...)` | Créer une échéance | Super Admin actif, abonnement et offre actifs, période valide, montant calculé côté serveur, unicité de période et audit |
+| `generate_due_subscription_invoices()` | Générer les échéances récurrentes | Exécution réservée au rôle PostgreSQL par le job Cron ; périodes idempotentes, montant calculé côté serveur |
 | `admin_record_subscription_payment(...)` | Enregistrer un règlement | Super Admin actif, échéance non annulée, montant positif ne dépassant pas le solde restant, méthode autorisée et audit |
 | `admin_void_subscription_payment(...)` | Annuler une écriture de paiement | Super Admin actif, motif obligatoire, recalcul du solde et audit |
 
-Les tables sont lisibles uniquement par les Super Admins via RLS. Les écritures passent exclusivement par les fonctions SQL sécurisées ; aucun montant ou statut envoyé par le navigateur ne peut imposer le montant de l'échéance ou marquer une facture comme payée.
+Les tables sont lisibles uniquement par les Super Admins via RLS. Les paiements passent par les fonctions SQL sécurisées ; les factures sont créées par l'affectation ou par le job planifié. L'ancienne RPC de création manuelle est révoquée aux rôles client dans la migration 18.
 
 ### Limites de cette première version
 
 - Les méthodes prises en charge sont les espèces et le virement bancaire.
 - Le paiement en ligne et les webhooks de prestataires ne sont pas intégrés.
-- Les échéances sont créées manuellement par le Super Admin ; aucun prélèvement ni renouvellement automatique n'est exécuté.
+- Les échéances sont générées automatiquement après affectation et à chaque cycle. Les paiements restent manuels ; aucun prélèvement bancaire ni débit automatique n'est exécuté.
 - Un retard de paiement est signalé dans l'interface, mais ne suspend pas automatiquement le commerce ni ses fonctionnalités.
-- La création d'une échéance ne modifie pas à elle seule le statut d'accès de l'abonnement.
+- La génération d'une échéance ne modifie pas à elle seule le statut d'accès de l'abonnement.
 - Les reçus PDF, notifications, remboursements et rapprochements bancaires restent à développer.
 
 Appliquer cette migration après les migrations 13 et 14. Le merge GitHub ne l'exécute pas dans Supabase.
@@ -544,3 +548,34 @@ Appliquer cette migration après les migrations 13 et 14. Le merge GitHub ne l'e
 La migration `20261205190000_fix_admin_workspace_tenant_ambiguity.sql` remplace les fonctions `admin_start_merchant_workspace(...)` et `admin_end_merchant_workspace()` avec des références de colonnes explicitement qualifiées. Elle corrige l'ambiguïté SQL possible entre la colonne de sortie `tenant_id` et les colonnes des tables `tenant_members`.
 
 Cette migration corrective est nécessaire uniquement pour les projets qui ont déjà appliqué la migration 14 dans sa version initiale. **Ne pas réexécuter la migration 14 déjà appliquée** : appliquer cette migration corrective après la migration 15.
+
+
+## 20. Génération automatique des factures d'abonnement
+
+La migration `20261205210000_automatic_subscription_invoice_generation.sql` (après la migration 17) automatise le cycle de facturation :
+
+1. L'affectation d'une offre mensuelle ou annuelle et de sa date de début crée immédiatement la première facture dans la même transaction SQL.
+2. La période suivante commence le lendemain de la fin de la période précédente.
+3. Le job Supabase `pg_cron` `fidigo-generate-subscription-invoices-daily` s'exécute chaque jour à 00:10 UTC et crée les factures des nouveaux cycles échus.
+4. La date limite est toujours `period_end + 15 jours`.
+5. Les périodes impayées ne bloquent pas les cycles suivants. La génération est idempotente et ne crée pas deux factures actives pour le même commerce et la même période.
+6. Un changement d'offre dont la date de début chevauche une période déjà facturée est refusé ; choisir une date d'effet après la dernière période facturée.
+
+Les prix et remises sont lus depuis l'offre active côté PostgreSQL. Chaque facture conserve un instantané du tarif. `generation_source` permet de distinguer la facture créée à l'affectation (`assignment`) des cycles automatiques (`recurring`). Les paiements restent saisis manuellement par le Super Admin ; aucun prélèvement automatique ni suspension pour impayé n'est déclenché.
+
+**Contrôle après migration :** dans Supabase Dashboard → Integrations / Cron (ou la page Cron disponible dans le projet), vérifier le job `fidigo-generate-subscription-invoices-daily`. En SQL Editor, `select public.generate_due_subscription_invoices();` peut être exécuté par un administrateur de base pour tester la génération. Ne pas exécuter de test destructif sur les factures de vrais commerces.
+
+
+## Téléphone de contact du commerce
+
+La migration `20261205220000_merchant_contact_phone.sql` ajoute `tenants.phone`, reprend le téléphone du compte propriétaire lorsqu'il est disponible et fournit `admin_update_merchant_phone(...)` pour modifier le contact depuis le Super Admin. La modale des échéances en retard permet d'enregistrer le numéro et de lancer l'appel via le lien `tel:`. Appliquer cette migration après les migrations 17 et 18, dans l'ordre chronologique, après intégration de la branche.
+
+
+## 21. Contrat tarifaire et journal commercial
+
+La migration `20261205230000_commercial_contracts_and_audit.sql` (branche PR #19) fige le tarif et la remise convenus dans `tenant_subscriptions`, conserve l'historique avant/après dans `tenant_subscription_history` et crée `commercial_operation_logs` pour la traçabilité unifiée. Les factures automatiques utilisent désormais le tarif contractuel de l'abonnement.
+
+Les triggers journalisent les insertions/mises à jour de factures et paiements. La RPC `admin_log_commercial_operation(...)` est destinée aux actions serveur pour journaliser les refus et erreurs après rollback. L'écran Super Admin de consultation, l'appel systématique de cette RPC depuis chaque action serveur et le monitoring détaillé des exécutions Cron restent à compléter. Appliquer après les migrations 17, 18 et 19, dans l'ordre, et uniquement après intégration de la PR #19.
+
+
+**Règle importante — désactivation d'une offre :** la migration 20 distingue désormais la disponibilité d'une offre dans le catalogue et la validité d'un contrat existant. Une offre désactivée ne peut plus être attribuée à un nouveau commerce, mais les commerces déjà abonnés conservent leurs droits et leur facturation contractuelle. La désactivation du catalogue ne constitue donc pas une suspension d'abonnement.

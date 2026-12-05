@@ -7,7 +7,7 @@ import { createMerchantAction, type CreateMerchantState } from "@/features/super
 import { updateMerchantStatusAction, type UpdateMerchantStatusState } from "@/features/super-admin/actions/update-merchant-status";
 import { assignSubscriptionOfferAction } from "@/features/super-admin/actions/manage-subscription-offers";
 import { startAdminMerchantWorkspaceAction } from "@/features/super-admin/actions/merchant-workspace";
-import { Search, Store, ShieldCheck, Clock3, Ban, ChevronDown, X, Users, ExternalLink, Activity, Gift, Layers3 } from "lucide-react";
+import { Search, Store, ShieldCheck, Clock3, Ban, X, Users, ExternalLink, Activity, Gift, Layers3 } from "lucide-react";
 import type { Locale } from "@/lib/i18n/config";
 import { getAdminDictionary } from "@/lib/i18n/admin-dictionaries";
 
@@ -38,7 +38,7 @@ type PlatformStats = {
   activePrograms: number;
 };
 
-export function MerchantsManagement({ merchants, locale, platformStats, assignableOffers, customOffers }: { merchants: AdminMerchant[]; locale: Locale; platformStats: PlatformStats; assignableOffers: AdminOfferOption[]; customOffers: AdminOfferOption[] }) {
+export function MerchantsManagement({ merchants, locale, platformStats, assignableOffers, customOffers, defaultStartDate }: { merchants: AdminMerchant[]; locale: Locale; platformStats: PlatformStats; assignableOffers: AdminOfferOption[]; customOffers: AdminOfferOption[]; defaultStartDate: string }) {
   const t = getAdminDictionary(locale);
   const router = useRouter();
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -194,7 +194,6 @@ export function MerchantsManagement({ merchants, locale, platformStats, assignab
             <option value="points">{t.pointsProgram}</option>
             <option value="stamps">{t.stampsProgram}</option>
           </select>
-          <ChevronDown aria-hidden="true" className="pointer-events-none absolute end-4 top-4 size-4 text-slate-500" />
         </div>
         <div className="relative">
           <select aria-label={t.filterByStatus} value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="h-12 w-full appearance-none rounded-lg border border-slate-200 bg-white px-4 pe-10 text-sm text-slate-800 outline-none">
@@ -203,7 +202,6 @@ export function MerchantsManagement({ merchants, locale, platformStats, assignab
             <option value="pending">{t.statusPending}</option>
             <option value="suspended">{t.statusSuspended}</option>
           </select>
-          <ChevronDown aria-hidden="true" className="pointer-events-none absolute end-4 top-4 size-4 text-slate-500" />
         </div>
       </div>
 
@@ -287,6 +285,9 @@ export function MerchantsManagement({ merchants, locale, platformStats, assignab
                     <option value="monthly">{locale === "ar-TN" ? "شهري" : "Mensuelle"}</option>
                     <option value="annual">{locale === "ar-TN" ? "سنوي" : "Annuelle"}</option>
                   </select>
+                </label>
+                <label className="mt-3 block text-xs font-medium text-slate-700">{locale === "ar-TN" ? "تاريخ بداية الاشتراك" : "Date de début de l’abonnement"}
+                  <input type="date" name="startsOn" required defaultValue={defaultStartDate} className={fieldClass} />
                 </label>
                 <button type="submit" disabled={offerBusy || refreshPending || availableOffersForSelected.length === 0} className="mt-3 w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{offerBusy ? (locale === "ar-TN" ? "جاري الحفظ..." : "Enregistrement...") : (locale === "ar-TN" ? "تطبيق العرض" : "Appliquer l'offre")}</button>
                 {offerFeedback ? <p role="status" className={`mt-3 rounded-lg p-3 text-xs ${offerFeedback.includes("succès") || offerFeedback.includes("affectée") ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"}`}>{offerFeedback}</p> : null}

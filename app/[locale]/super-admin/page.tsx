@@ -145,6 +145,7 @@ async function SuperAdminContent({ params }: SuperAdminPageProps) {
                 platformStats={platformStats}
                 assignableOffers={(offerRows ?? []).filter((offer) => offer.offer_type === "standard").map((offer) => ({ id: offer.id, name: offer.name, offerType: "standard" as const, tenantId: null }))}
                 customOffers={(offerRows ?? []).filter((offer) => offer.offer_type === "custom").map((offer) => ({ id: offer.id, name: offer.name, offerType: "custom" as const, tenantId: offer.tenant_id }))}
+                defaultStartDate={new Intl.DateTimeFormat("sv-SE", { timeZone: "Africa/Tunis", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date())}
               />
             )}
           </div>

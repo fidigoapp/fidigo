@@ -62,6 +62,7 @@ async function MerchantLayoutContent({ children, params }: Props) {
   const result = await getMerchantDashboardData(locale);
   const merchant = result.status === "ready" ? result.data : null;
   const features = await getMerchantFeatureAccess();
+  if (!platformAdmin && !features.includes("dashboard")) redirect(`/${locale}/abonnement-requis`);
   const adminMerchantsResult = platformAdmin
     ? await supabase.from("tenants").select("id,name").eq("status", "active").order("name", { ascending: true })
     : null;
