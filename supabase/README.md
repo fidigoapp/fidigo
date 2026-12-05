@@ -559,6 +559,7 @@ La migration `20261205210000_automatic_subscription_invoice_generation.sql` (apr
 3. Le job Supabase `pg_cron` `fidigo-generate-subscription-invoices-daily` s'exécute chaque jour à 00:10 UTC et crée les factures des nouveaux cycles échus.
 4. La date limite est toujours `period_end + 15 jours`.
 5. Les périodes impayées ne bloquent pas les cycles suivants. La génération est idempotente et ne crée pas deux factures actives pour le même commerce et la même période.
+6. Un changement d'offre dont la date de début chevauche une période déjà facturée est refusé ; choisir une date d'effet après la dernière période facturée.
 
 Les prix et remises sont lus depuis l'offre active côté PostgreSQL. Chaque facture conserve un instantané du tarif. `generation_source` permet de distinguer la facture créée à l'affectation (`assignment`) des cycles automatiques (`recurring`). Les paiements restent saisis manuellement par le Super Admin ; aucun prélèvement automatique ni suspension pour impayé n'est déclenché.
 
