@@ -26,7 +26,7 @@ Ne pas utiliser le mot « terminé » si seul le code existe.
 | Clients | Ajout manuel, inscription publique, carte digitale | Vérifier migrations et parcours mobile |
 | Personnalisation | Logo, couleurs, textes, carte, inscription et textes PWA | Tester upload Storage, aperçu et rendu FR/RTL |
 | Super Admin — offres | Offres standards/personnalisées, prix, remises, fonctionnalités | Vérifier affectations et droits réels |
-| Super Admin — facturation | Factures internes, paiements partiels/complets, synthèse financière, alertes rouges détaillées des impayés et accès au dossier du commerce | Tester calculs, soldes, jours de retard, alertes et audit |
+| Super Admin — facturation | Facture initiale automatique à l'affectation, génération récurrente mensuelle/annuelle par Supabase Cron, échéance à J+15, paiements partiels/complets, synthèse et alertes de retard | Appliquer la migration 18, vérifier le job pg_cron, tester idempotence, rattrapage, échéances et paiements |
 | Accès par offre | Vérification serveur des fonctionnalités ; date de début et gate dans la migration 17 de la branche PR19 | Migration 17 non intégrée à main à la date de cette branche ; tests d'accès à réaliser |
 | UX commerciale | Refonte liste commerces / fiche commerce, catalogue d'offres et affectation centralisée | Relecture métier, build, lint et tests manuels requis |
 
@@ -47,13 +47,12 @@ Ne pas utiliser le mot « terminé » si seul le code existe.
 ## 4. Fonctionnalités à développer ou à décider
 
 ### Commercial et facturation
-- Automatiser la génération des factures à chaque cycle mensuel/annuel et définir une échéance à 15 jours après la fin de période.
-- Mettre en place un déclencheur planifié fiable pour générer les factures sans ouverture de la page.
+- Déployer et valider la génération automatique des factures à chaque cycle mensuel/annuel (migration 18 de la PR19, première facture à l'affectation et tâche Supabase pg_cron quotidienne).
 - Notifications externes (e-mail/SMS) de retard, en complément des alertes visibles dans le tableau de bord.
 - Quotas numériques contrôlés côté serveur, notamment le nombre de clients actifs.
 - Affichage de la consommation et alertes de seuil.
 - Paiement en ligne via un prestataire compatible avec la Tunisie.
-- Renouvellement et facturation automatiques.
+- Prélèvement bancaire / paiement automatique et renouvellement commercial automatique, distincts de la génération automatique des factures.
 - Factures fiscales, reçus et export comptable conformes.
 - Relances et notifications.
 - Remboursements, avoirs et rapprochement bancaire.
