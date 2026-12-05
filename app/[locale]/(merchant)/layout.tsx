@@ -7,6 +7,7 @@ import { isLocale } from "@/lib/i18n/config";
 import { createClient } from "@/lib/supabase/server";
 import { isPlatformAdmin } from "@/lib/auth/platform-admin";
 import { getMerchantFeatureAccess } from "@/features/subscriptions/data/get-merchant-feature-access";
+import { getAdminWorkspaceContext } from "@/lib/auth/admin-workspace";
 
 type Props = {
   children: ReactNode;
@@ -54,14 +55,28 @@ async function MerchantLayoutContent({ children, params }: Props) {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getClaims();
   if (error || !data?.claims?.sub) redirect("/" + locale + "/login");
-  if (await isPlatformAdmin()) redirect("/" + locale + "/super-admin");
+  const platformAdmin = await isPlatformAdmin();
+  const adminWorkspace = platformAdmin ? await getAdminWorkspaceContext() : null;
+  if (platformAdmin && !adminWorkspace) redirect("/" + locale + "/super-admin");
 
   const result = await getMerchantDashboardData(locale);
   const merchant = result.status === "ready" ? result.data : null;
   const features = await getMerchantFeatureAccess();
+  const adminMerchantsResult = platformAdmin
+    ? await supabase.from("tenants").select("id,name").eq("status", "active").order("name", { ascending: true })
+    : null;
 
   return (
-    <MerchantShell locale={locale} merchantName={merchant?.tenantName} accountName={merchant?.accountName} features={features}>
+    <MerchantShell
+      locale={locale}
+      merchantName={merchant?.tenantName}
+      accountName={merchant?.accountName}
+      features={features}
+      adminWorkspace={adminWorkspace ? {
+        activeTenantId: adminWorkspace.tenantId,
+        merchants: adminMerchantsResult?.data ?? [{ id: adminWorkspace.tenantId, name: adminWorkspace.tenantName }],
+      } : null}
+    >
       {children}
     </MerchantShell>
   );
