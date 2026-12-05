@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Banknote, CalendarDays, CheckCircle2, ChevronDown, CircleDollarSign, FilePlus2, Search, Store, Wallet, XCircle } from "lucide-react";
@@ -310,7 +310,7 @@ export function SubscriptionBillingManagement({
   );
 }
 
-function Metric({ label, value, icon }: { label: string; value: number; icon: React.ReactNode }) {
+function Metric({ label, value, icon }: { label: string; value: number; icon: ReactNode }) {
   return <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4"><div className="grid size-9 place-items-center rounded-lg bg-slate-50 text-slate-500">{icon}</div><div><p className="text-xs text-slate-500">{label}</p><p className="mt-0.5 text-xl font-bold tabular-nums text-slate-950">{value}</p></div></div>;
 }
 function Amount({ label, value }: { label: string; value: string }) {
