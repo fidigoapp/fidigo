@@ -45,6 +45,19 @@ set is_active = true
 where user_id = 'UUID_AUTH_USER';
 ```
 
+## Accès temporaire à un espace commerçant
+
+Le Super Admin peut ouvrir le backoffice d’un commerce actif depuis sa fiche dans l’administration. La migration `20261205170000_super_admin_merchant_workspace.sql` ajoute ce mode d’accès :
+
+- Le Super Admin reste connecté avec son propre compte ; aucun mot de passe commerçant n’est utilisé.
+- Une session de support limitée à un seul commerce est créée en base et expire après deux heures.
+- L’interface affiche un bandeau « Mode Super Admin actif », un sélecteur pour changer de commerce et un bouton « Retour à l’administration ».
+- L’appartenance technique temporaire est explicitement marquée `is_platform_admin_access`. Si une appartenance existait déjà, ses valeurs d’origine sont restaurées à la sortie ; sinon, l’appartenance temporaire est supprimée.
+- Les ouvertures et fermetures sont consignées dans `platform_admin_audit_logs`. Les opérations de fidélité restent effectuées avec l’identité Auth du Super Admin.
+- Seuls les commerces actifs peuvent être ouverts. Les fonctionnalités restent limitées par l’offre active du commerce.
+
+Appliquer la migration 14 après `20261205160000_subscription_offers_admin.sql` avant d’utiliser cette fonctionnalité.
+
 ## Vérifications avant production
 
 - Tester avec un e-mail/mot de passe incorrect : la connexion doit échouer.
