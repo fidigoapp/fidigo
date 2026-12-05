@@ -26,7 +26,7 @@ Ne pas utiliser le mot « terminé » si seul le code existe.
 | Clients | Ajout manuel, inscription publique, carte digitale | Vérifier migrations et parcours mobile |
 | Personnalisation | Logo, couleurs, textes, carte, inscription et textes PWA | Tester upload Storage, aperçu et rendu FR/RTL |
 | Super Admin — offres | Offres standards/personnalisées, prix, remises, fonctionnalités | Vérifier affectations et droits réels |
-| Super Admin — facturation | Factures internes, paiements partiels/complets en espèces/virement, annulation auditée | Tester calculs, soldes et audit |
+| Super Admin — facturation | Factures internes, paiements partiels/complets, synthèse financière, alertes rouges détaillées des impayés et accès au dossier du commerce | Tester calculs, soldes, jours de retard, alertes et audit |
 | Accès par offre | Vérification serveur des fonctionnalités ; date de début et gate dans la migration 17 de la branche PR19 | Migration 17 non intégrée à main à la date de cette branche ; tests d'accès à réaliser |
 | UX commerciale | Refonte liste commerces / fiche commerce, catalogue d'offres et affectation centralisée | Relecture métier, build, lint et tests manuels requis |
 
@@ -47,6 +47,9 @@ Ne pas utiliser le mot « terminé » si seul le code existe.
 ## 4. Fonctionnalités à développer ou à décider
 
 ### Commercial et facturation
+- Automatiser la génération des factures à chaque cycle mensuel/annuel et définir une échéance à 15 jours après la fin de période.
+- Mettre en place un déclencheur planifié fiable pour générer les factures sans ouverture de la page.
+- Notifications externes (e-mail/SMS) de retard, en complément des alertes visibles dans le tableau de bord.
 - Quotas numériques contrôlés côté serveur, notamment le nombre de clients actifs.
 - Affichage de la consommation et alertes de seuil.
 - Paiement en ligne via un prestataire compatible avec la Tunisie.
