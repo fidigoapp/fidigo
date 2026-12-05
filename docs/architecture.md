@@ -189,3 +189,6 @@ Les offres stockent `max_programs` et `max_customers` (entier positif ou `NULL` 
 ## Création commerciale et configuration initiale du programme
 
 Le formulaire Super Admin transmet l'offre, la périodicité et la date de début. L'action serveur crée d'abord l'identité Auth et le commerce, puis affecte l'offre standard ou crée/affecte une offre personnalisée via les RPC administratives. L'affectation utilise le mécanisme de facturation existant pour générer la première facture. En cas d'échec, l'action tente de supprimer le commerce et l'utilisateur Auth. Le programme initial est configuré ensuite par le commerçant via une RPC qui résout son commerce à partir de son adhésion active et protège le type du programme après émission de cartes.
+
+
+Le tableau de bord commerçant ne lit pas directement `tenant_subscriptions` : la fonction `merchant_get_usage_limits()` renvoie uniquement les deux quotas du commerce résolu depuis l'adhésion active de l'utilisateur. La table d'abonnement reste réservée au Super Admin.
