@@ -71,11 +71,19 @@ begin
     raise exception 'No active loyalty program found' using errcode = 'P0002';
   end if;
 
-  select exists (
-    select 1
-      from public.loyalty_cards card
-     where card.tenant_id = v_tenant_id
-       and card.loyalty_program_id = v_program_id
+  select (
+    exists (
+      select 1
+        from public.loyalty_cards card
+       where card.tenant_id = v_tenant_id
+         and card.loyalty_program_id = v_program_id
+    )
+    or exists (
+      select 1
+        from public.rewards reward
+       where reward.tenant_id = v_tenant_id
+         and reward.loyalty_program_id = v_program_id
+    )
   ) into v_has_cards;
 
   if v_has_cards and exists (
