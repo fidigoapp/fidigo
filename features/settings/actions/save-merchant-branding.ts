@@ -94,11 +94,12 @@ export async function saveMerchantLogoUrlAction(path: string): Promise<{ success
   const { supabase, tenantId } = await getActiveMerchantTenantId();
   if (!tenantId) return { success: false, message: "Session commerçant invalide. Reconnectez-vous." };
 
-  const expectedPrefix = tenantId + "/logo.";
+  const filename = typeof path === "string" ? path.slice(tenantId.length + 1) : "";
+  const validFilename = /^logo-[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(png|jpg|webp)$/i.test(filename);
   if (
     typeof path !== "string" ||
-    !path.startsWith(expectedPrefix) ||
-    !["png", "jpg", "webp"].some((extension) => path === expectedPrefix + extension)
+    !path.startsWith(tenantId + "/") ||
+    !validFilename
   ) {
     return { success: false, message: "Chemin de logo invalide pour ce commerce." };
   }
