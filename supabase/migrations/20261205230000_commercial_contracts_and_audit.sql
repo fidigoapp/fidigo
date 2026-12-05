@@ -21,6 +21,66 @@ drop index if exists public.subscription_invoices_period_unique_idx;
 create unique index subscription_invoices_period_unique_idx
   on public.subscription_invoices (tenant_id, period_start, period_end);
 
+-- Preserve the original calendar anchor (e.g. the 31st) across short months.
+alter table public.tenant_subscriptions
+  add column if not exists billing_anchor_day smallint default extract(day from current_date)::smallint;
+update public.tenant_subscriptions
+   set billing_anchor_day = extract(day from starts_on)::smallint
+ where billing_anchor_day is null;
+alter table public.tenant_subscriptions
+  alter column billing_anchor_day set default extract(day from current_date)::smallint,
+  alter column billing_anchor_day set not null,
+  add constraint tenant_subscriptions_billing_anchor_day_check
+    check (billing_anchor_day between 1 and 31);
+
+create or replace function public.subscription_period_end(
+  p_period_start date,
+  p_billing_interval text,
+  p_anchor_day integer
+)
+returns date
+language plpgsql
+immutable
+strict
+set search_path = public, pg_temp
+as $
+declare
+  v_target_month date;
+  v_target_year integer;
+  v_target_month_number integer;
+  v_last_day integer;
+  v_next_start date;
+begin
+  if p_billing_interval not in ('monthly', 'annual')
+     or p_anchor_day not between 1 and 31 then
+    raise exception 'Invalid billing interval or anchor day' using errcode = '22023';
+  end if;
+  if p_billing_interval = 'monthly' then
+    v_target_month := (date_trunc('month', p_period_start::timestamp) + interval '1 month')::date;
+    v_target_year := extract(year from v_target_month)::integer;
+    v_target_month_number := extract(month from v_target_month)::integer;
+  else
+    v_target_year := extract(year from p_period_start)::integer + 1;
+    v_target_month_number := extract(month from p_period_start)::integer;
+  end if;
+  v_last_day := extract(day from (make_date(v_target_year, v_target_month_number, 1)
+    + interval '1 month - 1 day'))::integer;
+  v_next_start := make_date(v_target_year, v_target_month_number, least(p_anchor_day, v_last_day));
+  return v_next_start - 1;
+end;
+$;
+
+-- Keep the original two-argument helper compatible while applying anchor-day rules.
+create or replace function public.subscription_period_end(p_period_start date, p_billing_interval text)
+returns date
+language sql
+immutable
+strict
+set search_path = public, pg_temp
+as $
+  select public.subscription_period_end(p_period_start, p_billing_interval, extract(day from p_period_start)::integer);
+$;
+
 -- Keep the agreed price stable even if the public offer catalogue changes later.
 alter table public.tenant_subscriptions
   add column if not exists contract_offer_name text,
@@ -341,7 +401,7 @@ begin
     raise exception 'This custom offer belongs to another merchant' using errcode = '42501';
   end if;
 
-  v_period_end := public.subscription_period_end(p_start_date, p_billing_interval);
+  v_period_end := public.subscription_period_end(p_start_date, p_billing_interval, extract(day from p_start_date)::integer);
 
   select * into v_current from public.tenant_subscriptions
    where tenant_id = p_tenant_id for update;
@@ -400,10 +460,10 @@ begin
   end if;
 
   insert into public.tenant_subscriptions (
-    tenant_id, offer_id, billing_interval, status, starts_on, assigned_at, updated_at,
+    tenant_id, offer_id, billing_interval, status, starts_on, billing_anchor_day, assigned_at, updated_at,
     contract_offer_name, contract_amount, contract_discount_percent
   ) values (
-    p_tenant_id, p_offer_id, p_billing_interval, 'active', p_start_date,
+    p_tenant_id, p_offer_id, p_billing_interval, 'active', p_start_date, extract(day from p_start_date)::smallint,
     (p_start_date::timestamp at time zone 'Africa/Tunis'), now(),
     v_offer.name,
     case when p_billing_interval = 'annual' then v_offer.annual_price else v_offer.monthly_price end,
@@ -414,6 +474,7 @@ begin
         billing_interval = excluded.billing_interval,
         status = 'active',
         starts_on = excluded.starts_on,
+        billing_anchor_day = excluded.billing_anchor_day,
         assigned_at = excluded.assigned_at,
         updated_at = now(),
         contract_offer_name = excluded.contract_offer_name,
@@ -602,7 +663,7 @@ begin
   values ('running') returning id into v_run_id;
 
   for v_subscription in
-    select subscription.tenant_id, subscription.starts_on, subscription.billing_interval
+    select subscription.tenant_id, subscription.starts_on, subscription.billing_interval, subscription.billing_anchor_day
       from public.tenant_subscriptions subscription
       join public.subscription_offers offer on offer.id = subscription.offer_id
       join public.tenants tenant on tenant.id = subscription.tenant_id
@@ -622,7 +683,7 @@ begin
       v_next_start := coalesce(v_latest_end + 1, v_subscription.starts_on);
 
       while v_next_start <= v_today loop
-        v_period_end := public.subscription_period_end(v_next_start, v_subscription.billing_interval);
+        v_period_end := public.subscription_period_end(v_next_start, v_subscription.billing_interval, v_subscription.billing_anchor_day);
 
         select exists (
           select 1 from public.subscription_invoices invoice
@@ -745,6 +806,8 @@ $$;
 revoke all on function public.admin_upsert_and_assign_custom_subscription_offer(uuid,text,text,text[],numeric,numeric,numeric,numeric,text,uuid,boolean,text,date) from public, anon;
 grant execute on function public.admin_upsert_and_assign_custom_subscription_offer(uuid,text,text,text[],numeric,numeric,numeric,numeric,text,uuid,boolean,text,date) to authenticated;
 
+revoke all on function public.subscription_period_end(date,text,integer) from public, anon, authenticated;
+revoke all on function public.subscription_period_end(date,text) from public, anon, authenticated;
 revoke all on function public.create_subscription_invoice_internal(uuid,date,date,text,uuid) from public, anon, authenticated;
 grant execute on function public.admin_assign_subscription_offer(uuid,uuid,text,date) to authenticated;
 
