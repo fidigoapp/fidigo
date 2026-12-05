@@ -58,7 +58,7 @@ Le Super Admin ne crée plus les factures à la main dans le parcours normal. Lo
 - **Impayés :** la génération continue même si une ou plusieurs factures précédentes ne sont pas réglées. Aucun blocage ni suspension automatique n'est déclenché par cette génération.
 - **Doublons :** une contrainte unique par commerce et période, combinée à une génération idempotente, empêche de créer deux factures actives pour la même période.
 
-Le montant est calculé côté PostgreSQL à partir du prix et de la remise de l'offre affectée au moment de la génération. Chaque facture conserve un instantané de ces conditions. L'historique indique si la facture a été créée lors de l'affectation ou par le renouvellement planifié. Pour changer d'offre, la nouvelle date de début ne peut pas chevaucher une période déjà facturée : il faut la fixer après la fin de la dernière période facturée. La facture existante conserve son tarif d'origine.
+Le prix contractuel et la remise sont figés au moment de l'affectation de l'offre. Les factures futures utilisent cet instantané même si le tarif du catalogue est modifié ensuite. Chaque facture conserve également un instantané de ses propres conditions. L'historique indique si la facture a été créée lors de l'affectation ou par le renouvellement planifié. Pour changer d'offre, la nouvelle date de début ne peut pas chevaucher une période déjà facturée : il faut la fixer après la fin de la dernière période facturée. La facture existante conserve son tarif d'origine.
 
 **Attention :** il s'agit d'enregistrements internes de suivi. Ils ne sont pas envoyés automatiquement au commerçant et ne remplacent pas des factures fiscales. La génération automatique des factures n'est pas un prélèvement automatique : le Super Admin continue d'enregistrer les règlements reçus.
 
@@ -88,7 +88,7 @@ Une offre coûte 60 TND par mois.
 
 ## 6. Annuler un paiement enregistré
 
-L'annulation d'un paiement confirmé exige un motif. Le motif est conservé dans la trace d'audit. L'annulation ne doit pas être utilisée pour corriger silencieusement l'historique : enregistrer ensuite le paiement correct si nécessaire.
+L'annulation d'un paiement confirmé exige un motif. Le motif, l'administrateur et l'heure d'annulation sont conservés dans l'écriture du paiement, le journal commercial et l'historique affiché. L'annulation ne doit pas être utilisée pour corriger silencieusement l'historique : enregistrer ensuite le paiement correct si nécessaire.
 
 ## 7. Tableau de suivi et alertes de retard
 
@@ -238,3 +238,8 @@ Ces scénarios doivent être exécutés sur un projet Supabase de test après ap
 - [ ] Vérifier qu'aucune donnée de commerce n'est acceptée comme preuve d'autorisation depuis le navigateur.
 - [ ] Comparer les totaux de factures, paiements confirmés et soldes restants avec les calculs SQL.
 - [ ] Vérifier que les migrations 17 à 20 sont appliquées une seule fois et que le job pg_cron est réellement présent et actif.
+
+
+## 17. Désactiver une offre sans couper les contrats existants
+
+Désactiver une offre signifie qu'elle n'est plus disponible pour les nouvelles affectations. Les commerces déjà abonnés conservent leurs droits et leur facturation selon le contrat enregistré. La désactivation du catalogue ne suspend donc pas les abonnements existants. Pour arrêter ou remplacer un abonnement, utiliser une opération explicite d'affectation/changement de contrat ; l'historique conserve les valeurs précédentes et nouvelles.
