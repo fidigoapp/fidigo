@@ -418,18 +418,36 @@ begin
     raise exception 'Subscription does not include one of the selected program types' using errcode = '42501';
   end if;
 
-  insert into public.customers (tenant_id, full_name, phone, email, birth_date, created_by_user_id)
-  values (v_tenant_id, v_name, v_phone, v_email, p_birth_date, v_user_id)
-  returning id into v_customer_id;
+  -- Reuse the existing merchant-scoped profile when the phone is already known.
+  -- This keeps one customer row while allowing the merchant to add missing memberships.
+  select customer.id into v_customer_id
+    from public.customers customer
+   where customer.tenant_id = v_tenant_id
+     and customer.phone = v_phone
+   for update;
+
+  if v_customer_id is null then
+    insert into public.customers (tenant_id, full_name, phone, email, birth_date, created_by_user_id)
+    values (v_tenant_id, v_name, v_phone, v_email, p_birth_date, v_user_id)
+    returning id into v_customer_id;
+  end if;
 
   insert into public.loyalty_cards (tenant_id, customer_id, loyalty_program_id)
   select v_tenant_id, v_customer_id, selected.program_id
     from (select distinct unnest(p_program_ids) as program_id) selected
+   where not exists (
+     select 1 from public.loyalty_cards existing
+      where existing.tenant_id = v_tenant_id
+        and existing.customer_id = v_customer_id
+        and existing.loyalty_program_id = selected.program_id
+   )
    order by selected.program_id;
 
   select card.id into v_first_card_id
     from public.loyalty_cards card
-   where card.tenant_id = v_tenant_id and card.customer_id = v_customer_id
+   where card.tenant_id = v_tenant_id
+     and card.customer_id = v_customer_id
+     and card.loyalty_program_id = any(p_program_ids)
    order by card.created_at asc, card.id asc
    limit 1;
 
