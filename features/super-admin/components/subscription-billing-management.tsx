@@ -39,6 +39,10 @@ type Merchant = {
   name: string;
   merchant_status: string;
   offer_name: string | null;
+  offer_monthly_price: number | null;
+  offer_annual_price: number | null;
+  monthly_discount_percent: number;
+  annual_discount_percent: number;
   billing_interval: "monthly" | "annual";
   subscription_status: "active" | "suspended" | null;
   starts_on: string | null;
@@ -95,7 +99,7 @@ export function SubscriptionBillingManagement({
     loading: "جاري الحفظ...", success: "تمت العملية.", error: "صار خطأ. عاود حاول.",
     billingPeriod: "فترة الفوترة", invoice: "فاتورة", due: "آخر أجل", chooseMerchant: "اختار محل",
     noSubscription: "يلزم تعيين عرض نشط قبل إنشاء فاتورة.", goOffers: "امشي لإدارة العروض",
-    details: "تفاصيل الاشتراك", openInvoices: "عرض الفواتير", close: "إخفاء",
+    details: "تفاصيل الاشتراك", openInvoices: "عرض الفواتير", close: "إخفاء", offerPrice: "سعر العرض", discount: "التخفيض", estimatedTotal: "المبلغ المتوقع",
   } : {
     title: "Suivi des abonnements et paiements", subtitle: "Sélectionnez un commerce pour gérer son offre, ses factures et ses règlements.",
     merchants: "Commerces", active: "Abonnements actifs", unpaid: "Factures à régler", overdue: "Factures en retard",
@@ -115,7 +119,7 @@ export function SubscriptionBillingManagement({
     loading: "Enregistrement...", success: "Opération effectuée.", error: "Une erreur est survenue. Réessayez.",
     billingPeriod: "Période de facturation", invoice: "Facture", due: "À payer avant le", chooseMerchant: "Choisir un commerce",
     noSubscription: "Attribuez une offre active avant de créer une facture.", goOffers: "Gérer les offres",
-    details: "Détails de l’abonnement", openInvoices: "Voir les factures", close: "Masquer",
+    details: "Détails de l’abonnement", openInvoices: "Voir les factures", close: "Masquer", offerPrice: "Prix de l’offre", discount: "Remise", estimatedTotal: "Total estimé",
   };
 
   const [search, setSearch] = useState("");
@@ -140,6 +144,11 @@ export function SubscriptionBillingManagement({
   }
   function statusLabel(status: string) {
     return status === "paid" ? t.paidStatusLabel : status === "partial" ? t.partial : status === "overdue" ? t.overdueLabel : status === "cancelled" ? t.cancelled : t.pending;
+  }
+  function invoicePricing(merchant: Merchant) {
+    const base = merchant.billing_interval === "annual" ? Number(merchant.offer_annual_price ?? 0) : Number(merchant.offer_monthly_price ?? 0);
+    const discount = merchant.billing_interval === "annual" ? merchant.annual_discount_percent : merchant.monthly_discount_percent;
+    return { base, discount, total: base * (1 - discount / 100) };
   }
   function money(value: number) {
     return new Intl.NumberFormat(isArabic ? "ar-TN" : "fr-TN", { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(value);
@@ -268,6 +277,11 @@ export function SubscriptionBillingManagement({
                         <label className={labelClass}>{t.periodStart}<input className={inputClass} name="periodStart" type="date" defaultValue={invoiceDates.start} required /></label>
                         <label className={labelClass}>{t.periodEnd}<input className={inputClass} name="periodEnd" type="date" defaultValue={invoiceDates.end} required /></label>
                         <label className={labelClass}>{t.dueDate}<input className={inputClass} name="dueDate" type="date" defaultValue={invoiceDates.due} required /></label>
+                      </div>
+                      <div className="grid gap-3 rounded-lg bg-white p-3 sm:grid-cols-3">
+                        <Amount label={t.offerPrice} value={money(invoicePricing(selectedMerchant).base) + " TND"} />
+                        <Amount label={t.discount} value={invoicePricing(selectedMerchant).discount + "%"} />
+                        <div><p className="text-[10px] text-slate-400">{t.estimatedTotal}</p><p className="mt-0.5 text-base font-bold tabular-nums text-slate-950">{money(invoicePricing(selectedMerchant).total)} TND</p></div>
                       </div>
                       <div className="flex flex-wrap justify-end gap-2"><button type="button" onClick={() => setShowInvoiceForm(false)} className="h-10 rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-600">{t.cancel}</button><button disabled={busy} className="h-10 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white disabled:opacity-50">{busy ? t.loading : t.create}</button></div>
                     </form>
