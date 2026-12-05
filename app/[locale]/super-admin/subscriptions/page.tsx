@@ -50,13 +50,13 @@ async function SubscriptionBillingContent({ params }: PageProps) {
   ] = await Promise.all([
     supabase.from("tenants").select("id,name,status").order("name", { ascending: true }),
     supabase.from("tenant_subscriptions").select("tenant_id,offer_id,billing_interval,status,starts_on"),
-    supabase.from("subscription_offers").select("id,name"),
+    supabase.from("subscription_offers").select("id,name,monthly_price,annual_price,monthly_discount_percent,annual_discount_percent"),
     supabase.from("subscription_invoices").select("id,tenant_id,offer_name,billing_interval,period_start,period_end,due_date,subtotal,discount_percent,total_amount,status").order("created_at", { ascending: false }),
     supabase.from("subscription_payments").select("id,invoice_id,amount,payment_method,reference,note,received_at,status").order("received_at", { ascending: false }),
   ]);
 
   const error = tenantsError || subscriptionsError || offersError || invoicesError || paymentsError;
-  const offersById = new Map((offerRows ?? []).map((offer) => [offer.id, offer.name]));
+  const offersById = new Map((offerRows ?? []).map((offer) => [offer.id, offer]));
   const subscriptionsByTenant = new Map((subscriptionRows ?? []).map((subscription) => [subscription.tenant_id, subscription]));
   const paymentsByInvoice = new Map<string, NonNullable<typeof paymentRows>>();
   for (const payment of paymentRows ?? []) {
@@ -78,7 +78,11 @@ async function SubscriptionBillingContent({ params }: PageProps) {
       id: tenant.id,
       name: tenant.name,
       merchant_status: tenant.status,
-      offer_name: subscription ? offersById.get(subscription.offer_id) ?? null : null,
+      offer_name: subscription ? offersById.get(subscription.offer_id)?.name ?? null : null,
+      offer_monthly_price: subscription ? Number(offersById.get(subscription.offer_id)?.monthly_price ?? 0) : null,
+      offer_annual_price: subscription ? Number(offersById.get(subscription.offer_id)?.annual_price ?? 0) : null,
+      monthly_discount_percent: subscription ? Number(offersById.get(subscription.offer_id)?.monthly_discount_percent ?? 0) : 0,
+      annual_discount_percent: subscription ? Number(offersById.get(subscription.offer_id)?.annual_discount_percent ?? 0) : 0,
       billing_interval: (subscription?.billing_interval ?? "monthly") as "monthly" | "annual",
       subscription_status: (subscription?.status ?? null) as "active" | "suspended" | null,
       starts_on: subscription?.starts_on ?? null,
