@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { BadgePercent, Check, ChevronDown, CircleDollarSign, Edit3, Gift, Plus, Search, Store, Tag, Trash2, X } from "lucide-react";
 import type { Locale } from "@/lib/i18n/config";
@@ -203,7 +204,7 @@ export function SubscriptionOffersManagement({
     setDialogOpen(true);
   }
 
-  async function submitOffer(event: React.FormEvent<HTMLFormElement>) {
+  async function submitOffer(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
     setFeedback("");
@@ -407,7 +408,7 @@ export function SubscriptionOffersManagement({
   );
 }
 
-function SummaryCard({ icon, label, value }: { icon: React.ReactNode; label: string; value: number }) {
+function SummaryCard({ icon, label, value }: { icon: ReactNode; label: string; value: number }) {
   return <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"><div className="mb-3">{icon}</div><p className="text-2xl font-bold tabular-nums text-slate-900">{value}</p><p className="mt-1 text-sm text-slate-500">{label}</p></div>;
 }
 
