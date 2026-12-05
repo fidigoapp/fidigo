@@ -249,6 +249,14 @@ begin
   end if;
 
   if p_is_active then
+    if exists (
+      select 1 from public.loyalty_programs current_program
+       where current_program.tenant_id=v_tenant_id
+         and current_program.program_family_id=(select target.program_family_id from public.loyalty_programs target where target.id=p_program_id and target.tenant_id=v_tenant_id)
+         and current_program.is_active=true and current_program.id<>p_program_id
+    ) then
+      raise exception 'Another active version already exists for this program family' using errcode='23514';
+    end if;
     update public.loyalty_programs
        set is_active=true, lifecycle_status='active', accepts_new_members=true,
            transition_ends_at=null, closed_at=null, updated_at=now()
