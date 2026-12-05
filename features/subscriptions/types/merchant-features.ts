@@ -12,6 +12,7 @@ export const MERCHANT_FEATURES = [
   { key: "branding", fr: "Personnalisation de la carte", ar: "تخصيص البطاقة", descriptionFr: "Personnaliser le logo, les couleurs et le style de la carte." },
   { key: "enrollment_customization", fr: "Personnalisation de l'inscription", ar: "تخصيص التسجيل", descriptionFr: "Personnaliser le formulaire et les informations demandées." },
   { key: "pwa_install", fr: "Installation sur l'écran d'accueil", ar: "التثبيت على الشاشة الرئيسية", descriptionFr: "Afficher le bouton et les instructions d'installation." },
+  { key: "marketing_campaigns", fr: "Web Push et campagnes marketing", ar: "إشعارات الويب والحملات التسويقية", descriptionFr: "Collecter le consentement, gérer les abonnements push et envoyer des campagnes ciblées aux clients." },
 ] as const;
 
 export type MerchantFeatureKey = (typeof MERCHANT_FEATURES)[number]["key"];
