@@ -198,21 +198,6 @@ export function MerchantQrScanner({ locale }: { locale: "fr" | "ar-TN" }) {
           </CardContent>
         </Card>
       ) : null}
-                <div className="flex flex-1 flex-wrap gap-2">
-                  {card.programType === "points" ? (
-                    <Button type="button" disabled={isPending || !Number.isSafeInteger(Number(points)) || Number(points) < 1} onClick={() => runLoyaltyOperation(() => addPointsAction({ loyaltyCardId: card.cardId, points: Number(points) }))}><Coins aria-hidden="true" /> {fr ? "Ajouter les points" : "زيد النقاط"}</Button>
-                  ) : (
-                    <Button type="button" disabled={isPending} onClick={() => runLoyaltyOperation(() => addStampAction({ loyaltyCardId: card.cardId }))}><Stamp aria-hidden="true" /> {fr ? "Ajouter un tampon" : "زيد طابع"}</Button>
-                  )}
-                  <Button type="button" variant="outline" disabled={isPending} onClick={() => { setCard(null); setFeedback(""); setManualValue(""); }}><RefreshCw aria-hidden="true" /> {fr ? "Scanner un autre client" : "امسح حريف آخر"}</Button>
-                </div>
-              </div>
-            ) : (
-              <p className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm">{fr ? "Cette carte est bloquée. Aucune opération ne peut être effectuée." : "البطاقة محظورة. ما تنجمش تعمل عليها عملية."}</p>
-            )}
-          </CardContent>
-        </Card>
-      ) : null}
     </section>
   );
 }
