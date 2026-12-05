@@ -374,7 +374,8 @@ begin
        and invoice.status <> 'cancelled'
        and daterange(invoice.period_start, invoice.period_end, '[]')
            && daterange(p_start_date, v_period_end, '[]')
-       and not (invoice.period_start = p_start_date and invoice.period_end = v_period_end
+       and not (invoice.status <> 'cancelled'
+         and invoice.period_start = p_start_date and invoice.period_end = v_period_end
          and invoice.offer_id = p_offer_id and invoice.billing_interval = p_billing_interval)
   ) then
     insert into public.commercial_operation_logs (
