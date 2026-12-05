@@ -49,7 +49,8 @@ Les migrations utilisent des tables, fonctions, contraintes et politiques RLS qu
 | 18* | `20261205210000_automatic_subscription_invoice_generation.sql` | Première facture à l'affectation, génération récurrente mensuelle/annuelle par pg_cron et échéance à J+15 (branche PR19) |\n| 19* | `20261205220000_merchant_contact_phone.sql` | Téléphone de contact du commerce pour le suivi des impayés (branche PR19) |\n| 20* | `20261205230000_commercial_contracts_and_audit.sql` | Tarif contractuel figé, historique des abonnements et journal unifié des opérations commerciales/financières (branche PR19) |
 | 21 | `20261206090000_subscription_usage_limits.sql` | Limites de programmes et de clients sur les offres, instantanés contractuels et contrôles de quota PostgreSQL | 
 | 22 | `20261206100000_quota_aware_offer_management.sql` | RPC Super Admin pour créer/modifier les offres avec leurs limites numériques ou illimitées |
-| 23 | `20261206110000_merchant_primary_program_setup.sql` | Configuration du premier programme par le commerçant après sa connexion, avec protection des cartes déjà émises |
+| 23 | `20261206110000_merchant_primary_program_setup.sql` | Configuration initiale du programme par le commerçant après sa connexion, avec protection des cartes déjà émises |
+| 24 | `20261206120000_merchant_loyalty_program_management.sql` | RPC sécurisées pour créer, modifier et activer/désactiver plusieurs programmes indépendants par commerce |
 
 ---
 
@@ -478,3 +479,16 @@ Ajoute les RPC Super Admin qui enregistrent les deux limites avec l'offre. La cr
 
 Ajoute la RPC authentifiée `merchant_update_primary_loyalty_program`. Le commerce est résolu depuis l'adhésion de l'utilisateur connecté ; aucun identifiant de commerce n'est fourni par le navigateur. Le commerçant configure le nom, le mode points/tampons, les paramètres et la description de la récompense du programme initial. La colonne `setup_completed_at` permet d'afficher une invitation de configuration sur le tableau de bord lors de la première connexion. Le type du programme ne peut plus être changé après l'émission d'une carte client.
 
+
+
+### 24. Gestion des programmes de fidélité par le commerçant
+
+**Fichier :** `20261206120000_merchant_loyalty_program_management.sql`
+
+Ajoute trois RPC réservées aux membres authentifiés ayant le rôle propriétaire ou gestionnaire d'un commerce actif :
+
+- `merchant_create_loyalty_program(...)` : crée un programme et vérifie les droits fonctionnels `program` et `program_points` ou `program_stamps`. Le trigger de quota de la migration 21 continue d'appliquer le plafond contractuel à l'insertion.
+- `merchant_update_loyalty_program(...)` : modifie les règles d'un programme précis appartenant au commerce authentifié. Le type points/tampons ne peut pas changer si des cartes ou des récompenses existent déjà.
+- `merchant_set_loyalty_program_status(...)` : active ou désactive un programme sans supprimer ses cartes, soldes, récompenses ou transactions. Les programmes désactivés restent comptabilisés dans le quota.
+
+Les identifiants de commerce ne sont jamais fournis par le navigateur comme preuve d'autorisation. Chaque RPC résout le commerce depuis l'adhésion active. La migration ne doit être exécutée qu'une fois, après la migration 23.
