@@ -525,7 +525,7 @@ Les identifiants de commerce ne sont jamais fournis par le navigateur comme preu
 - Conserve les anciens jetons des cartes pour reconnaître les QR et liens déjà distribués.
 - Autorise plusieurs cartes indépendantes pour un même client, une par programme/version ; les soldes, récompenses et historiques restent séparés.
 - Supprime la contrainte historique « un programme par commerce » si elle est encore présente.
-- L'inscription publique expose le catalogue des programmes actifs acceptant de nouveaux membres et exige la sélection d'au moins un programme.
+- L'inscription publique expose le catalogue des programmes actifs acceptant de nouveaux membres et exige la sélection d'au moins un programme. Si aucun programme n'est ouvert, la page affiche un message explicite et bloque la création.
 - L'ajout manuel utilise la même sélection multi-programmes et réutilise un profil existant du commerce pour ajouter uniquement les adhésions manquantes.
 - Le QR du client retrouve son profil et toutes ses cartes ; le scanner doit sélectionner une carte avant toute opération.
 - La page carte publique affiche les cartes du client sous un même lien et un QR partagé.
