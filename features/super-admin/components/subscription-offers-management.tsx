@@ -344,9 +344,14 @@ export function SubscriptionOffersManagement({
           <h1 className="text-3xl font-bold tracking-tight text-[#102033]">{t.title}</h1>
           <p className="mt-1 text-sm text-slate-500">{t.subtitle}</p>
         </div>
-        <button type="button" onClick={openCreate} className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700">
-          <Plus className="size-4" /> {t.add}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => setAssignmentOpen(true)} className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-blue-200 bg-white px-4 text-sm font-semibold text-blue-700 transition hover:bg-blue-50">
+            <Store className="size-4" /> {t.assignNew}
+          </button>
+          <button type="button" onClick={openCreate} className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700">
+            <Plus className="size-4" /> {t.add}
+          </button>
+        </div>
       </div>
 
       {feedback && !dialogOpen ? <p role="status" className="rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-800">{feedback}</p> : null}
