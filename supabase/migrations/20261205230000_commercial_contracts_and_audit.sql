@@ -423,6 +423,55 @@ begin
 end;
 $$;
 
+
+-- Custom offer creation and first assignment must commit or roll back together.
+create or replace function public.admin_upsert_and_assign_custom_subscription_offer(
+  p_offer_id uuid,
+  p_name text,
+  p_description text,
+  p_features text[],
+  p_monthly_price numeric,
+  p_annual_price numeric,
+  p_monthly_discount_percent numeric,
+  p_annual_discount_percent numeric,
+  p_offer_type text,
+  p_tenant_id uuid,
+  p_is_active boolean,
+  p_billing_interval text,
+  p_start_date date
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $
+declare
+  v_offer_id uuid;
+begin
+  if auth.uid() is null or not public.is_platform_admin() then
+    raise exception 'Platform administrator access required' using errcode = '42501';
+  end if;
+  if p_offer_type <> 'custom' or p_tenant_id is null or p_start_date is null
+     or p_billing_interval not in ('monthly','annual') then
+    raise exception 'Invalid custom offer assignment parameters' using errcode = '22023';
+  end if;
+
+  v_offer_id := public.admin_upsert_subscription_offer(
+    p_offer_id, p_name, p_description, p_features, p_monthly_price, p_annual_price,
+    p_monthly_discount_percent, p_annual_discount_percent, p_offer_type, p_tenant_id, p_is_active
+  );
+
+  if coalesce(p_is_active, true) then
+    perform public.admin_assign_subscription_offer(
+      p_tenant_id, v_offer_id, p_billing_interval, p_start_date
+    );
+  end if;
+  return v_offer_id;
+end;
+$;
+revoke all on function public.admin_upsert_and_assign_custom_subscription_offer(uuid,text,text,text[],numeric,numeric,numeric,numeric,text,uuid,boolean,text,date) from public, anon;
+grant execute on function public.admin_upsert_and_assign_custom_subscription_offer(uuid,text,text,text[],numeric,numeric,numeric,numeric,text,uuid,boolean,text,date) to authenticated;
+
 revoke all on function public.create_subscription_invoice_internal(uuid,date,date,text,uuid) from public, anon, authenticated;
 grant execute on function public.admin_assign_subscription_offer(uuid,uuid,text,date) to authenticated;
 
