@@ -537,3 +537,10 @@ Les tables sont lisibles uniquement par les Super Admins via RLS. Les écritures
 - Les reçus PDF, notifications, remboursements et rapprochements bancaires restent à développer.
 
 Appliquer cette migration après les migrations 13 et 14. Le merge GitHub ne l'exécute pas dans Supabase.
+
+
+## 19. Correction des fonctions d'accès à l'espace commerçant
+
+La migration `20261205190000_fix_admin_workspace_tenant_ambiguity.sql` remplace les fonctions `admin_start_merchant_workspace(...)` et `admin_end_merchant_workspace()` avec des références de colonnes explicitement qualifiées. Elle corrige l'ambiguïté SQL possible entre la colonne de sortie `tenant_id` et les colonnes des tables `tenant_members`.
+
+Cette migration corrective est nécessaire uniquement pour les projets qui ont déjà appliqué la migration 14 dans sa version initiale. **Ne pas réexécuter la migration 14 déjà appliquée** : appliquer cette migration corrective après la migration 15.
