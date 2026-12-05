@@ -450,7 +450,7 @@ returns uuid
 language plpgsql
 security definer
 set search_path = public, pg_temp
-as $
+as $$
 declare
   v_actor uuid := auth.uid();
   v_invoice public.subscription_invoices%rowtype;
@@ -552,7 +552,7 @@ returns uuid
 language plpgsql
 security definer
 set search_path = public, pg_temp
-as $
+as $$
 declare
   v_offer_id uuid;
   v_previous_offer_id uuid;
