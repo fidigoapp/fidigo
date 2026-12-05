@@ -747,7 +747,6 @@ begin
       join public.subscription_offers offer on offer.id = subscription.offer_id
       join public.tenants tenant on tenant.id = subscription.tenant_id
      where subscription.status = 'active'
-       and offer.is_active = true
        and tenant.status = 'active'
      order by subscription.tenant_id
      for update of subscription
