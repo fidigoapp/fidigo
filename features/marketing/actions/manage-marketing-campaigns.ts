@@ -44,3 +44,40 @@ export async function cancelMarketingCampaignAction(formData: FormData) {
   revalidatePath("/fr/campaigns");
   revalidatePath("/ar-TN/campaigns");
 }
+
+
+export async function sendMarketingCampaignAction(formData: FormData) {
+  const campaignId = String(formData.get("campaign_id") ?? "");
+  if (!/^[0-9a-f-]{36}$/i.test(campaignId)) throw new Error("Campagne invalide.");
+
+  const supabase = await createClient();
+  const { data: campaigns, error: listError } = await supabase.rpc("merchant_list_marketing_campaigns");
+  if (listError) throw new Error(listError.message);
+  const campaign = Array.isArray(campaigns)
+    ? campaigns.find((item: { id?: string; status?: string }) => item.id === campaignId && item.status === "draft")
+    : null;
+  if (!campaign) throw new Error("Cette campagne n'est pas disponible pour l'envoi.");
+
+  const projectUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!projectUrl || !serviceRoleKey) {
+    throw new Error("Le service d'envoi Web Push n'est pas configuré côté serveur.");
+  }
+
+  const response = await fetch(projectUrl.replace(/\\/$/, "") + "/functions/v1/send-push-campaign", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: "Bearer " + serviceRoleKey,
+    },
+    body: JSON.stringify({ campaign_id: campaignId }),
+    cache: "no-store",
+  });
+  if (!response.ok) {
+    const result = await response.json().catch(() => null);
+    throw new Error(typeof result?.error === "string" ? result.error : "L'envoi de la campagne a échoué.");
+  }
+
+  revalidatePath("/fr/campaigns");
+  revalidatePath("/ar-TN/campaigns");
+}
