@@ -57,6 +57,7 @@ Les migrations utilisent des tables, fonctions, contraintes et politiques RLS qu
 | 28 | `20261206160000_web_push_campaigns.sql` | Abonnements Web Push clients, consentement/révocation, campagnes marketing et journal de livraison |
 | 29 | `20261206170000_allow_marketing_campaign_offer_feature.sql` | Autorise `marketing_campaigns` dans la liste blanche des fonctionnalités d’offres Super Admin |
 | 30 | `20261206180000_sync_offer_feature_entitlements.sql` | Synchronise immédiatement les droits des abonnements lorsque les fonctionnalités d’une offre sont modifiées |
+| 31 | `20261206190000_marketing_audience_segments.sql` | Enregistre des segments marketing réutilisables par commerce et expose les RPC sécurisées de création/liste |
 
 ---
 
@@ -350,6 +351,14 @@ Lorsqu'un Super Admin modifie la liste des fonctionnalités d'une offre :
 - chaque synchronisation ajoute une entrée à l'historique d'abonnement et au journal commercial.
 
 Cette synchronisation ne modifie pas le prix, la remise, la périodicité, la date de début ni les factures existantes. Elle concerne les changements de la liste des fonctionnalités (`features`). Une offre désactivée du catalogue ne retire pas, à elle seule, les droits des contrats existants.
+
+### 31. Segments d'audience marketing réutilisables
+
+**Fichier :** `20261206190000_marketing_audience_segments.sql`
+
+Cette migration ajoute `marketing_segments`, une table isolée par commerce. Les commerçants autorisés peuvent enregistrer un ciblage sous un nom, puis le réutiliser lors de la création d'une campagne. Les règles de ciblage restent stockées dans le filtre JSON de la campagne ; le moteur Edge Function les applique au moment de l'envoi.
+
+La table n'est pas directement accessible depuis le navigateur : la création et la liste passent par des RPC `SECURITY DEFINER` qui vérifient le membre, le commerce actif et le droit `marketing_campaigns`.
 
 ## Procédure d'installation
 
