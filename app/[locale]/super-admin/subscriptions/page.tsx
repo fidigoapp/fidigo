@@ -49,7 +49,7 @@ async function SubscriptionBillingContent({ params }: PageProps) {
     { data: paymentRows, error: paymentsError },
   ] = await Promise.all([
     supabase.from("tenants").select("id,name,status").order("name", { ascending: true }),
-    supabase.from("tenant_subscriptions").select("tenant_id,offer_id,billing_interval,status"),
+    supabase.from("tenant_subscriptions").select("tenant_id,offer_id,billing_interval,status,starts_on"),
     supabase.from("subscription_offers").select("id,name"),
     supabase.from("subscription_invoices").select("id,tenant_id,offer_name,billing_interval,period_start,period_end,due_date,subtotal,discount_percent,total_amount,status").order("created_at", { ascending: false }),
     supabase.from("subscription_payments").select("id,invoice_id,amount,payment_method,reference,note,received_at,status").order("received_at", { ascending: false }),
@@ -81,6 +81,7 @@ async function SubscriptionBillingContent({ params }: PageProps) {
       offer_name: subscription ? offersById.get(subscription.offer_id) ?? null : null,
       billing_interval: (subscription?.billing_interval ?? "monthly") as "monthly" | "annual",
       subscription_status: (subscription?.status ?? null) as "active" | "suspended" | null,
+      starts_on: subscription?.starts_on ?? null,
       invoices: invoices.map((invoice) => ({
         ...invoice,
         subtotal: Number(invoice.subtotal),

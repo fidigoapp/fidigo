@@ -145,18 +145,20 @@ Exemple pour `features/customers` :
 
 Une feature ne doit pas importer les fichiers internes d'une autre feature. Elle utilise son API publique `index.ts` ou un service partagé dans `lib`.
 
-## 5. Domaines métier MVP
+## 5. Domaines métier présents dans le dépôt
 
-1. Authentification commerçant par téléphone et OTP.
-2. Création et gestion du commerce et de ses membres.
-3. Tableau de bord.
-4. Programme de fidélité : points OU tampons.
-5. Gestion des clients et inscription autonome.
-6. Cartes digitales et QR codes.
-7. Scanner QR.
-8. Récompenses et utilisations.
-9. Historique des transactions.
-10. Interface client : carte, récompenses et historique.
+1. Authentification commerçant et espace multi-commerce.
+2. Administration Fidigo : commerces, statuts et espace de support temporaire.
+3. Catalogue des offres et contrôle des droits fonctionnels.
+4. Factures internes et paiements manuels.
+5. Tableau de bord commerçant.
+6. Programme de fidélité : points ou tampons.
+7. Gestion des clients, inscription publique et cartes digitales.
+8. Scanner QR, récompenses et historique.
+9. Personnalisation de la marque, de la carte et de l'inscription.
+10. Carte client web et expérience PWA.
+
+Les limites et fonctions non disponibles sont détaillées dans [la documentation fonctionnelle](product-functional-spec.md).
 
 ## 6. Sécurité multi-commerce
 
@@ -168,17 +170,8 @@ Une feature ne doit pas importer les fichiers internes d'une autre feature. Elle
 - Les QR codes contiennent un jeton aléatoire, jamais des données personnelles.
 - Toute mutation de points, tampons ou récompenses écrit une transaction d'historique dans la même opération atomique.
 
-## 7. État de cette fondation
+## 7. État de la fondation
 
-Déjà préparé dans le dépôt :
+Le dépôt contient les routes localisées, les espaces commerçant et Super Admin, les domaines de fidélité, le portail client, les offres et le suivi manuel des paiements. Les migrations SQL correspondantes sont versionnées dans `supabase/migrations/`.
 
-- Routes localisées `/[locale]`.
-- Redirection de `/` vers `/fr`.
-- Configuration des locales `fr` et `ar-TN`.
-- Dictionnaires bilingues de base.
-- Sélecteur de langue qui conserve la route.
-- Layout de locale avec `lang` et `dir`.
-- Police arabe et règles CSS RTL.
-- Premier dashboard Feature-First localisé.
-
-À construire ensuite : les features métier listées ci-dessus, leurs routes dédiées, les opérations Supabase, les validations, les tests RTL/LTR et les tests de sécurité RLS. Le dashboard actuel contient encore des données de démonstration ; il ne représente pas des données réelles de Supabase.
+La présence du code ne prouve pas qu'une migration a été appliquée sur le projet Supabase ni que le parcours a été testé en production. Les statuts détaillés sont tenus dans [la documentation fonctionnelle](product-functional-spec.md) et [le guide des migrations](database-migrations.md).

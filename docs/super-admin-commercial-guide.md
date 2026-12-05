@@ -1,0 +1,130 @@
+# Guide Super Admin — offres, abonnements et paiements
+
+## Objectif
+
+Le point de départ est toujours le commerce : on lui attribue une offre, on définit la date de début, puis on suit la facturation et les paiements.
+
+## 1. Préparer les offres
+
+Dans Super Admin → Offres :
+
+1. Créer une offre standard destinée à plusieurs commerces.
+2. Renseigner son nom, sa description et les fonctionnalités incluses.
+3. Définir son prix mensuel et son prix annuel.
+4. Définir, si nécessaire, une remise distincte pour chaque périodicité.
+5. Laisser l'offre active si elle doit pouvoir être attribuée.
+
+Le droit Tableau de bord est obligatoire. Les fonctionnalités dépendantes sont accompagnées de leurs prérequis dans le formulaire.
+
+### Offre personnalisée
+Une offre personnalisée est liée à un seul commerce. Lors de sa création, le Super Admin choisit le commerce, la périodicité et la date de début. Si l'offre est active, elle est attribuée automatiquement à ce commerce. Elle n'est pas destinée au catalogue public.
+
+## 2. Attribuer une offre standard
+
+Dans le catalogue, utiliser l'action Attribuer une offre :
+
+1. Choisir le commerce.
+2. Choisir l'offre standard active.
+3. Choisir Mensuel ou Annuel.
+4. Choisir la date de début.
+5. Confirmer.
+
+L'offre attribuée détermine les droits fonctionnels du commerce. Une nouvelle affectation remplace l'affectation courante. Vérifier le commerce et l'offre avant de confirmer.
+
+La date de début est importante : les droits d'accès ne doivent devenir effectifs qu'à partir de cette date, lorsque la migration qui gère starts_on est installée.
+
+## 3. Comprendre les dates
+
+| Champ | Signification |
+|---|---|
+| Date de début de l'abonnement | Premier jour à partir duquel l'offre doit donner accès au back-office |
+| Début de période facturée | Premier jour couvert par la facture |
+| Fin de période facturée | Dernier jour couvert par la facture |
+| Date limite de paiement | Dernier jour attendu pour recevoir le règlement |
+
+La date limite de paiement n'est pas la date de fin de la période. Une facture peut être payable avant la fin de la période qu'elle couvre.
+
+## 4. Créer une facture interne
+
+Dans Super Admin → Abonnements et paiements :
+
+1. Rechercher le commerce.
+2. Sélectionner sa fiche.
+3. Vérifier son offre, sa périodicité et sa date de début.
+4. Cliquer sur Créer une facture.
+5. Vérifier les dates proposées ; corriger si nécessaire.
+6. Confirmer la création.
+
+Le montant est calculé côté serveur à partir du prix de l'offre et de la remise correspondant à la périodicité. La facture conserve un instantané des informations commerciales utilisées pour cette période.
+
+**Attention :** il s'agit d'un enregistrement interne de suivi. Il n'est pas envoyé automatiquement au commerçant et ne remplace pas une facture fiscale.
+
+## 5. Enregistrer un paiement
+
+Sur la facture concernée, cliquer sur Enregistrer un paiement puis renseigner :
+- montant reçu ;
+- mode : espèces ou virement bancaire ;
+- date de réception ;
+- référence ou numéro de reçu, si disponible ;
+- note interne facultative.
+
+Le paiement peut être partiel. Le solde restant est calculé à partir des paiements confirmés.
+
+### Exemple
+
+Une offre coûte 60 TND par mois.
+- Facture créée : 60 TND.
+- Premier règlement reçu en espèces : 30 TND.
+- Statut : partiel ; reste à payer : 30 TND.
+- Deuxième règlement reçu par virement : 30 TND.
+- Statut : payé ; reste à payer : 0 TND.
+
+## 6. Annuler un paiement enregistré
+
+L'annulation d'un paiement confirmé exige un motif. Le motif est conservé dans la trace d'audit. L'annulation ne doit pas être utilisée pour corriger silencieusement l'historique : enregistrer ensuite le paiement correct si nécessaire.
+
+## 7. Comprendre les statuts
+
+### Facture
+- En attente : aucun paiement confirmé.
+- Partiel : une partie du montant a été reçue.
+- Payée : le montant total est couvert.
+- En retard : la date limite est dépassée et un solde reste dû.
+- Annulée : facture annulée.
+
+### Abonnement
+- Actif : l'affectation est active, sous réserve de la date de début et du statut du commerce.
+- Suspendu : l'affectation ne donne pas les droits actifs attendus.
+
+Un statut de facture en retard n'entraîne pas automatiquement une suspension du commerce dans le fonctionnement actuel. Le Super Admin doit traiter la situation selon la politique commerciale de Fidigo.
+
+## 8. Ce que le système ne fait pas encore
+
+Ne pas annoncer les fonctions suivantes comme disponibles :
+- paiement par carte ou passerelle en ligne ;
+- renouvellement/prélèvement automatique ;
+- génération ou envoi d'une facture fiscale ;
+- export comptable automatisé ;
+- rapprochement bancaire ;
+- relances automatiques ;
+- remboursements et avoirs automatisés ;
+- suspension automatique en cas d'impayé.
+
+Les paiements pris en charge dans le flux actuel sont les espèces et les virements bancaires, saisis manuellement par un Super Admin.
+
+## 9. Contrôles avant mise en production
+
+- Vérifier que les migrations nécessaires sont exécutées sur le bon projet Supabase.
+- Vérifier qu'un commerce sans offre active n'accède pas à son back-office.
+- Vérifier qu'une offre future ne donne pas accès avant sa date de début.
+- Vérifier les prix mensuels/annuels et les remises.
+- Tester un paiement partiel puis le solde.
+- Tester l'annulation d'un paiement avec motif.
+- Vérifier les journaux d'audit.
+- Vérifier qu'un commerçant ne peut jamais consulter ou modifier les données commerciales d'un autre commerce.
+
+## 10. État des migrations
+
+Le flux date de début et le contrôle d'accès associé sont portés par la migration 17 : 20261205200000_subscription_start_dates_and_access_gate.sql.
+
+Dans la branche de développement de la refonte commerciale, cette migration est encore liée à la PR correspondante. Ne l'exécuter qu'après intégration et après vérification de l'ordre des migrations déjà appliquées sur l'environnement Supabase. Ne jamais rejouer une migration déjà exécutée.

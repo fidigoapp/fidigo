@@ -67,6 +67,15 @@ Appliquer la migration 14 après `20261205160000_subscription_offers_admin.sql` 
 - Ne jamais exposer `SUPABASE_SERVICE_ROLE_KEY` dans une variable `NEXT_PUBLIC_*` ou dans un composant client.
 - Toute future route API, Server Action ou requête d'administration doit appeler le contrôle d'accès côté serveur. Masquer un lien dans l'interface n'est pas une protection.
 
+## Fonctionnalités Super Admin présentes dans le dépôt
+
+Le dépôt contient désormais des écrans et actions pour consulter et créer des commerces, activer/suspendre un commerce, ouvrir un espace commerçant temporaire, gérer les offres standard/personnalisées et suivre les factures et paiements manuels. Les actions sensibles doivent continuer à vérifier le rôle côté serveur et à utiliser les RPC dédiées.
+
 ## Limites actuelles
 
-Le tableau de bord est un socle sécurisé et les rubriques d'administration sont des emplacements de développement. La gestion graphique des administrateurs, des commerces, des abonnements et des paiements n'est pas encore implémentée. La table `platform_admin_audit_logs` est préparée mais aucun événement métier n'y est encore écrit.
+- La gestion graphique des comptes administrateurs et des rôles fins Support / Gestion commerciale n'est pas disponible.
+- Les paiements sont saisis manuellement en espèces ou par virement ; aucune passerelle en ligne n'est intégrée.
+- Les factures sont des enregistrements internes, pas des factures fiscales.
+- Le retard de paiement n'entraîne pas automatiquement une suspension.
+- La présence d'un événement dans le dépôt ne prouve pas que le journal d'audit a été testé sur l'environnement Supabase visé.
+- Vérifier l'état réel des migrations avant d'utiliser chaque fonction.
