@@ -45,8 +45,8 @@ type Merchant = {
   invoices: Invoice[];
 };
 
-const inputClass = "h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
-const labelClass = "mb-1.5 block text-xs font-semibold text-slate-600";
+const inputClass = "h-11 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 shadow-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
+const labelClass = "flex min-w-0 flex-col gap-2 text-sm font-semibold text-slate-700";
 
 export function SubscriptionBillingManagement({
   merchants,
@@ -71,10 +71,13 @@ export function SubscriptionBillingManagement({
     noOffer: "ما فماش عرض معيّن",
     intervalMonthly: "شهري",
     intervalAnnual: "سنوي",
-    createInvoice: "إنشاء فاتورة",
-    periodStart: "بداية الفترة",
+    createInvoice: "إنشاء الفاتورة",
+    billingIntro: "الفاتورة هاذي تغطي فترة الاشتراك. حدّد بداية ونهاية الفترة، وبعد اختار آخر أجل للخلاص.",
+    periodStart: "بداية الفترة المغطّاة",
     periodEnd: "نهاية الفترة",
     dueDate: "آخر أجل للخلاص",
+    periodHelp: "الفترة اللي باش يتحسب عليها الاشتراك.",
+    dueHelp: "التاريخ الأقصى اللي يلزم الخلاص يتم قبلو.",
     invoice: "الفاتورة",
     period: "الفترة",
     due: "آخر أجل",
@@ -104,7 +107,7 @@ export function SubscriptionBillingManagement({
     voided: "ملغى",
     active: "نشط",
     suspended: "معلّق",
-    noInvoices: "ما فماش فواتير للفترة هاذي.",
+    noInvoices: "ما فما حتى فاتورة مسجّلة توّة. أنشئ فاتورة من الفوق باش تبدأ تتابع الخلاصات.",
     loading: "جاري الحفظ...",
     success: "تمت العملية.",
     error: "صار خطأ. عاود حاول.",
@@ -120,11 +123,14 @@ export function SubscriptionBillingManagement({
     noOffer: "Aucune offre attribuée",
     intervalMonthly: "Mensuel",
     intervalAnnual: "Annuel",
-    createInvoice: "Créer une échéance",
-    periodStart: "Début de période",
+    createInvoice: "Créer la facture",
+    billingIntro: "Cette facture correspond à une période d’abonnement. Choisissez les dates couvertes, puis la date limite à laquelle le commerçant doit payer.",
+    periodStart: "Début de la période facturée",
     periodEnd: "Fin de période",
-    dueDate: "Date limite de paiement",
-    invoice: "Échéance",
+    dueDate: "Paiement à effectuer avant le",
+    periodHelp: "La période d’abonnement facturée, selon l’offre mensuelle ou annuelle.",
+    dueHelp: "La date limite pour régler cette facture. Elle peut être antérieure à la fin de la période.",
+    invoice: "Facture",
     period: "Période",
     due: "Échéance",
     total: "Total",
@@ -153,7 +159,7 @@ export function SubscriptionBillingManagement({
     voided: "Annulé",
     active: "Actif",
     suspended: "Suspendu",
-    noInvoices: "Aucune échéance enregistrée pour le moment.",
+    noInvoices: "Aucune facture créée pour le moment. Créez-en une ci-dessus pour commencer à suivre les paiements.",
     loading: "Enregistrement...",
     success: "Opération effectuée.",
     error: "Une erreur est survenue. Réessayez.",
@@ -251,12 +257,39 @@ export function SubscriptionBillingManagement({
             </div>
 
             {merchant.subscription_status === "active" && merchant.offer_name ? (
-              <form onSubmit={(event) => submitAction(event, createSubscriptionInvoiceAction)} className="grid gap-3 border-b border-slate-100 p-5 sm:grid-cols-4">
+              <form onSubmit={(event) => submitAction(event, createSubscriptionInvoiceAction)} className="border-b border-slate-100 p-5">
                 <input type="hidden" name="tenantId" value={merchant.id} />
-                <label className={labelClass}>{t.periodStart}<input className={inputClass} name="periodStart" type="date" defaultValue={defaultPeriodStart} required /></label>
-                <label className={labelClass}>{t.periodEnd}<input className={inputClass} name="periodEnd" type="date" defaultValue={defaultPeriodEnd} required /></label>
-                <label className={labelClass}>{t.dueDate}<input className={inputClass} name="dueDate" type="date" defaultValue={defaultDueDate} required /></label>
-                <div className="flex items-end"><button disabled={busy} className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"><FilePlus2 className="size-4" /> {busy ? t.loading : t.createInvoice}</button></div>
+                <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-4 sm:p-5">
+                  <div className="mb-4 flex items-start gap-3">
+                    <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-blue-100 text-blue-700"><FilePlus2 className="size-5" /></div>
+                    <div className="min-w-0">
+                      <h3 className="font-semibold text-slate-900">{t.createInvoice}</h3>
+                      <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-600">{t.billingIntro}</p>
+                    </div>
+                  </div>
+                  <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-4">
+                    <label className={labelClass}>
+                      <span>{t.periodStart}</span>
+                      <input className={inputClass} name="periodStart" type="date" defaultValue={defaultPeriodStart} required />
+                      <span className="text-xs font-normal leading-5 text-slate-500">{t.periodHelp}</span>
+                    </label>
+                    <label className={labelClass}>
+                      <span>{t.periodEnd}</span>
+                      <input className={inputClass} name="periodEnd" type="date" defaultValue={defaultPeriodEnd} required />
+                      <span className="text-xs font-normal leading-5 text-slate-500">{t.periodHelp}</span>
+                    </label>
+                    <label className={labelClass}>
+                      <span>{t.dueDate}</span>
+                      <input className={inputClass} name="dueDate" type="date" defaultValue={defaultDueDate} required />
+                      <span className="text-xs font-normal leading-5 text-slate-500">{t.dueHelp}</span>
+                    </label>
+                    <div className="flex h-full items-end">
+                      <button disabled={busy} className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60">
+                        <FilePlus2 className="size-4" /> {busy ? t.loading : t.createInvoice}
+                      </button>
+                    </div>
+                  </div>
+                </div>
               </form>
             ) : <p className="border-b border-slate-100 px-5 py-4 text-sm text-amber-700">{t.noSubscription}</p>}
 
