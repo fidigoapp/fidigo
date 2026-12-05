@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { createMerchantAction, type CreateMerchantState } from "@/features/super-admin/actions/create-merchant";
 import { updateMerchantStatusAction, type UpdateMerchantStatusState } from "@/features/super-admin/actions/update-merchant-status";
 import { assignSubscriptionOfferAction } from "@/features/super-admin/actions/manage-subscription-offers";
@@ -251,6 +252,9 @@ export function MerchantsManagement({ merchants, locale, platformStats, assignab
                 <Detail label={t.programStateLabel} value={selected.programActive ? t.programActive : t.programInactive} />
                 <Detail label={t.createdAtLabel} value={new Date(selected.createdAt).toLocaleDateString(locale === "ar-TN" ? "ar-TN" : "fr-FR")} />
               </div>
+              <Link href={`/${locale}/super-admin/offers?tenantId=${selected.id}`} className="mt-4 inline-flex w-full items-center justify-center rounded-lg border border-violet-200 bg-violet-50 px-4 py-2.5 text-sm font-semibold text-violet-800 transition hover:bg-violet-100">
+                {locale === "ar-TN" ? "إنشاء عرض مخصص لهذا التاجر" : "Créer une offre personnalisée pour ce commerçant"}
+              </Link>
               <form key={selected.id + selected.subscriptionOfferId} onSubmit={assignOfferToSelected} className="mt-5 rounded-xl border border-blue-100 bg-blue-50/60 p-4">
                 <h3 className="text-sm font-bold text-slate-900">{locale === "ar-TN" ? "تغيير عرض الاشتراك" : "Modifier l'offre du commerçant"}</h3>
                 <p className="mt-1 text-xs leading-5 text-slate-600">{locale === "ar-TN" ? "اختار عرض عام أو عرض مخصص للمحل هذا." : "Choisissez une offre standard ou une offre personnalisée créée pour ce commerce."}</p>
