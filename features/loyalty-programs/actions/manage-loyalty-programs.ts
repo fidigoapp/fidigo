@@ -133,5 +133,5 @@ export async function startLoyaltyProgramClosureAction(programId: string, transi
   if (error) return { success: false, message: "Impossible de programmer la clôture du programme." };
   revalidatePath("/fr");
   revalidatePath("/ar-TN");
-  return { success: true, message: `Programme en transition jusqu’au ${new Date(data).toLocaleDateString("fr-FR")}.` };
+  return { success: true, message: `Programme en transition jusqu’au ${new Date(data).toLocaleDateString("fr-FR", { timeZone: "Africa/Tunis" })}.` };
 }
