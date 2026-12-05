@@ -581,7 +581,7 @@ returns integer
 language plpgsql
 security definer
 set search_path = public, pg_temp
-as $
+as $$
 declare
   v_run_id uuid;
   v_today date := (now() at time zone 'Africa/Tunis')::date;
@@ -683,7 +683,7 @@ begin
 
   return v_created;
 end;
-$;
+$$;
 revoke all on function public.generate_due_subscription_invoices() from public, anon, authenticated;
 grant execute on function public.generate_due_subscription_invoices() to postgres;
 
