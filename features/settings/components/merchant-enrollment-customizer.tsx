@@ -127,6 +127,8 @@ export function MerchantEnrollmentCustomizer({
     showProgress: "Afficher la progression",
     askEmail: "Demander l'adresse e-mail",
     askBirth: "Demander la date de naissance",
+    enrollmentEnabled: "Activer l'inscription publique",
+    enrollmentHint: "Quand cette option est activée, le lien et le QR code permettent aux clients de s'inscrire.",
     save: "Enregistrer les personnalisations",
     saving: "Enregistrement…",
     reset: "Réinitialiser",
@@ -134,7 +136,7 @@ export function MerchantEnrollmentCustomizer({
     pending: "Les changements ne sont pas encore enregistrés",
     copy: "Copier le lien",
     copied: "Lien copié",
-    linkNote: "Le lien et le QR code seront activés avec la mise en service de l'inscription publique.",
+    linkNote: settings.enrollmentEnabled ? "Inscription publique activée : vos clients peuvent utiliser ce lien." : "Activez l'inscription publique dans l'onglet Inscription pour rendre ce lien accessible.",
     program: "Programme de fidélité",
     balance: programType === "points" ? "250 points" : "6 / " + stampsTarget + " tampons",
     reward: "Prochaine récompense",
@@ -183,6 +185,8 @@ export function MerchantEnrollmentCustomizer({
     showProgress: "إظهار التقدم",
     askEmail: "طلب البريد الإلكتروني",
     askBirth: "طلب تاريخ الولادة",
+    enrollmentEnabled: "تفعيل التسجيل العمومي",
+    enrollmentHint: "وقت تفعّل الاختيار هذا، الحرفاء ينجموا يسجلوا بالرابط والـ QR.",
     save: "احفظ التخصيصات",
     saving: "جاري الحفظ…",
     reset: "رجّع الإعدادات الأصلية",
@@ -190,7 +194,7 @@ export function MerchantEnrollmentCustomizer({
     pending: "التغييرات مازالت موش محفوظة",
     copy: "انسخ الرابط",
     copied: "تم النسخ",
-    linkNote: "سيتم تفعيل الرابط والـ QR مع تشغيل التسجيل العمومي.",
+    linkNote: settings.enrollmentEnabled ? "التسجيل العمومي مفعّل، الحرفاء ينجموا يستعملوا الرابط." : "فعّل التسجيل العمومي من قسم التسجيل باش الرابط يخدم.",
     program: "برنامج الوفاء",
     balance: programType === "points" ? "250 نقطة" : "6 / " + stampsTarget + " طوابع",
     reward: "المكافأة القادمة",
@@ -299,6 +303,8 @@ export function MerchantEnrollmentCustomizer({
           {section === "form" ? (
             <section className="space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
               <h4 className="font-semibold">{labels.form}</h4>
+              <Toggle label={labels.enrollmentEnabled} checked={settings.enrollmentEnabled} onChange={(value) => update("enrollmentEnabled", value)} />
+              <p className="text-xs text-secondary-text">{labels.enrollmentHint}</p>
               <Toggle label={labels.askEmail} checked={settings.askEmail} onChange={(value) => update("askEmail", value)} />
               <Toggle label={labels.askBirth} checked={settings.askBirthDate} onChange={(value) => update("askBirthDate", value)} />
               <div className="rounded-xl bg-muted/60 p-3 text-xs leading-5 text-secondary-text">{labels.secure}</div>
