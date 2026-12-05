@@ -11,19 +11,19 @@ type Props = {
   locale: Locale;
   slug: string;
   tenantName: string;
-  programName: string | null;
-  programType: "points" | "stamps";
+  programs: { id: string; name: string; programType: "points" | "stamps"; pointsPerTnd: number; stampsTarget: number; description: string | null; rewards: { name: string; description: string | null; pointsCost: number | null; stampsCost: number | null }[] }[];
   logoUrl: string | null;
   settings: MerchantBrandingSettings;
 };
 
-export function PublicEnrollmentForm({ locale, slug, tenantName, programName, programType, logoUrl, settings }: Props) {
+export function PublicEnrollmentForm({ locale, slug, tenantName, programs, logoUrl, settings }: Props) {
   const fr = locale === "fr";
   const router = useRouter();
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [birthDate, setBirthDate] = useState("");
+  const [selectedProgramIds, setSelectedProgramIds] = useState<string[]>([]);
   const [message, setMessage] = useState("");
   const [pending, startTransition] = useTransition();
   const radius = settings.cornerStyle === "square" ? "10px" : settings.cornerStyle === "soft" ? "18px" : "26px";
@@ -35,7 +35,7 @@ export function PublicEnrollmentForm({ locale, slug, tenantName, programName, pr
     event.preventDefault();
     setMessage("");
     startTransition(async () => {
-      const result = await registerPublicCustomerAction({ slug, fullName, phone, email, birthDate });
+      const result = await registerPublicCustomerAction({ slug, fullName, phone, email, birthDate, programIds: selectedProgramIds });
       if (result.success) {
         router.push("/" + locale + "/carte/" + result.publicToken);
         return;
@@ -45,8 +45,8 @@ export function PublicEnrollmentForm({ locale, slug, tenantName, programName, pr
   };
 
   const labels = fr
-    ? { title: settings.welcomeTitle, intro: settings.welcomeMessage, join: "Créer ma carte", name: "Nom complet", phone: "Téléphone tunisien", email: "Adresse e-mail", birth: "Date de naissance", program: "Programme de fidélité", privacy: "Votre carte sera accessible avec un lien personnel à conserver précieusement.", submit: "Créer ma carte", loading: "Création…" }
-    : { title: settings.welcomeTitle, intro: settings.welcomeMessage, join: "إنشاء بطاقتي", name: "الاسم واللقب", phone: "رقم التليفون", email: "البريد الإلكتروني", birth: "تاريخ الولادة", program: "برنامج الوفاء", privacy: "بطاقتك تفتح برابط شخصي، احتفظ به وما تشاركه كان مع شخص تثق فيه.", submit: "أنشئ بطاقتي", loading: "جاري الإنشاء…" };
+    ? { title: settings.welcomeTitle, intro: settings.welcomeMessage, join: "Créer ma carte", name: "Nom complet", phone: "Téléphone tunisien", email: "Adresse e-mail", birth: "Date de naissance", program: "Choisissez vos programmes", privacy: "Votre carte sera accessible avec un lien personnel à conserver précieusement.", submit: "Créer ma carte", loading: "Création…" }
+    : { title: settings.welcomeTitle, intro: settings.welcomeMessage, join: "إنشاء بطاقتي", name: "الاسم واللقب", phone: "رقم التليفون", email: "البريد الإلكتروني", birth: "تاريخ الولادة", program: "اختار برامج الوفاء", privacy: "بطاقتك تفتح برابط شخصي، احتفظ به وما تشاركه كان مع شخص تثق فيه.", submit: "أنشئ بطاقتي", loading: "جاري الإنشاء…" };
 
   return (
     <main dir={fr ? "ltr" : "rtl"} className="min-h-screen px-4 py-8 sm:py-12" style={{ background: settings.backgroundColor, color: settings.textColor, fontFamily: settings.fontStyle === "classic" ? "Georgia, serif" : "inherit" }}>
@@ -60,21 +60,40 @@ export function PublicEnrollmentForm({ locale, slug, tenantName, programName, pr
             <div className="flex items-center gap-2 text-sm opacity-80"><Sparkles className="size-4" />{labels.program}</div>
             <h2 className="mt-4 text-3xl font-bold">{labels.title}</h2>
             <p className="mt-3 text-sm leading-6 opacity-90">{labels.intro}</p>
-            <p className="mt-5 border-t border-white/20 pt-4 text-xs opacity-80">{programName || labels.program} · {programType === "points" ? (fr ? "Points" : "نقاط") : (fr ? "Tampons" : "طوابع")}</p>
+            <p className="mt-5 border-t border-white/20 pt-4 text-xs opacity-80">{fr ? "Une seule inscription pour rejoindre un ou plusieurs programmes." : "تسجيل واحد باش تنضم لبرنامج واحد أو أكثر."}</p>
           </div>
           <p className="rounded-2xl border border-border/70 bg-white/70 p-4 text-xs leading-5 opacity-80">{labels.privacy}</p>
         </section>
 
         <form onSubmit={submit} className="space-y-4 rounded-3xl border border-black/5 bg-white p-5 shadow-sm sm:p-7" style={{ borderRadius: radius }}>
           <div><h2 className="text-xl font-bold">{labels.join}</h2><p className="mt-1 text-sm text-slate-500">{fr ? "Quelques informations suffisent." : "شوية معلومات وبرك."}</p></div>
+          <section className="space-y-3">
+            <div><h3 className="text-sm font-bold">{labels.program}</h3><p className="mt-1 text-xs text-slate-500">{fr ? "Vous pouvez sélectionner plusieurs programmes. Chaque carte garde son propre solde." : "تنجم تختار أكثر من برنامج. كل بطاقة عندها رصيدها الخاص."}</p></div>
+            {programs.map((program) => {
+              const selected = selectedProgramIds.includes(program.id);
+              return (
+                <label key={program.id} className={"block cursor-pointer rounded-2xl border p-4 transition " + (selected ? "border-indigo-500 bg-indigo-50/70 ring-1 ring-indigo-200" : "border-slate-200 hover:border-slate-300")}>
+                  <span className="flex items-start gap-3">
+                    <input type="checkbox" checked={selected} onChange={(event) => setSelectedProgramIds((current) => event.target.checked ? [...current, program.id] : current.filter((id) => id !== program.id))} className="mt-1 size-4 accent-indigo-600" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold text-slate-900">{program.name}</span>
+                      <span className="mt-1 block text-xs font-medium text-indigo-700">{program.programType === "points" ? (fr ? program.pointsPerTnd + " point(s) par dinar dépensé" : program.pointsPerTnd + " نقطة لكل دينار") : (fr ? program.stampsTarget + " tampons pour la récompense" : program.stampsTarget + " طابع للمكافأة")}</span>
+                      {program.description ? <span className="mt-2 block text-sm leading-5 text-slate-600">{program.description}</span> : null}
+                      {program.rewards.length ? <span className="mt-2 block text-xs text-slate-500">{fr ? "Récompenses : " : "المكافآت: "}{program.rewards.map((reward) => reward.name).join(" · ")}</span> : null}
+                    </span>
+                  </span>
+                </label>
+              );
+            })}
+          </section>
           <Field label={labels.name} value={fullName} onChange={setFullName} required autoComplete="name" />
           <Field label={labels.phone} value={phone} onChange={setPhone} required type="tel" placeholder="XX XXX XXX" />
           {settings.askEmail ? <Field label={labels.email} value={email} onChange={setEmail} required type="email" autoComplete="email" /> : null}
           {settings.askBirthDate ? <Field label={labels.birth} value={birthDate} onChange={setBirthDate} required type="date" /> : null}
           {message ? <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{message}</p> : null}
-          <button type="submit" disabled={pending} className="flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:opacity-90 disabled:opacity-60" style={{ background: settings.brandColor }}>
+          <button type="submit" disabled={pending || selectedProgramIds.length === 0} className="flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:opacity-90 disabled:opacity-60" style={{ background: settings.brandColor }}>
             {pending ? <LoaderCircle className="size-4 animate-spin" /> : <ArrowRight className="size-4" />}
-            {pending ? labels.loading : labels.submit}
+            {pending ? labels.loading : (fr ? "Créer mes " + selectedProgramIds.length + " carte(s)" : "إنشاء " + selectedProgramIds.length + " بطاقة")}
           </button>
           <p className="text-center text-[11px] text-slate-400">{fr ? "Aucune application à télécharger." : "ما يلزمك حتى تطبيق تحمّلو."}</p>
         </form>
