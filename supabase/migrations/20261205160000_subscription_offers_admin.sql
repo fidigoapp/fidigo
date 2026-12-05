@@ -607,7 +607,7 @@ as $
       when public.tenant_has_feature(t.id, 'pwa_install') then coalesce(mbs.settings, '{}'::jsonb)
       else jsonb_set(coalesce(mbs.settings, '{}'::jsonb), '{showInstallButton}', 'false'::jsonb, true)
     end,
-    'rewards', coalesce((
+    'rewards', case when public.tenant_has_feature(t.id, 'rewards') then coalesce((
       select jsonb_agg(jsonb_build_object(
         'name', r.name,
         'description', r.description,
@@ -618,7 +618,7 @@ as $
       where r.tenant_id = lc.tenant_id
         and r.loyalty_program_id = lc.loyalty_program_id
         and r.is_active = true
-    ), '[]'::jsonb)
+    ), '[]'::jsonb) else '[]'::jsonb end
   )
   from public.loyalty_cards lc
   join public.customers c on c.id = lc.customer_id and c.tenant_id = lc.tenant_id
