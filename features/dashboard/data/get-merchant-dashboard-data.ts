@@ -237,6 +237,7 @@ export type MerchantCustomerItem = {
   fullName: string;
   phone: string;
   cardId: string | null;
+  qrToken: string | null;
   pointsBalance: number;
   stampsBalance: number;
   cardStatus: string | null;
@@ -331,7 +332,7 @@ export async function getMerchantCustomersPage(
   const customerIds = customers.map((customer) => customer.id);
   const { data: cards } = await context.supabase
     .from("loyalty_cards")
-    .select("id, customer_id, points_balance, stamps_balance, status")
+    .select("id, customer_id, qr_token, points_balance, stamps_balance, status")
     .eq("tenant_id", context.tenantId)
     .in("customer_id", customerIds)
     .order("created_at", { ascending: false });
@@ -349,6 +350,7 @@ export async function getMerchantCustomersPage(
         fullName: customer.full_name,
         phone: customer.phone,
         cardId: card?.id ?? null,
+        qrToken: card?.qr_token ?? null,
         pointsBalance: card?.points_balance ?? 0,
         stampsBalance: card?.stamps_balance ?? 0,
         cardStatus: card?.status ?? null,
