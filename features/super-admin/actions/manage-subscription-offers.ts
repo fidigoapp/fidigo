@@ -83,7 +83,7 @@ export async function saveSubscriptionOfferAction(formData: FormData): Promise<O
     return { success: false, message: error.message || "Impossible d'enregistrer cette offre." };
   }
 
-  if (offerType === "custom" && typeof savedOfferId === "string") {
+  if (offerType === "custom" && isActive && typeof savedOfferId === "string") {
     const { error: assignmentError } = await supabase.rpc("admin_assign_subscription_offer", {
       p_tenant_id: tenantId,
       p_offer_id: savedOfferId,
