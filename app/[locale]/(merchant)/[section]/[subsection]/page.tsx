@@ -7,6 +7,7 @@ import { getMerchantDashboardData } from "@/features/dashboard/data/get-merchant
 import { isLocale } from "@/lib/i18n/config";
 import { createClient } from "@/lib/supabase/server";
 import { isPlatformAdmin } from "@/lib/auth/platform-admin";
+import { DEFAULT_MERCHANT_BRANDING, normalizeMerchantBranding } from "@/features/settings/types/merchant-branding";
 
 type Props = { params: Promise<{ locale: string; section: string; subsection: string }> };
 const tabs = ["business", "account", "customer-enrollment", "program"] as const;
@@ -24,8 +25,16 @@ async function SettingsDetailContent({ params }: Props) {
   const result = await getMerchantDashboardData(locale);
   if (result.status !== "ready") notFound();
   const merchant = result.data;
+  const { data: brandingRow } = await supabase
+    .from("merchant_branding_settings")
+    .select("settings, logo_url")
+    .eq("tenant_id", merchant.tenantId)
+    .maybeSingle();
+  const initialBrandingSettings = brandingRow?.settings
+    ? normalizeMerchantBranding(brandingRow.settings)
+    : DEFAULT_MERCHANT_BRANDING;
 
-  return <MerchantSettings locale={locale} tab={subsection as (typeof tabs)[number]} tenantName={merchant.tenantName} tenantSlug={merchant.tenantSlug} accountName={merchant.accountName} accountEmail={merchant.accountEmail} accountPhone={merchant.accountPhone} programName={merchant.programName} programType={merchant.programType} stampsTarget={merchant.stampsTarget} />;
+  return <MerchantSettings locale={locale} tab={subsection as (typeof tabs)[number]} initialBrandingSettings={initialBrandingSettings} initialLogoUrl={brandingRow?.logo_url ?? null} tenantName={merchant.tenantName} tenantSlug={merchant.tenantSlug} accountName={merchant.accountName} accountEmail={merchant.accountEmail} accountPhone={merchant.accountPhone} programName={merchant.programName} programType={merchant.programType} stampsTarget={merchant.stampsTarget} />;
 }
 
 export default function MerchantSettingsDetailRoute(props: Props) {

@@ -4,6 +4,7 @@ import { MerchantEnrollmentCustomizer } from "@/features/settings/components/mer
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { Locale } from "@/lib/i18n/config";
+import type { MerchantBrandingSettings } from "@/features/settings/types/merchant-branding";
 
 type MerchantSettingsProps = {
   locale: Locale;
@@ -15,6 +16,8 @@ type MerchantSettingsProps = {
   programName: string | null;
   programType: "points" | "stamps" | null;
   stampsTarget: number;
+  initialBrandingSettings: MerchantBrandingSettings;
+  initialLogoUrl: string | null;
   tab?: "business" | "account" | "customer-enrollment" | "program";
 };
 
@@ -54,6 +57,8 @@ export function MerchantSettings({
   programName,
   programType,
   stampsTarget,
+  initialBrandingSettings,
+  initialLogoUrl,
   tab = "business",
 }: MerchantSettingsProps) {
   const isFrench = locale === "fr";
@@ -178,7 +183,7 @@ export function MerchantSettings({
 
       ) : null}
       {tab === "customer-enrollment" ? (
-        <MerchantEnrollmentCustomizer locale={locale} tenantName={tenantName} tenantSlug={tenantSlug} programName={programName} programType={programType} stampsTarget={stampsTarget} />
+        <MerchantEnrollmentCustomizer locale={locale} tenantName={tenantName} tenantSlug={tenantSlug} programName={programName} programType={programType} stampsTarget={stampsTarget} initialSettings={initialBrandingSettings} initialLogoUrl={initialLogoUrl} />
       ) : null}
       {tab === "program" ? (
       <Card className="shadow-sm">

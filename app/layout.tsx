@@ -27,9 +27,13 @@ const redHatMono = Red_Hat_Mono({
   subsets: ["latin"],
 });
 
+export const viewport = { themeColor: "#172554" };
+
 export const metadata: Metadata = {
   title: "Fidigo | Fidélisez vos clients",
   description: "La fidélité client, simplement.",
+  applicationName: "Fidigo",
+  appleWebApp: { capable: true, title: "Fidigo", statusBarStyle: "default" },
   icons: {
     icon: [{ url: "/logo-symbole-only.svg", type: "image/svg+xml" }],
     shortcut: ["/logo-symbole-only.svg"],
