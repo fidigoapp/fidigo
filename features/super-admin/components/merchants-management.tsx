@@ -6,6 +6,7 @@ import Link from "next/link";
 import { createMerchantAction, type CreateMerchantState } from "@/features/super-admin/actions/create-merchant";
 import { updateMerchantStatusAction, type UpdateMerchantStatusState } from "@/features/super-admin/actions/update-merchant-status";
 import { assignSubscriptionOfferAction } from "@/features/super-admin/actions/manage-subscription-offers";
+import { startAdminMerchantWorkspaceAction } from "@/features/super-admin/actions/merchant-workspace";
 import { Search, Store, ShieldCheck, Clock3, Ban, ChevronDown, X, Users, ExternalLink, Activity, Gift, Layers3 } from "lucide-react";
 import type { Locale } from "@/lib/i18n/config";
 import { getAdminDictionary } from "@/lib/i18n/admin-dictionaries";
@@ -61,6 +62,8 @@ export function MerchantsManagement({ merchants, locale, platformStats, assignab
   const [programFilter, setProgramFilter] = useState("all");
   const [offerBusy, setOfferBusy] = useState(false);
   const [offerFeedback, setOfferFeedback] = useState("");
+  const [workspaceBusy, setWorkspaceBusy] = useState(false);
+  const [workspaceFeedback, setWorkspaceFeedback] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(merchants[0]?.id ?? null);
   const filtered = useMemo(() => merchants.filter((merchant) => {
     const term = search.trim().toLocaleLowerCase();
@@ -79,6 +82,20 @@ export function MerchantsManagement({ merchants, locale, platformStats, assignab
     pending: merchants.filter((merchant) => merchant.status === "pending").length,
     suspended: merchants.filter((merchant) => merchant.status === "suspended").length,
   };
+
+  async function openSelectedMerchantWorkspace() {
+    if (!selected) return;
+    setWorkspaceBusy(true);
+    setWorkspaceFeedback("");
+    const result = await startAdminMerchantWorkspaceAction(selected.id);
+    setWorkspaceBusy(false);
+    if (result.success) {
+      router.push("/" + locale);
+      router.refresh();
+    } else {
+      setWorkspaceFeedback(result.message);
+    }
+  }
 
   async function assignOfferToSelected(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -275,9 +292,11 @@ export function MerchantsManagement({ merchants, locale, platformStats, assignab
                 {offerFeedback ? <p role="status" className={`mt-3 rounded-lg p-3 text-xs ${offerFeedback.includes("succès") || offerFeedback.includes("affectée") ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"}`}>{offerFeedback}</p> : null}
                 {availableOffersForSelected.length === 0 ? <p className="mt-2 text-xs text-amber-700">{locale === "ar-TN" ? "ما فماش عروض نشطة. أنشئ عرض في إدارة العروض." : "Aucune offre active disponible. Créez une offre dans Gestion des offres."}</p> : null}
               </form>
-              <div className="mt-5 flex items-center gap-2 rounded-lg bg-[#14213d] px-4 py-3 text-sm font-semibold text-white">
-                <ExternalLink className="size-4" /> {t.merchantWorkspaceUnavailable}
-              </div>
+              <button type="button" onClick={openSelectedMerchantWorkspace} disabled={workspaceBusy || selected.status !== "active"} className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#14213d] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#20365f] disabled:cursor-not-allowed disabled:opacity-50">
+                <ExternalLink className="size-4" /> {workspaceBusy ? (locale === "ar-TN" ? "جاري الدخول..." : "Ouverture...") : (locale === "ar-TN" ? "الدخول إلى فضاء التاجر" : "Accès à l’espace commerçant")}
+              </button>
+              {workspaceFeedback ? <p role="alert" className="mt-2 rounded-lg bg-red-50 p-3 text-xs text-red-800">{workspaceFeedback}</p> : null}
+              {selected.status !== "active" ? <p className="mt-2 text-xs text-amber-700">{locale === "ar-TN" ? "يلزم تفعيل التاجر قبل الدخول إلى فضائه." : "Le commerçant doit être actif pour ouvrir son espace."}</p> : null}
               <p className="mt-3 text-xs leading-5 text-slate-500">{t.detailSecurityNote}</p>
               <form action={statusAction} className="mt-5 border-t border-slate-100 pt-5">
                 <input type="hidden" name="tenantId" value={selected.id} />
