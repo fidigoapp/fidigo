@@ -392,7 +392,7 @@ Paramètres actuellement persistés :
 - Affichage : logo, QR personnel et progression.
 - Formulaire : demande facultative de l'e-mail et de la date de naissance.
 
-**Limite actuelle :** l'éditeur et son aperçu en direct sont disponibles dans les paramètres du commerçant. Le formulaire public d'inscription et la véritable carte du client ne sont pas encore reliés à ces réglages ; le lien/QR affiché reste une prévisualisation jusqu'à la livraison du parcours d'inscription autonome et de l'espace client réel. L'exécution de la migration dans Supabase est obligatoire avant d'enregistrer ces paramètres.
+L'éditeur, l'aperçu, le formulaire public et la carte client utilisent les mêmes réglages persistés. Le parcours public et la carte réelle sont décrits à la section 16. L'exécution de la migration dans Supabase est obligatoire avant d'enregistrer ces paramètres.
 
 
 ## 16. Inscription publique et carte client personnelle
