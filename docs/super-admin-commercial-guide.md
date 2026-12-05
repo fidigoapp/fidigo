@@ -191,3 +191,14 @@ Statuts du journal :
 - `system_error` : erreur technique à investiguer.
 
 Cette étape ne fournit pas encore l'écran de consultation du journal ni le tableau de supervision des exécutions Cron. Elle ne prouve pas non plus que le job planifié est actif sur le projet Supabase.
+
+
+### Consulter les opérations OK, KO et à revoir
+
+Dans **Abonnements et paiements**, le panneau **Journal des opérations commerciales** affiche les 100 événements les plus récents. Il distingue :
+- **OK** : écriture ou opération enregistrée ;
+- **KO** : opération refusée, avec code motif et message ;
+- **À revoir** : événement idempotent ou situation nécessitant une vérification ;
+- **Erreur système** : erreur technique remontée par une action instrumentée.
+
+Ouvrir **Détails de l’opération** pour consulter les métadonnées enregistrées. Les créations/mises à jour de factures et de paiements sont inscrites automatiquement. Les formulaires d'offre, l'affectation d'abonnement et les opérations de paiement ont également une première instrumentation des refus. Le journal n'est pas encore exhaustif pour toutes les actions Super Admin et ne remplace pas le monitoring des tâches Cron.
