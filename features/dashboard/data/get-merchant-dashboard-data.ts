@@ -19,6 +19,17 @@ export type MerchantDashboardData = {
   accountName: string | null;
   accountEmail: string | null;
   accountPhone: string | null;
+  programs: {
+    id: string;
+    name: string;
+    programType: "points" | "stamps";
+    pointsPerTnd: number;
+    stampsTarget: number;
+    rewardDescription: string | null;
+    isActive: boolean;
+    setupCompleted: boolean;
+    rewardsCount: number;
+  }[];
   programId: string | null;
   programSetupCompleted: boolean;
   programName: string | null;
@@ -134,6 +145,7 @@ export async function getMerchantDashboardData(
     rewardsResult,
     redemptionsResult,
     programResult,
+    programsListResult,
     rewardsListResult,
     transactionsResult,
     programsCountResult,
@@ -144,7 +156,8 @@ export async function getMerchantDashboardData(
     supabase.from("loyalty_cards").select("id", { count: "exact", head: true }).eq("tenant_id", tenant.id).eq("status", "active"),
     supabase.from("rewards").select("id", { count: "exact", head: true }).eq("tenant_id", tenant.id).eq("is_active", true),
     supabase.from("loyalty_transactions").select("id", { count: "exact", head: true }).eq("tenant_id", tenant.id).eq("transaction_type", "redeem"),
-    supabase.from("loyalty_programs").select("id, name, program_type, points_per_tnd, stamps_target, reward_description, setup_completed_at").eq("tenant_id", tenant.id).eq("is_active", true).order("created_at", { ascending: true }).limit(1).maybeSingle(),
+    supabase.from("loyalty_programs").select("id, name, program_type, points_per_tnd, stamps_target, reward_description, setup_completed_at, is_active").eq("tenant_id", tenant.id).eq("is_active", true).order("created_at", { ascending: true }).limit(1).maybeSingle(),
+    supabase.from("loyalty_programs").select("id, name, program_type, points_per_tnd, stamps_target, reward_description, setup_completed_at, is_active").eq("tenant_id", tenant.id).order("created_at", { ascending: true }),
     supabase.from("rewards").select("id, name, description, points_cost, stamps_cost, loyalty_program_id, is_active").eq("tenant_id", tenant.id),
     supabase.from("loyalty_transactions").select("id, transaction_type, points_delta, stamps_delta, note, created_at, loyalty_card_id, reward_id").eq("tenant_id", tenant.id).order("created_at", { ascending: false }).limit(8),
     supabase.from("loyalty_programs").select("id", { count: "exact", head: true }).eq("tenant_id", tenant.id),
@@ -158,6 +171,7 @@ export async function getMerchantDashboardData(
     rewardsResult.error,
     redemptionsResult.error,
     programResult.error,
+    programsListResult.error,
     rewardsListResult.error,
     transactionsResult.error,
     programsCountResult.error,
@@ -212,6 +226,17 @@ export async function getMerchantDashboardData(
       accountName: profileResult.data?.display_name ?? null,
       accountEmail: typeof authData.claims.email === "string" ? authData.claims.email : null,
       accountPhone: typeof authData.claims.phone === "string" ? authData.claims.phone : null,
+      programs: (programsListResult.data ?? []).map((program) => ({
+        id: program.id,
+        name: program.name,
+        programType: program.program_type as "points" | "stamps",
+        pointsPerTnd: program.points_per_tnd,
+        stampsTarget: program.stamps_target,
+        rewardDescription: program.reward_description,
+        isActive: program.is_active,
+        setupCompleted: Boolean(program.setup_completed_at),
+        rewardsCount: (rewardsListResult.data ?? []).filter((reward) => reward.loyalty_program_id === program.id).length,
+      })),
       programId: programResult.data?.id ?? null,
       programSetupCompleted: Boolean(programResult.data?.setup_completed_at),
       programName: programResult.data?.name ?? null,
