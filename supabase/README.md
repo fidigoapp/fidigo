@@ -317,6 +317,8 @@ Les migrations doivent être appliquées dans l'ordre chronologique de leur pré
 | 13 | `20261205160000_subscription_offers_admin.sql` | Catalogue Super Admin des offres standards/personnalisées, prix, remises, activation/désactivation, suppression et audit |
 | 14 | `20261205170000_super_admin_merchant_workspace.sql` | Accès temporaire et audité du Super Admin à un espace commerçant, sélection/changement de commerce, sortie et expiration après 2 heures |
 | 15 | `20261205180000_subscription_payments.sql` | Échéances de facturation, paiements partiels ou complets en espèces/virement, historique et annulation auditée d’un règlement |
+| 16 | `20261205190000_fix_admin_workspace_tenant_ambiguity.sql` | Correction des fonctions d’accès temporaire Super Admin |
+| 17 | `20261205200000_subscription_start_dates_and_access_gate.sql` | Date de début d’abonnement, périodicité choisie et blocage de l’espace commerçant sans offre active |
 
 ### Procédure d'application
 
@@ -428,9 +430,12 @@ La migration `20261205160000_subscription_offers_admin.sql` met en place le cata
 ### Modèle de données
 
 - `subscription_offers` : nom, description, liste des fonctionnalités, prix mensuel/annuel, remises, type standard/personnalisé et statut.
-- `tenant_subscriptions` : offre actuellement attribuée au commerce, période de facturation et statut d'accès.
+- `tenant_subscriptions` : offre actuellement attribuée au commerce, période de facturation, date de début (`starts_on`) et statut d’accès.
 - Une offre standard est créée par le Super Admin puis attribuée à un commerce depuis le back-office.
-- Une offre personnalisée est liée à un seul commerce et lui est attribuée automatiquement lors de sa création.
+- Une offre personnalisée est liée à un seul commerce et lui est attribuée automatiquement lors de sa création, avec une périodicité et une date de début choisies.
+- L’interface Super Admin est organisée autour du catalogue : chaque offre affiche les commerces qui lui sont associés, leur périodicité et leur date de début. Un filtre permet d’isoler une offre.
+- Lors d’une affectation, le Super Admin choisit le commerce, l’offre, la périodicité mensuelle/annuelle et la date de début. Le changement d’offre remplace l’affectation précédente du commerce.
+- La fonctionnalité `dashboard` est obligatoire dans chaque offre. Sans offre active ayant commencé, l’espace commerçant est redirigé vers une page expliquant que l’activation d’une offre est nécessaire.
 - Une offre désactivée suspend l'accès fonctionnel des commerces qui l'utilisent. Une offre affectée ne peut pas être supprimée avant réaffectation.
 - Une offre technique de transition conserve les accès actuels des commerces déjà présents au moment de la migration. Elle est masquée du catalogue d'administration et ne doit pas être utilisée comme offre commerciale.
 
