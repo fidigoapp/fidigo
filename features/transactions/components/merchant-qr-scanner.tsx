@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useState, useTransition } from "react";
 import { Html5Qrcode } from "html5-qrcode";
 import { Camera, CameraOff, Coins, RefreshCw, Stamp } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -12,7 +12,6 @@ import { addPointsAction, addStampAction } from "@/features/transactions/actions
 
 export function MerchantQrScanner({ locale }: { locale: "fr" | "ar-TN" }) {
   const fr = locale === "fr";
-  const scannerRef = useRef<Html5Qrcode | null>(null);
   const processingRef = useRef(false);
   const [cameraActive, setCameraActive] = useState(false);
   const [manualValue, setManualValue] = useState("");
@@ -27,22 +26,27 @@ export function MerchantQrScanner({ locale }: { locale: "fr" | "ar-TN" }) {
     processingRef.current = true;
     setLookupValue(value);
     setFeedback("");
-    const result = await lookupScannedCardAction(value);
-    if (result.success) {
-      setCard(result.card);
-      setFeedback(result.message);
-    } else {
+    try {
+      const result = await lookupScannedCardAction(value);
+      if (result.success) {
+        setCard(result.card);
+        setFeedback(result.message);
+      } else {
+        setCard(null);
+        setFeedback(result.message);
+      }
+    } catch {
       setCard(null);
-      setFeedback(result.message);
+      setFeedback(fr ? "Erreur pendant la lecture de la carte. Réessayez." : "صار خطأ أثناء قراءة البطاقة. عاود جرّب.");
+    } finally {
+      processingRef.current = false;
     }
-    processingRef.current = false;
   }, []);
 
   useEffect(() => {
     if (!cameraActive) return;
     let cancelled = false;
     const scanner = new Html5Qrcode("fidigo-qr-reader");
-    scannerRef.current = scanner;
 
     scanner.start(
       { facingMode: "environment" },
@@ -67,7 +71,6 @@ export function MerchantQrScanner({ locale }: { locale: "fr" | "ar-TN" }) {
         scanner.stop().catch(() => undefined);
       }
       scanner.clear().catch(() => undefined);
-      scannerRef.current = null;
     };
   }, [cameraActive, fr, lookup]);
 
