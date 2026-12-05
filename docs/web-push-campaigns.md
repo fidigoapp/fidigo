@@ -1,6 +1,6 @@
 # Fidigo — Web Push et campagnes marketing
 
-Ce guide décrit la configuration du module de notifications navigateur. Le consentement du client est obligatoire. Une campagne n'est envoyée qu'aux abonnements actifs du commerce et, si un filtre de programme est choisi, aux clients possédant une carte active dans ce programme.
+Ce guide décrit la configuration du module de notifications navigateur. Le consentement du client est obligatoire. Une campagne n'est envoyée qu'aux abonnements actifs du commerce et uniquement aux clients correspondant aux critères d'audience enregistrés.
 
 ## Éléments codés dans la branche
 
