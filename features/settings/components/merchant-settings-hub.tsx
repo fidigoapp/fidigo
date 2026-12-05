@@ -15,7 +15,7 @@ export function MerchantSettingsHub({ locale, features }: { locale: Locale; feat
   return <section className="space-y-5">
     <div><p className="text-sm font-medium text-primary">{fr ? "Espace commerçant" : "فضاء التاجر"}</p><h1 className="mt-1 font-heading text-2xl font-semibold">{fr ? "Paramètres" : "الإعدادات"}</h1><p className="mt-1 text-sm text-secondary-text">{fr ? "Retrouvez chaque réglage dans sa propre rubrique." : "كل إعداد في قسم مستقل."}</p></div>
     <div className="grid gap-3 md:grid-cols-2">
-      {items.filter((item) => item.href !== "customer-enrollment" || features.includes("branding") || (features.includes("qr_enrollment") && features.includes("enrollment_customization")) || features.includes("pwa_install")).map(({href,icon:Icon,title,description}) => <Link key={href} href={"/"+locale+"/settings/"+href} className="group">
+      {items.filter((item) => item.href !== "customer-enrollment" || features.includes("branding") || (features.includes("branding") && features.includes("qr_enrollment") && features.includes("enrollment_customization")) || (features.includes("branding") && features.includes("pwa_install"))).map(({href,icon:Icon,title,description}) => <Link key={href} href={"/"+locale+"/settings/"+href} className="group">
         <Card className="h-full transition-colors group-hover:border-primary/50 group-hover:bg-muted/30"><CardContent className="flex items-center gap-4 p-5">
           <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Icon className="size-5"/></span>
           <span className="min-w-0 flex-1"><span className="block font-semibold">{title}</span><span className="mt-1 block text-sm text-secondary-text">{description}</span></span>
