@@ -34,7 +34,8 @@ export function MerchantEnrollmentCustomizer({
 }: Props) {
   const fr = locale === "fr";
   const canBrand = features.includes("branding");
-  const canEnrollment = features.includes("branding") && features.includes("qr_enrollment") && features.includes("enrollment_customization");
+  const canEnrollment = features.includes("qr_enrollment");
+  const canCustomizeEnrollment = features.includes("branding") && features.includes("qr_enrollment") && features.includes("enrollment_customization");
   const canInstall = features.includes("branding") && features.includes("pwa_install");
   const [settings, setSettings] = useState<MerchantBrandingSettings>(() => normalizeMerchantBranding(initialSettings));
   const [logoUrl, setLogoUrl] = useState(initialLogoUrl ?? "");
@@ -407,9 +408,17 @@ export function MerchantEnrollmentCustomizer({
               <h4 className="font-semibold">{labels.form}</h4>
               <Toggle label={labels.enrollmentEnabled} checked={settings.enrollmentEnabled} onChange={(value) => update("enrollmentEnabled", value)} />
               <p className="text-xs text-secondary-text">{labels.enrollmentHint}</p>
-              <Toggle label={labels.askEmail} checked={settings.askEmail} onChange={(value) => update("askEmail", value)} />
-              <Toggle label={labels.askBirth} checked={settings.askBirthDate} onChange={(value) => update("askBirthDate", value)} />
-              <div className="rounded-xl bg-muted/60 p-3 text-xs leading-5 text-secondary-text">{labels.secure}</div>
+              {canCustomizeEnrollment ? (
+                <>
+                  <Toggle label={labels.askEmail} checked={settings.askEmail} onChange={(value) => update("askEmail", value)} />
+                  <Toggle label={labels.askBirth} checked={settings.askBirthDate} onChange={(value) => update("askBirthDate", value)} />
+                  <div className="rounded-xl bg-muted/60 p-3 text-xs leading-5 text-secondary-text">{labels.secure}</div>
+                </>
+              ) : (
+                <p className="rounded-xl bg-muted/60 p-3 text-xs leading-5 text-secondary-text">
+                  {fr ? "La personnalisation des champs du formulaire est disponible dans une offre supérieure." : "تخصيص خانات الاستمارة متوفر في عرض أعلى."}
+                </p>
+              )}
             </section>
           ) : null}
 
