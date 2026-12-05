@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { normalizeMerchantBranding } from "@/features/settings/types/merchant-branding";
+import { merchantHasFeature } from "@/features/subscriptions/data/get-merchant-feature-access";
 
 type ActionResult = { success: true; message: string } | { success: false; message: string };
 type UploadAuthorization =
@@ -30,6 +31,7 @@ async function getActiveMerchantTenantId() {
 }
 
 export async function saveMerchantBrandingAction(input: unknown): Promise<ActionResult> {
+  if (!(await merchantHasFeature("branding"))) return { success: false, message: "Fonctionnalité non incluse dans votre offre." };
   const { supabase, tenantId } = await getActiveMerchantTenantId();
   if (!tenantId) return { success: false, message: "Session commerçant invalide. Reconnectez-vous." };
 
@@ -59,6 +61,7 @@ export async function saveMerchantBrandingAction(input: unknown): Promise<Action
  * Server Action request body.
  */
 export async function createMerchantLogoUploadAction(extension: "png" | "jpg" | "webp"): Promise<UploadAuthorization> {
+  if (!(await merchantHasFeature("branding"))) return { success: false, message: "Fonctionnalité non incluse dans votre offre." };
   const { supabase, tenantId } = await getActiveMerchantTenantId();
   if (!tenantId) return { success: false, message: "Session commerçant invalide. Reconnectez-vous." };
 
@@ -91,6 +94,7 @@ export async function createMerchantLogoUploadAction(extension: "png" | "jpg" | 
 
 /** Persists the public URL only after checking that the uploaded path belongs to the active merchant. */
 export async function saveMerchantLogoUrlAction(path: string): Promise<{ success: true; url: string } | { success: false; message: string }> {
+  if (!(await merchantHasFeature("branding"))) return { success: false, message: "Fonctionnalité non incluse dans votre offre." };
   const { supabase, tenantId } = await getActiveMerchantTenantId();
   if (!tenantId) return { success: false, message: "Session commerçant invalide. Reconnectez-vous." };
 
