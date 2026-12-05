@@ -3,7 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import QRCode from "qrcode";
 import { useEffect } from "react";
-import { Check, Copy, ImagePlus, LoaderCircle, Palette, RotateCcw, Save, Sparkles } from "lucide-react";
+import { Check, Copy, ImagePlus, LoaderCircle, RotateCcw, Save, Sparkles } from "lucide-react";
 import { saveMerchantBrandingAction, uploadMerchantLogoAction } from "@/features/settings/actions/save-merchant-branding";
 import { DEFAULT_MERCHANT_BRANDING, type MerchantBrandingSettings } from "@/features/settings/types/merchant-branding";
 
