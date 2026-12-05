@@ -6,6 +6,7 @@ import { MerchantRewards } from "@/features/rewards/components/merchant-rewards"
 import { MerchantSettings } from "@/features/settings/components/merchant-settings";
 import { MerchantSettingsHub } from "@/features/settings/components/merchant-settings-hub";
 import { MerchantQrScanner } from "@/features/transactions/components/merchant-qr-scanner";
+import { MerchantPrimaryProgramSetup } from "@/features/loyalty-programs/components/merchant-primary-program-setup";
 import type { Locale } from "@/lib/i18n/config";
 import type { MerchantFeatureKey } from "@/features/subscriptions/types/merchant-features";
 import { getDictionary } from "@/lib/i18n/dictionaries";
@@ -49,10 +50,14 @@ export function MerchantSectionPage({ locale, data, section, features, customers
           {historyPage ? <MerchantHistory locale={locale} pageData={historyPage} filters={historyFilters} /> : null}
         </section>
       ) : section === "program" ? (
-        <section className="space-y-5">
-          <div><p className="text-sm font-medium text-primary">{t.program}</p><h1 className="mt-1 font-heading text-2xl font-semibold">{title}</h1><p className="mt-1 text-sm text-secondary-text">{fr ? "Consultez la configuration de votre programme de fidélité." : "شوف إعدادات برنامج الوفاء متاعك."}</p></div>
-          <Card><CardHeader><CardTitle>{data.programName ?? t.noActiveProgram}</CardTitle><CardDescription>{data.programDescription ?? (fr ? "Aucune description disponible." : "ما فماش وصف متوفر.")}</CardDescription></CardHeader><CardContent className="flex flex-wrap items-center gap-3"><Badge variant={data.programType ? "success" : "outline"}>{data.programType === "points" ? t.pointsProgram : data.programType === "stamps" ? t.stampsProgram : t.noActiveProgram}</Badge>{data.programType === "stamps" ? <Badge variant="outline">{data.stampsTarget} {fr ? "tampons requis" : "طوابع مطلوبة"}</Badge> : null}</CardContent></Card>
-        </section>
+        <MerchantPrimaryProgramSetup
+          locale={locale}
+          programName={data.programName}
+          programType={data.programType}
+          pointsPerTnd={data.pointsPerTnd}
+          stampsTarget={data.stampsTarget}
+          rewardDescription={data.programDescription}
+        />
       ) : section === "settings" ? (
         <MerchantSettingsHub locale={locale} features={features} />
       ) : (
