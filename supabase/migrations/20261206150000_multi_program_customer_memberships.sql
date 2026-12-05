@@ -386,7 +386,6 @@ begin
     join public.tenants tenant on tenant.id = membership.tenant_id and tenant.status = 'active'
    where membership.user_id = v_user_id
      and membership.status = 'active'
-     and membership.role in ('owner', 'manager')
    order by membership.created_at desc
    limit 1;
 
