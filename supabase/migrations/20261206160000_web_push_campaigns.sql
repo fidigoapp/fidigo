@@ -413,11 +413,19 @@ $$;
 
 revoke all on function public.public_register_push_subscription(uuid,text,text,text,bigint,text) from public;
 grant execute on function public.public_register_push_subscription(uuid,text,text,text,bigint,text) to anon, authenticated;
-revoke all on function public.public_push_notifications_enabled(uuid) from public;\ngrant execute on function public.public_push_notifications_enabled(uuid) to anon, authenticated;\nrevoke all on function public.public_has_push_subscription(uuid,text) from public;\ngrant execute on function public.public_has_push_subscription(uuid,text) to anon, authenticated;\nrevoke all on function public.public_revoke_push_subscription(uuid,text) from public;
+revoke all on function public.public_push_notifications_enabled(uuid) from public;
+grant execute on function public.public_push_notifications_enabled(uuid) to anon, authenticated;
+revoke all on function public.public_has_push_subscription(uuid,text) from public;
+grant execute on function public.public_has_push_subscription(uuid,text) to anon, authenticated;
+revoke all on function public.public_revoke_push_subscription(uuid,text) from public;
 grant execute on function public.public_revoke_push_subscription(uuid,text) to anon, authenticated;
 revoke all on function public.merchant_create_marketing_campaign(text,text,text,jsonb,timestamptz,uuid) from public, anon;
 grant execute on function public.merchant_create_marketing_campaign(text,text,text,jsonb,timestamptz,uuid) to authenticated;
-revoke all on function public.merchant_list_marketing_campaigns() from public, anon;\ngrant execute on function public.merchant_list_marketing_campaigns() to authenticated;\nrevoke all on function public.merchant_get_marketing_stats() from public, anon;\ngrant execute on function public.merchant_get_marketing_stats() to authenticated;\nrevoke all on function public.merchant_cancel_marketing_campaign(uuid) from public, anon;
+revoke all on function public.merchant_list_marketing_campaigns() from public, anon;
+grant execute on function public.merchant_list_marketing_campaigns() to authenticated;
+revoke all on function public.merchant_get_marketing_stats() from public, anon;
+grant execute on function public.merchant_get_marketing_stats() to authenticated;
+revoke all on function public.merchant_cancel_marketing_campaign(uuid) from public, anon;
 grant execute on function public.merchant_cancel_marketing_campaign(uuid) to authenticated;
 
 commit;
