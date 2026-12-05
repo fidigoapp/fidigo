@@ -25,8 +25,8 @@ async function SettingsDetailContent({ params }: Props) {
   const features = await getMerchantFeatureAccess();
   if (subsection === "customer-enrollment" && !(
     features.includes("branding")
-    || (features.includes("qr_enrollment") && features.includes("enrollment_customization"))
-    || features.includes("pwa_install")
+    || (features.includes("branding") && features.includes("qr_enrollment") && features.includes("enrollment_customization"))
+    || (features.includes("branding") && features.includes("pwa_install"))
   )) notFound();
   if (subsection === "program" && !(await merchantHasFeature("program"))) notFound();
 
