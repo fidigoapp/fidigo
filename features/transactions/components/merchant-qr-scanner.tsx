@@ -46,19 +46,22 @@ export function MerchantQrScanner({ locale }: { locale: "fr" | "ar-TN" }) {
   useEffect(() => {
     if (!cameraActive) return;
     let cancelled = false;
+    let decodedHandled = false;
     const scanner = new Html5Qrcode("fidigo-qr-reader");
 
-    scanner.start(
+    const startPromise = scanner.start(
       { facingMode: "environment" },
       { fps: 10, qrbox: { width: 240, height: 240 }, aspectRatio: 1 },
       async (decodedText) => {
-        if (processingRef.current) return;
+        if (decodedHandled || processingRef.current) return;
+        decodedHandled = true;
         setCameraActive(false);
-        try { await scanner.stop(); } catch { /* scanner may already be stopped */ }
-        if (!cancelled) await lookup(decodedText);
+        await lookup(decodedText);
       },
       () => undefined,
-    ).catch(() => {
+    );
+
+    startPromise.catch(() => {
       if (!cancelled) {
         setFeedback(fr ? "Impossible d'ouvrir la caméra. Autorisez son accès ou utilisez la saisie manuelle." : "تعذّر فتح الكاميرا. اسمح باستعمالها أو استعمل الإدخال اليدوي.");
         setCameraActive(false);
@@ -67,10 +70,24 @@ export function MerchantQrScanner({ locale }: { locale: "fr" | "ar-TN" }) {
 
     return () => {
       cancelled = true;
-      if (scanner.isScanning) {
-        scanner.stop().catch(() => undefined);
-      }
-      scanner.clear().catch(() => undefined);
+      // html5-qrcode must finish starting and stop the camera before its DOM is cleared.
+      void (async () => {
+        try {
+          await startPromise;
+        } catch {
+          // Camera startup can fail when permission is denied or the device is unavailable.
+        }
+        try {
+          if (scanner.isScanning) await scanner.stop();
+        } catch {
+          // The scanner may already have stopped.
+        }
+        try {
+          scanner.clear();
+        } catch {
+          // The reader may already have been cleared.
+        }
+      })();
     };
   }, [cameraActive, fr, lookup]);
 
