@@ -75,5 +75,5 @@ export async function createCustomerAction(input: {
 
   revalidatePath("/fr");
   revalidatePath("/ar-TN");
-  return { success: true, cardId: data, message: "Client ajouté et carte de fidélité créée." };
+  return { success: true, cardId: data, message: "Client ajouté et ses cartes de fidélité créées." };
 }
