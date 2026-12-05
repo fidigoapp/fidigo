@@ -6,7 +6,7 @@ begin;
 
 -- A cancelled invoice still reserves its period. Re-creating it silently would
 -- hide a previous cancellation and could double-bill a merchant.
-do $
+do $$
 begin
   if exists (
     select 1 from public.subscription_invoices
