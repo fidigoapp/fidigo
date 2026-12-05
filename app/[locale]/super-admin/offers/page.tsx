@@ -59,7 +59,7 @@ async function SubscriptionOffersContent({ params, searchParams }: PageProps) {
             <div className="rounded-lg px-4 py-3 text-sm text-slate-300">{t.overviewNav}</div>
             <Link href={`/${locale}/super-admin`} className="block rounded-lg px-4 py-3 text-sm text-slate-300 transition hover:bg-white/10">{t.merchantsNav}</Link>
             <Link href={`/${locale}/super-admin/offers`} aria-current="page" className="block rounded-lg bg-blue-600 px-4 py-3 text-sm font-semibold text-white">{locale === "ar-TN" ? "إدارة العروض" : "Gestion des offres"}</Link>
-            <div className="rounded-lg px-4 py-3 text-sm text-slate-300">{t.subscriptionsNav}</div>
+            <Link href={`/${locale}/super-admin/subscriptions`} className="block rounded-lg px-4 py-3 text-sm text-slate-300 transition hover:bg-white/10">{t.subscriptionsNav}</Link>
             <div className="rounded-lg px-4 py-3 text-sm text-slate-300">{t.usersNav}</div>
             <div className="rounded-lg px-4 py-3 text-sm text-slate-300">{t.activityNav}</div>
             <div className="rounded-lg px-4 py-3 text-sm text-slate-300">{t.statisticsNav}</div>

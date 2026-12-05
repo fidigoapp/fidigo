@@ -316,6 +316,7 @@ Les migrations doivent être appliquées dans l'ordre chronologique de leur pré
 | 12 | `20261205150000_public_customer_enrollment.sql` | Inscription publique, jeton de carte personnel et lecture publique limitée de la carte |
 | 13 | `20261205160000_subscription_offers_admin.sql` | Catalogue Super Admin des offres standards/personnalisées, prix, remises, activation/désactivation, suppression et audit |
 | 14 | `20261205170000_super_admin_merchant_workspace.sql` | Accès temporaire et audité du Super Admin à un espace commerçant, sélection/changement de commerce, sortie et expiration après 2 heures |
+| 15 | `20261205180000_subscription_payments.sql` | Échéances de facturation, paiements partiels ou complets en espèces/virement, historique et annulation auditée d’un règlement |
 
 ### Procédure d'application
 
@@ -493,3 +494,53 @@ Le flux est explicite et limité :
 Dans l'interface, le Super Admin conserve un bandeau visible, un sélecteur pour changer de commerce et un bouton de retour à l'administration. Les opérations métier effectuées pendant cette session utilisent l'identité Auth du Super Admin et restent donc attribuables à ce compte ; il ne s'agit pas d'une connexion au compte du propriétaire.
 
 **Déploiement :** appliquer la migration 14 après la migration 13. L'accès au backoffice dépend aussi de l'offre active du commerce, qui continue de déterminer les fonctionnalités visibles et autorisées.
+
+
+## 18. Facturation et suivi des paiements d'abonnement
+
+La migration `20261205180000_subscription_payments.sql` ajoute une première gestion manuelle des règlements depuis le Super Admin.
+
+### Modèle de données
+
+- `subscription_invoices` : échéance d'un commerce, offre et période facturée, date limite, prix catalogue, remise appliquée, montant total en TND et statut.
+- `subscription_payments` : règlements associés à une échéance, montant, méthode, référence éventuelle, note interne, date de réception et administrateur ayant enregistré l'opération.
+- Une échéance peut recevoir plusieurs règlements : le montant payé est la somme des paiements confirmés et le reste dû est calculé à partir du total.
+- Une période identique ne peut pas avoir deux échéances actives pour un même commerce.
+- Les paiements annulés restent dans l'historique avec leur statut ; ils ne sont plus comptabilisés dans le total payé.
+
+### Parcours Super Admin
+
+1. Ouvrir **Abonnements et paiements**.
+2. Choisir un commerce ayant une offre active.
+3. Créer une échéance en indiquant le début, la fin de période et la date limite.
+4. Le montant est calculé côté PostgreSQL à partir du prix et de la remise de l'offre affectée au commerce.
+5. Enregistrer un règlement en espèces ou par virement bancaire. Le montant peut être inférieur au solde restant pour permettre un paiement partiel.
+6. Consulter l'historique et le solde restant. Un règlement erroné peut être annulé avec un motif obligatoire ; l'écriture originale est conservée.
+
+### RPC et sécurité
+
+| Fonction | Usage | Contrôles essentiels |
+|---|---|---|
+| `admin_create_subscription_invoice(...)` | Créer une échéance | Super Admin actif, abonnement et offre actifs, période valide, montant calculé côté serveur, unicité de période et audit |
+| `admin_record_subscription_payment(...)` | Enregistrer un règlement | Super Admin actif, échéance non annulée, montant positif ne dépassant pas le solde restant, méthode autorisée et audit |
+| `admin_void_subscription_payment(...)` | Annuler une écriture de paiement | Super Admin actif, motif obligatoire, recalcul du solde et audit |
+
+Les tables sont lisibles uniquement par les Super Admins via RLS. Les écritures passent exclusivement par les fonctions SQL sécurisées ; aucun montant ou statut envoyé par le navigateur ne peut imposer le montant de l'échéance ou marquer une facture comme payée.
+
+### Limites de cette première version
+
+- Les méthodes prises en charge sont les espèces et le virement bancaire.
+- Le paiement en ligne et les webhooks de prestataires ne sont pas intégrés.
+- Les échéances sont créées manuellement par le Super Admin ; aucun prélèvement ni renouvellement automatique n'est exécuté.
+- Un retard de paiement est signalé dans l'interface, mais ne suspend pas automatiquement le commerce ni ses fonctionnalités.
+- La création d'une échéance ne modifie pas à elle seule le statut d'accès de l'abonnement.
+- Les reçus PDF, notifications, remboursements et rapprochements bancaires restent à développer.
+
+Appliquer cette migration après les migrations 13 et 14. Le merge GitHub ne l'exécute pas dans Supabase.
+
+
+## 19. Correction des fonctions d'accès à l'espace commerçant
+
+La migration `20261205190000_fix_admin_workspace_tenant_ambiguity.sql` remplace les fonctions `admin_start_merchant_workspace(...)` et `admin_end_merchant_workspace()` avec des références de colonnes explicitement qualifiées. Elle corrige l'ambiguïté SQL possible entre la colonne de sortie `tenant_id` et les colonnes des tables `tenant_members`.
+
+Cette migration corrective est nécessaire uniquement pour les projets qui ont déjà appliqué la migration 14 dans sa version initiale. **Ne pas réexécuter la migration 14 déjà appliquée** : appliquer cette migration corrective après la migration 15.
