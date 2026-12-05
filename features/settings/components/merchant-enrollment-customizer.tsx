@@ -284,6 +284,20 @@ export function MerchantEnrollmentCustomizer({
     installPreview: "معاينة زر التثبيت",
   };
 
+  const installCopy = fr ? {
+    button: settings.installButtonText,
+    installed: settings.installInstalledText,
+    help: settings.installHelpText,
+    ios: settings.installIosInstructions,
+    android: settings.installAndroidInstructions,
+  } : {
+    button: settings.installButtonTextAr,
+    installed: settings.installInstalledTextAr,
+    help: settings.installHelpTextAr,
+    ios: settings.installIosInstructionsAr,
+    android: settings.installAndroidInstructionsAr,
+  };
+
   const nav = [
     { id: "identity", label: labels.identity },
     { id: "colors", label: labels.colors },
@@ -396,15 +410,15 @@ export function MerchantEnrollmentCustomizer({
             <section className="space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
               <div><h4 className="font-semibold">{labels.install}</h4><p className="mt-1 text-sm text-secondary-text">{fr ? "Personnalisez le bouton et les consignes affichés sur la carte de fidélité du client." : "خصص الزر والتعليمات اللي يظهروا في بطاقة الحريف."}</p></div>
               <Toggle label={labels.showInstall} checked={settings.showInstallButton} onChange={(value) => update("showInstallButton", value)} />
-              <Field label={labels.installButton} value={settings.installButtonText} onChange={(value) => update("installButtonText", value)} />
-              <Field label={labels.installInstalled} value={settings.installInstalledText} onChange={(value) => update("installInstalledText", value)} />
-              <Field label={labels.installHelp} value={settings.installHelpText} onChange={(value) => update("installHelpText", value)} multiline />
-              <Field label={labels.installIos} value={settings.installIosInstructions} onChange={(value) => update("installIosInstructions", value)} multiline />
-              <Field label={labels.installAndroid} value={settings.installAndroidInstructions} onChange={(value) => update("installAndroidInstructions", value)} multiline />
+              <Field label={labels.installButton} value={installCopy.button} onChange={(value) => update(fr ? "installButtonText" : "installButtonTextAr", value)} />
+              <Field label={labels.installInstalled} value={installCopy.installed} onChange={(value) => update(fr ? "installInstalledText" : "installInstalledTextAr", value)} />
+              <Field label={labels.installHelp} value={installCopy.help} onChange={(value) => update(fr ? "installHelpText" : "installHelpTextAr", value)} multiline />
+              <Field label={labels.installIos} value={installCopy.ios} onChange={(value) => update(fr ? "installIosInstructions" : "installIosInstructionsAr", value)} multiline />
+              <Field label={labels.installAndroid} value={installCopy.android} onChange={(value) => update(fr ? "installAndroidInstructions" : "installAndroidInstructionsAr", value)} multiline />
               <div className="space-y-2 rounded-xl bg-muted/50 p-3">
                 <p className="text-xs font-semibold">{labels.installPreview}</p>
-                {settings.showInstallButton ? <div className="rounded-xl px-4 py-3 text-center text-sm font-semibold text-white shadow-sm" style={{ background: settings.brandColor, borderRadius: cornerRadius, fontFamily: settings.fontStyle === "classic" ? "Georgia, serif" : "inherit" }}>{settings.installButtonText || DEFAULT_MERCHANT_BRANDING.installButtonText}</div> : <p className="text-xs text-secondary-text">{fr ? "Le bouton est masqué." : "الزر مخفي."}</p>}
-                <p className="text-center text-xs text-secondary-text">{settings.installHelpText}</p>
+                {settings.showInstallButton ? <div className="rounded-xl px-4 py-3 text-center text-sm font-semibold text-white shadow-sm" style={{ background: settings.brandColor, borderRadius: cornerRadius, fontFamily: settings.fontStyle === "classic" ? "Georgia, serif" : "inherit" }}>{installCopy.button || (fr ? DEFAULT_MERCHANT_BRANDING.installButtonText : DEFAULT_MERCHANT_BRANDING.installButtonTextAr)}</div> : <p className="text-xs text-secondary-text">{fr ? "Le bouton est masqué." : "الزر مخفي."}</p>}
+                <p className="text-center text-xs text-secondary-text">{installCopy.help}</p>
               </div>
             </section>
           ) : null}
