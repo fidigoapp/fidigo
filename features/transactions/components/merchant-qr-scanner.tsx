@@ -119,7 +119,7 @@ export function MerchantQrScanner({ locale }: { locale: "fr" | "ar-TN" }) {
       <div>
         <p className="text-sm font-medium text-primary">{fr ? "Espace commerçant" : "فضاء التاجر"}</p>
         <h1 className="mt-1 text-2xl font-semibold">{fr ? "Scanner QR" : "مسح QR"}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{fr ? "Scannez le QR code de la carte Fidigo pour retrouver rapidement un client." : "امسح رمز QR متاع بطاقة Fidigo باش تلقى الحريف بسرعة."}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{fr ? "Scannez le QR code unique du client pour retrouver toutes ses cartes de fidélité." : "امسح رمز QR الموحّد متاع الحريف باش تلقى كل بطاقاتو."}</p>
       </div>
 
       <Card>
