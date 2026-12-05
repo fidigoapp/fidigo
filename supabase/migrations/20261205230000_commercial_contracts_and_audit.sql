@@ -34,7 +34,7 @@ create unique index subscription_invoices_period_unique_idx
 
 -- Preserve the original calendar anchor (e.g. the 31st) across short months.
 alter table public.tenant_subscriptions
-  add column if not exists billing_anchor_day smallint default extract(day from current_date)::smallint;
+  add column if not exists billing_anchor_day smallint;
 update public.tenant_subscriptions
    set billing_anchor_day = extract(day from starts_on)::smallint
  where billing_anchor_day is null;
