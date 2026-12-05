@@ -2,7 +2,7 @@ import { BellRing, CalendarClock, Megaphone, Send } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import type { Locale } from "@/lib/i18n/config";
-import { cancelMarketingCampaignAction, createMarketingCampaignAction } from "../actions/manage-marketing-campaigns";
+import { cancelMarketingCampaignAction, createMarketingCampaignAction, sendMarketingCampaignAction } from "../actions/manage-marketing-campaigns";
 
 type Campaign = {
   id: string;
@@ -105,7 +105,7 @@ export function MerchantMarketingCampaigns({ locale, campaigns, programs }: {
                 <p className="text-xs text-secondary-text">{campaign.scheduled_at ? (fr ? "Programmée le " : "مبرمجة في ") + new Date(campaign.scheduled_at).toLocaleString(fr ? "fr-FR" : "ar-TN") : new Date(campaign.created_at).toLocaleDateString(fr ? "fr-FR" : "ar-TN")}</p>
                 {campaign.total_recipients > 0 ? <p className="text-xs text-secondary-text">{campaign.delivered_count} {fr ? "délivrées ·" : "وصلوا ·"} {campaign.failed_count} {fr ? "échecs" : "فشل"}</p> : null}
               </div>
-              {campaign.status === "draft" || campaign.status === "scheduled" ? <form action={cancelMarketingCampaignAction}><input type="hidden" name="campaign_id" value={campaign.id} /><Button type="submit" variant="outline" size="sm">{fr ? "Annuler" : "إلغاء"}</Button></form> : null}
+              {campaign.status === "draft" || campaign.status === "scheduled" ? <div className="flex gap-2"><form action={sendMarketingCampaignAction}><input type="hidden" name="campaign_id" value={campaign.id} /><Button type="submit" size="sm" disabled={campaign.status !== "draft"}>{fr ? "Envoyer maintenant" : "ابعث توّة"}</Button></form><form action={cancelMarketingCampaignAction}><input type="hidden" name="campaign_id" value={campaign.id} /><Button type="submit" variant="outline" size="sm">{fr ? "Annuler" : "إلغاء"}</Button></form></div> : null}
             </article>
           ))}
         </CardContent>
