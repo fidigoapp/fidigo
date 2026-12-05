@@ -312,6 +312,7 @@ Les migrations doivent être appliquées dans l'ordre chronologique de leur pré
 | 9 | `20261205120000_reward_management.sql` | Modification et suppression contrôlée des récompenses |
 | 10 | `20261205130000_merchant_qr_card_lookup.sql` | Recherche sécurisée d'une carte à partir de son QR token |
 | 11 | `20261205140000_merchant_branding_settings.sql` | Préférences visuelles par commerce et stockage sécurisé des logos |
+| 12 | `20261205150000_public_customer_enrollment.sql` | Inscription publique, jeton de carte personnel et lecture publique limitée de la carte |
 
 ### Procédure d'application
 
@@ -392,3 +393,23 @@ Paramètres actuellement persistés :
 - Formulaire : demande facultative de l'e-mail et de la date de naissance.
 
 **Limite actuelle :** l'éditeur et son aperçu en direct sont disponibles dans les paramètres du commerçant. Le formulaire public d'inscription et la véritable carte du client ne sont pas encore reliés à ces réglages ; le lien/QR affiché reste une prévisualisation jusqu'à la livraison du parcours d'inscription autonome et de l'espace client réel. L'exécution de la migration dans Supabase est obligatoire avant d'enregistrer ces paramètres.
+
+
+## 16. Inscription publique et carte client personnelle
+
+La migration `20261205150000_public_customer_enrollment.sql` active les fonctions publiques suivantes :
+
+- `public_get_enrollment_config(p_slug)` : retourne uniquement les informations publiques d'un commerce actif ayant explicitement activé l'inscription.
+- `public_register_customer(...)` : vérifie les champs et les options du formulaire, puis crée atomiquement le client et sa carte avec deux jetons UUID distincts.
+- `public_get_loyalty_card(p_public_token)` : retourne les seules données nécessaires à l'affichage de la carte correspondant au jeton personnel.
+
+Le QR de la carte contient toujours le `qr_token` technique utilisé par le scanner commerçant. Le lien personnel du client utilise `public_token`, aléatoire et distinct, afin de ne pas exposer le jeton de scan dans l'URL de la carte.
+
+**Sécurité et limites à connaître avant lancement :**
+- Le lien de carte est un secret de type *bearer link* : toute personne qui le possède peut consulter la carte. Le client doit le conserver et éviter de le partager.
+- Le numéro de téléphone n'est pas vérifié par SMS dans cette livraison. Un OTP nécessitera un fournisseur SMS Supabase configuré et testé.
+- La protection anti-automatisation / limitation de débit doit être activée au niveau de l'hébergement ou d'un service dédié avant d'ouvrir largement l'inscription publique.
+- Les fonctions publiques ne permettent pas de lire les listes clients ni les données personnelles complètes d'un commerce.
+- L'inscription est refusée si le commerce est inactif, si le programme n'est pas actif ou si le commerçant n'a pas activé l'inscription publique.
+
+Appliquer les migrations dans l'ordre : branding settings (#11), puis inscription publique (#12). Les fonctions publiques ne sont pas opérationnelles tant que la migration #12 n'a pas été exécutée dans le projet Supabase.
