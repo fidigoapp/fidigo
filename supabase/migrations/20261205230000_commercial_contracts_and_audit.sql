@@ -555,6 +555,138 @@ $$;
 revoke all on function public.admin_record_subscription_payment(uuid,uuid,numeric,text,text,text,timestamptz) from public, anon;
 grant execute on function public.admin_record_subscription_payment(uuid,uuid,numeric,text,text,text,timestamptz) to authenticated;
 
+
+-- Observable, recoverable daily invoice generation with per-merchant isolation.
+create table if not exists public.commercial_invoice_generation_runs (
+  id uuid primary key default gen_random_uuid(),
+  status text not null check (status in ('running','completed','partial')),
+  started_at timestamptz not null default now(),
+  finished_at timestamptz,
+  merchants_checked integer not null default 0,
+  invoices_created integer not null default 0,
+  merchants_failed integer not null default 0,
+  summary text
+);
+create index if not exists commercial_invoice_generation_runs_started_idx
+  on public.commercial_invoice_generation_runs (started_at desc);
+alter table public.commercial_invoice_generation_runs enable row level security;
+revoke all on public.commercial_invoice_generation_runs from anon, authenticated;
+create policy "Platform admins read invoice generation runs"
+  on public.commercial_invoice_generation_runs for select to authenticated
+  using (public.is_platform_admin());
+grant select on public.commercial_invoice_generation_runs to authenticated;
+
+create or replace function public.generate_due_subscription_invoices()
+returns integer
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $
+declare
+  v_run_id uuid;
+  v_today date := (now() at time zone 'Africa/Tunis')::date;
+  v_subscription record;
+  v_latest_end date;
+  v_next_start date;
+  v_period_end date;
+  v_invoice_id uuid;
+  v_created integer := 0;
+  v_checked integer := 0;
+  v_failed integer := 0;
+  v_existing boolean;
+  v_cancelled boolean;
+  v_error_message text;
+  v_error_code text;
+begin
+  insert into public.commercial_invoice_generation_runs(status)
+  values ('running') returning id into v_run_id;
+
+  for v_subscription in
+    select subscription.tenant_id, subscription.starts_on, subscription.billing_interval
+      from public.tenant_subscriptions subscription
+      join public.subscription_offers offer on offer.id = subscription.offer_id
+      join public.tenants tenant on tenant.id = subscription.tenant_id
+     where subscription.status = 'active'
+       and offer.is_active = true
+       and tenant.status = 'active'
+     order by subscription.tenant_id
+     for update of subscription
+  loop
+    v_checked := v_checked + 1;
+    begin
+      select max(invoice.period_end)
+        into v_latest_end
+        from public.subscription_invoices invoice
+       where invoice.tenant_id = v_subscription.tenant_id;
+
+      v_next_start := coalesce(v_latest_end + 1, v_subscription.starts_on);
+
+      while v_next_start <= v_today loop
+        v_period_end := public.subscription_period_end(v_next_start, v_subscription.billing_interval);
+
+        select exists (
+          select 1 from public.subscription_invoices invoice
+           where invoice.tenant_id = v_subscription.tenant_id
+             and invoice.period_start = v_next_start
+             and invoice.period_end = v_period_end
+        ), exists (
+          select 1 from public.subscription_invoices invoice
+           where invoice.tenant_id = v_subscription.tenant_id
+             and invoice.period_start = v_next_start
+             and invoice.period_end = v_period_end
+             and invoice.status = 'cancelled'
+        ) into v_existing, v_cancelled;
+
+        if v_cancelled then
+          insert into public.commercial_operation_logs (
+            tenant_id, action, outcome, entity_type, message, reason_code, details
+          ) values (
+            v_subscription.tenant_id, 'invoice.generation_skipped', 'review',
+            'invoice_period', 'Génération ignorée : une facture annulée réserve déjà cette période.',
+            'CANCELLED_PERIOD_RESERVED',
+            jsonb_build_object('period_start', v_next_start, 'period_end', v_period_end, 'run_id', v_run_id)
+          );
+        elsif not v_existing then
+          v_invoice_id := public.create_subscription_invoice_internal(
+            v_subscription.tenant_id, v_next_start, v_period_end, 'recurring', null
+          );
+          if v_invoice_id is not null then
+            v_created := v_created + 1;
+          end if;
+        end if;
+
+        v_next_start := v_period_end + 1;
+      end loop;
+    exception when others then
+      get stacked diagnostics v_error_message = message_text, v_error_code = returned_sqlstate;
+      v_failed := v_failed + 1;
+      insert into public.commercial_operation_logs (
+        tenant_id, action, outcome, entity_type, reason_code, message, details
+      ) values (
+        v_subscription.tenant_id, 'invoice.generation_failed', 'system_error',
+        'invoice_generation', v_error_code, left(v_error_message, 1000),
+        jsonb_build_object('run_id', v_run_id, 'sqlstate', v_error_code)
+      );
+    end;
+  end loop;
+
+  update public.commercial_invoice_generation_runs
+     set status = case when v_failed > 0 then 'partial' else 'completed' end,
+         finished_at = now(),
+         merchants_checked = v_checked,
+         invoices_created = v_created,
+         merchants_failed = v_failed,
+         summary = case when v_failed > 0
+           then format('%s commerce(s) en erreur', v_failed)
+           else 'Génération terminée sans erreur' end
+   where id = v_run_id;
+
+  return v_created;
+end;
+$;
+revoke all on function public.generate_due_subscription_invoices() from public, anon, authenticated;
+grant execute on function public.generate_due_subscription_invoices() to postgres;
+
 -- Custom offer creation and first assignment must commit or roll back together.
 create or replace function public.admin_upsert_and_assign_custom_subscription_offer(
   p_offer_id uuid,
