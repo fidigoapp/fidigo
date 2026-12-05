@@ -293,6 +293,19 @@ export async function getMerchantDashboardData(
 }
 
 
+export type MerchantCustomerProgramCard = {
+  cardId: string;
+  programId: string;
+  programName: string;
+  programType: "points" | "stamps";
+  pointsBalance: number;
+  stampsBalance: number;
+  stampsTarget: number;
+  cardStatus: string;
+  programStatus: string;
+  rewards: { id: string; name: string; description: string | null; pointsCost: number | null; stampsCost: number | null }[];
+};
+
 export type MerchantCustomerItem = {
   id: string;
   fullName: string;
@@ -302,6 +315,7 @@ export type MerchantCustomerItem = {
   pointsBalance: number;
   stampsBalance: number;
   cardStatus: string | null;
+  cards: MerchantCustomerProgramCard[];
 };
 
 export type MerchantCustomerPage = {
@@ -391,30 +405,75 @@ export async function getMerchantCustomersPage(
   if (error || !customers?.length) return { items: [], total: count ?? 0, page, pageSize };
 
   const customerIds = customers.map((customer) => customer.id);
-  const { data: cards } = await context.supabase
+  const { data: cards, error: cardsError } = await context.supabase
     .from("loyalty_cards")
-    .select("id, customer_id, qr_token, points_balance, stamps_balance, status")
+    .select("id, customer_id, qr_token, points_balance, stamps_balance, status, loyalty_program_id")
     .eq("tenant_id", context.tenantId)
     .in("customer_id", customerIds)
     .order("created_at", { ascending: false });
+  if (cardsError) return { items: [], total: count ?? 0, page, pageSize };
 
-  const latestCardByCustomer = new Map<string, NonNullable<typeof cards>[number]>();
+  const programIds = [...new Set((cards ?? []).map((card) => card.loyalty_program_id))];
+  const [programsResult, rewardsResult] = await Promise.all([
+    programIds.length
+      ? context.supabase.from("loyalty_programs").select("id, name, program_type, stamps_target, lifecycle_status, transition_ends_at").eq("tenant_id", context.tenantId).in("id", programIds)
+      : Promise.resolve({ data: [], error: null }),
+    programIds.length
+      ? context.supabase.from("rewards").select("id, name, description, points_cost, stamps_cost, loyalty_program_id").eq("tenant_id", context.tenantId).in("loyalty_program_id", programIds).eq("is_active", true)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+  if (programsResult.error || rewardsResult.error) return { items: [], total: count ?? 0, page, pageSize };
+
+  const programById = new Map((programsResult.data ?? []).map((program) => [program.id, program]));
+  const rewardsByProgram = new Map<string, NonNullable<typeof rewardsResult.data>>();
+  for (const reward of rewardsResult.data ?? []) {
+    const current = rewardsByProgram.get(reward.loyalty_program_id) ?? [];
+    current.push(reward);
+    rewardsByProgram.set(reward.loyalty_program_id, current);
+  }
+  const cardsByCustomer = new Map<string, NonNullable<typeof cards>>();
   for (const card of cards ?? []) {
-    if (!latestCardByCustomer.has(card.customer_id)) latestCardByCustomer.set(card.customer_id, card);
+    const current = cardsByCustomer.get(card.customer_id) ?? [];
+    current.push(card);
+    cardsByCustomer.set(card.customer_id, current);
   }
 
   return {
     items: customers.map((customer) => {
-      const card = latestCardByCustomer.get(customer.id);
+      const customerCards = cardsByCustomer.get(customer.id) ?? [];
+      const latestCard = customerCards[0];
+      const mappedCards = customerCards.flatMap((card) => {
+        const program = programById.get(card.loyalty_program_id);
+        if (!program) return [];
+        return [{
+          cardId: card.id,
+          programId: program.id,
+          programName: program.name,
+          programType: program.program_type as "points" | "stamps",
+          pointsBalance: card.points_balance,
+          stampsBalance: card.stamps_balance,
+          stampsTarget: program.stamps_target,
+          cardStatus: card.status,
+          programStatus: program.lifecycle_status,
+          rewards: (rewardsByProgram.get(program.id) ?? []).map((reward) => ({
+            id: reward.id,
+            name: reward.name,
+            description: reward.description,
+            pointsCost: reward.points_cost,
+            stampsCost: reward.stamps_cost,
+          })),
+        }];
+      });
       return {
         id: customer.id,
         fullName: customer.full_name,
         phone: customer.phone,
-        cardId: card?.id ?? null,
-        qrToken: customer.qr_token ?? card?.qr_token ?? null,
-        pointsBalance: card?.points_balance ?? 0,
-        stampsBalance: card?.stamps_balance ?? 0,
-        cardStatus: card?.status ?? null,
+        cardId: latestCard?.id ?? null,
+        qrToken: customer.qr_token ?? latestCard?.qr_token ?? null,
+        pointsBalance: latestCard?.points_balance ?? 0,
+        stampsBalance: latestCard?.stamps_balance ?? 0,
+        cardStatus: latestCard?.status ?? null,
+        cards: mappedCards,
       };
     }),
     total: count ?? 0,
