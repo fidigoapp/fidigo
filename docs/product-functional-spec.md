@@ -247,3 +247,8 @@ Les insertions et mises à jour de factures et de paiements alimentent automatiq
 ### Désactivation d'une offre et contrats existants
 
 La désactivation d'une offre signifie qu'elle n'est plus disponible pour les nouvelles affectations. Elle ne suspend pas les droits ni la facturation des commerces déjà engagés sur cette offre. La modification ou l'arrêt d'un abonnement existant doit passer par une opération explicite, historisée et auditée. Cette règle évite qu'une action sur le catalogue coupe accidentellement le service d'un client existant.
+
+
+### Configuration initiale du programme par le commerçant
+
+La création du commerce par le Super Admin crée un programme initial avec des valeurs par défaut techniques. Lors de sa première connexion, le commerçant peut configurer le nom du programme, choisir points ou tampons, définir les paramètres et décrire la récompense. Le changement de type est bloqué dès qu'une carte client a été émise afin de préserver les soldes. La gestion complète de plusieurs programmes et l'inscription d'un même client à plusieurs programmes restent une évolution distincte à finaliser ; la présence de plusieurs lignes dans le schéma ne signifie pas que tous les parcours UI multi-programmes sont déjà disponibles.
