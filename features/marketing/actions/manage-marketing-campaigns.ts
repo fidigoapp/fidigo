@@ -9,7 +9,16 @@ export async function createMarketingCampaignAction(formData: FormData) {
   const targetUrl = String(formData.get("target_url") ?? "").trim();
   const scheduleValue = String(formData.get("scheduled_at") ?? "").trim();
   const timezoneOffset = Number(formData.get("timezone_offset") ?? 0);
-  const programIds = formData.getAll("program_ids").map(String).filter((value) => /^[0-9a-f-]{36}$/i.test(value));
+  const programIds = [...new Set(formData.getAll("program_ids").map(String).filter((value) => /^[0-9a-f-]{36}$/i.test(value)))];
+  const customerIds = [...new Set(formData.getAll("customer_ids").map(String).filter((value) => /^[0-9a-f-]{36}$/i.test(value)))];
+  const inactiveDaysValue = String(formData.get("inactive_days") ?? "").trim();
+  const minPointsValue = String(formData.get("min_points") ?? "").trim();
+  const maxPointsValue = String(formData.get("max_points") ?? "").trim();
+  const birthdayDaysValue = String(formData.get("birthday_within_days") ?? "").trim();
+  const inactiveDays = inactiveDaysValue ? Number(inactiveDaysValue) : null;
+  const minPoints = minPointsValue ? Number(minPointsValue) : null;
+  const maxPoints = maxPointsValue ? Number(maxPointsValue) : null;
+  const birthdayWithinDays = birthdayDaysValue ? Number(birthdayDaysValue) : null;
 
   if (title.length < 2 || title.length > 80 || message.length < 2 || message.length > 240) {
     throw new Error("Le titre doit contenir 2 à 80 caractères et le message 2 à 240 caractères.");
@@ -17,6 +26,11 @@ export async function createMarketingCampaignAction(formData: FormData) {
   if (targetUrl && (!targetUrl.startsWith("https://") || targetUrl.length > 2048)) {
     throw new Error("Le lien de destination doit être une URL HTTPS valide.");
   }
+  if (inactiveDays !== null && (!Number.isInteger(inactiveDays) || inactiveDays < 1 || inactiveDays > 3650)) throw new Error("Délai d’inactivité invalide.");
+  if (minPoints !== null && (!Number.isInteger(minPoints) || minPoints < 0 || minPoints > 10000000)) throw new Error("Solde minimum invalide.");
+  if (maxPoints !== null && (!Number.isInteger(maxPoints) || maxPoints < 0 || maxPoints > 10000000)) throw new Error("Solde maximum invalide.");
+  if (minPoints !== null && maxPoints !== null && minPoints > maxPoints) throw new Error("Le minimum de points doit être inférieur ou égal au maximum.");
+  if (birthdayWithinDays !== null && (!Number.isInteger(birthdayWithinDays) || birthdayWithinDays < 0 || birthdayWithinDays > 30)) throw new Error("Période d’anniversaire invalide.");
   if (!Number.isInteger(timezoneOffset) || timezoneOffset < -840 || timezoneOffset > 840) {
     throw new Error("Fuseau horaire invalide.");
   }
@@ -31,7 +45,14 @@ export async function createMarketingCampaignAction(formData: FormData) {
     p_title: title,
     p_message: message,
     p_target_url: targetUrl || null,
-    p_audience_filter: { program_ids: programIds },
+    p_audience_filter: {
+      program_ids: programIds,
+      customer_ids: customerIds,
+      ...(inactiveDays !== null ? { inactive_days: inactiveDays } : {}),
+      ...(minPoints !== null ? { min_points: minPoints } : {}),
+      ...(maxPoints !== null ? { max_points: maxPoints } : {}),
+      ...(birthdayWithinDays !== null ? { birthday_within_days: birthdayWithinDays } : {}),
+    },
     p_scheduled_at: scheduledAt?.toISOString() ?? null,
     p_campaign_id: null,
   });
