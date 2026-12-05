@@ -46,7 +46,8 @@ create policy "Active merchants upload own branding assets"
   with check (
     bucket_id = 'merchant-branding'
     and (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-    and public.is_active_tenant_member(((storage.foldername(name))[1])::uuid)
+    and public.is_active_tenant_member(
+      case when (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
   );
 
 drop policy if exists "Active merchants update own branding assets" on storage.objects;
@@ -70,6 +71,87 @@ create policy "Active merchants delete own branding assets"
     bucket_id = 'merchant-branding'
     and (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
     and public.is_active_tenant_member(((storage.foldername(name))[1])::uuid)
+  );
+
+commit;
+
+        then ((storage.foldername(name))[1])::uuid
+        else null
+      end
+    )
+  );
+
+drop policy if exists "Active merchants update own branding assets" on storage.objects;
+create policy "Active merchants update own branding assets"
+  on storage.objects for update to authenticated
+  using (
+    bucket_id = 'merchant-branding'
+    and (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+    and public.is_active_tenant_member(
+      case when (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
+  )
+  with check (
+    bucket_id = 'merchant-branding'
+    and (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+    and public.is_active_tenant_member(((storage.foldername(name))[1])::uuid)
+  );
+
+drop policy if exists "Active merchants delete own branding assets" on storage.objects;
+create policy "Active merchants delete own branding assets"
+  on storage.objects for delete to authenticated
+  using (
+    bucket_id = 'merchant-branding'
+    and (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+    and public.is_active_tenant_member(((storage.foldername(name))[1])::uuid)
+  );
+
+commit;
+
+        then ((storage.foldername(name))[1])::uuid
+        else null
+      end
+    )
+  )
+  with check (
+    bucket_id = 'merchant-branding'
+    and (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+    and public.is_active_tenant_member(
+      case when (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
+  );
+
+drop policy if exists "Active merchants delete own branding assets" on storage.objects;
+create policy "Active merchants delete own branding assets"
+  on storage.objects for delete to authenticated
+  using (
+    bucket_id = 'merchant-branding'
+    and (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+    and public.is_active_tenant_member(((storage.foldername(name))[1])::uuid)
+  );
+
+commit;
+
+        then ((storage.foldername(name))[1])::uuid
+        else null
+      end
+    )
+  );
+
+drop policy if exists "Active merchants delete own branding assets" on storage.objects;
+create policy "Active merchants delete own branding assets"
+  on storage.objects for delete to authenticated
+  using (
+    bucket_id = 'merchant-branding'
+    and (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+    and public.is_active_tenant_member(
+      case when (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
+  );
+
+commit;
+
+        then ((storage.foldername(name))[1])::uuid
+        else null
+      end
+    )
   );
 
 commit;
