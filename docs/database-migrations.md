@@ -494,8 +494,25 @@ Ajoute trois RPC réservées aux membres authentifiés ayant le rôle propriéta
 Les identifiants de commerce ne sont jamais fournis par le navigateur comme preuve d'autorisation. Chaque RPC résout le commerce depuis l'adhésion active. La migration ne doit être exécutée qu'une fois, après la migration 23.
 
 
-### 25. Cycle de vie et versions des programmes — spécification en cours
+### 25. Familles, versions et transition des programmes
 
-**Document de référence :** [loyalty-program-lifecycle.md](loyalty-program-lifecycle.md).
+**Fichier :** `20261206130000_loyalty_program_lifecycle_versions.sql`
 
-La migration de cycle de vie devra être ajoutée après vérification de l'état réel des migrations 21 à 24. Elle devra introduire le modèle famille/version, les états actif/en transition/clôturé, les dates de transition, les RPC sécurisées de versionnement et de clôture, la mise à jour des flux d'inscription et des opérations, ainsi que la clôture planifiée idempotente. Ne pas exécuter de SQL de cycle de vie avant la publication d'une migration dédiée et sa revue. Cette entrée documente la cible fonctionnelle, pas une migration déjà disponible.
+- Ajoute l'identifiant de famille, le numéro de version, l'état de cycle de vie, l'acceptation des nouvelles adhésions et la date de fin de transition.
+- Les programmes existants deviennent chacun la version 1 de leur propre famille.
+- Le quota de programmes compte désormais les familles distinctes ; créer une nouvelle version ne consomme pas un emplacement supplémentaire.
+- `merchant_create_loyalty_program_version(...)` verrouille l'ancienne version, la place en transition, crée la suivante et copie les récompenses uniquement si le mode points/tampons reste identique. Un changement de mode exige de redéfinir les récompenses.
+- `merchant_start_loyalty_program_closure(...)` lance une transition de 1 à 90 jours (30 par défaut).
+- Une tâche pg_cron clôture les transitions échues toutes les cinq minutes. Un trigger sur les transactions refuse aussi les opérations après la date limite, même si le job est retardé.
+- Un trigger interdit de modifier en place les règles principales d'une version qui possède des cartes ou récompenses ; il faut créer une nouvelle version.
+
+### 26. Inscription sur la version courante
+
+**Fichier :** `20261206140000_current_program_version_enrollment.sql`
+
+- Les inscriptions publiques et les ajouts manuels choisissent uniquement une version active qui accepte les nouvelles adhésions, en privilégiant la plus récente.
+- La création de récompense cible la version courante.
+- La consultation de carte expose le numéro de version, l'état et la date de transition.
+- La désactivation/réactivation manuelle est synchronisée avec l'état de cycle de vie et interdit de réactiver une ancienne version lorsqu'une autre version de la même famille est active.
+
+**Ordre :** migration 26 après migration 25, elle-même après les migrations 21 à 24. Ne pas appliquer avant d'avoir confirmé l'état réel de ces migrations dans Supabase.
