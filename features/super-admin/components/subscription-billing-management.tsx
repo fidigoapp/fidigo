@@ -113,6 +113,8 @@ export function SubscriptionBillingManagement({
   const [offerFilter, setOfferFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [selectedMerchantId, setSelectedMerchantId] = useState<string | null>(null);
+  const [selectedOverdueInvoiceId, setSelectedOverdueInvoiceId] = useState<string | null>(null);
+  const [showOverdueModal, setShowOverdueModal] = useState(false);
   const [openPaymentFor, setOpenPaymentFor] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState("");
@@ -169,6 +171,7 @@ export function SubscriptionBillingManagement({
   }), [merchants, search, offerFilter, statusFilter, today]);
 
   const selectedMerchant = merchants.find((merchant) => merchant.id === selectedMerchantId) ?? null;
+  const selectedOverdueInvoice = selectedMerchant?.invoices.find((invoice) => invoice.id === selectedOverdueInvoiceId) ?? null;
   const activeCount = merchants.filter((merchant) => merchant.subscription_status === "active").length;
   const unpaidCount = merchants.reduce((count, merchant) => count + merchant.invoices.filter((invoice) => ["pending", "partial"].includes(invoice.status)).length, 0);
   const overdueInvoices = merchants.flatMap((merchant) => merchant.invoices.filter((invoice) => invoiceStatus(invoice) === "overdue").map((invoice) => ({ merchant, invoice, remaining: remainingAmount(invoice), days: daysLate(invoice) }))).sort((a, b) => b.days - a.days);
@@ -238,10 +241,89 @@ export function SubscriptionBillingManagement({
               <div><p className="text-[10px] text-slate-400">Montant facture</p><p className="text-sm font-semibold">{money(invoice.total_amount)} TND</p></div>
               <div><p className="text-[10px] text-slate-400">Déjà payé</p><p className="text-sm font-semibold">{money(paidAmount(invoice))} TND</p></div>
               <div><p className="text-[10px] text-slate-400">Reste · échéance</p><p className="text-sm font-bold text-rose-700">{money(remaining)} TND</p><p className="text-xs text-slate-500">{date(invoice.due_date)} · {days} j de retard</p></div>
-              <button type="button" onClick={() => { setSelectedMerchantId(merchant.id); setOpenPaymentFor(invoice.id); setFeedback(""); setScrollToDetails(true); }} className="inline-flex h-9 items-center justify-center rounded-lg border border-rose-200 px-3 text-xs font-semibold text-rose-700 hover:bg-rose-50">Voir le détail</button>
+              <button type="button" onClick={() => { setSelectedMerchantId(merchant.id); setSelectedOverdueInvoiceId(invoice.id); setOpenPaymentFor(invoice.id); setFeedback(""); setShowOverdueModal(true); }} className="inline-flex h-9 items-center justify-center rounded-lg border border-rose-200 px-3 text-xs font-semibold text-rose-700 hover:bg-rose-50">Voir le détail</button>
             </article>)}
           </div>}
         </section>
+      ) : null}
+
+      {showOverdueModal && selectedMerchant && selectedOverdueInvoice ? (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowOverdueModal(false); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="overdue-modal-title" className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
+            <header className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-slate-100 bg-white/95 p-5 backdrop-blur">
+              <div className="min-w-0">
+                <p className="text-xs font-bold uppercase tracking-wider text-rose-600">Alerte de paiement · {daysLate(selectedOverdueInvoice)} jour(s) de retard</p>
+                <h2 id="overdue-modal-title" className="mt-1 text-xl font-bold text-slate-950">{selectedMerchant.name}</h2>
+                <p className="mt-1 text-sm text-slate-500">Détail du commerce et de l’échéance impayée</p>
+              </div>
+              <button type="button" aria-label="Fermer" onClick={() => setShowOverdueModal(false)} className="grid size-9 shrink-0 place-items-center rounded-lg border border-slate-200 text-xl text-slate-500 hover:bg-slate-50">×</button>
+            </header>
+            <div className="space-y-5 p-5">
+              <section>
+                <h3 className="mb-3 text-sm font-bold text-slate-900">Informations du commerce</h3>
+                <div className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2">
+                  <Info label="Commerce" value={selectedMerchant.name} />
+                  <Info label="Référence du commerce" value={selectedMerchant.id} />
+                  <Info label="Offre" value={selectedMerchant.offer_name ?? "Aucune offre"} />
+                  <Info label="Périodicité" value={selectedMerchant.billing_interval === "annual" ? "Annuelle" : "Mensuelle"} />
+                  <Info label="Statut de l’abonnement" value={selectedMerchant.subscription_status === "active" ? "Actif" : selectedMerchant.subscription_status === "suspended" ? "Suspendu" : "Non attribué"} />
+                  <Info label="Début de l’abonnement" value={selectedMerchant.starts_on ? date(selectedMerchant.starts_on) : "Non renseigné"} />
+                  <div className="sm:col-span-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">
+                    Numéro de téléphone : non disponible dans les données actuellement chargées pour cette fiche commerce. Aucun numéro n’est affiché pour éviter une information erronée.
+                  </div>
+                </div>
+              </section>
+
+              <section>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-bold text-slate-900">Détail de l’échéance</h3>
+                  <span className="rounded-full bg-rose-100 px-3 py-1 text-xs font-bold text-rose-700">En retard de {daysLate(selectedOverdueInvoice)} jour(s)</span>
+                </div>
+                <div className="rounded-xl border border-rose-200 bg-rose-50/50 p-4">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <Info label="Offre facturée" value={selectedOverdueInvoice.offer_name} />
+                    <Info label="Facture" value={selectedOverdueInvoice.id} />
+                    <Info label="Période facturée" value={date(selectedOverdueInvoice.period_start) + " – " + date(selectedOverdueInvoice.period_end)} />
+                    <Info label="Date limite de paiement" value={date(selectedOverdueInvoice.due_date)} />
+                  </div>
+                  <div className="mt-4 grid grid-cols-1 gap-3 border-t border-rose-200 pt-4 sm:grid-cols-3">
+                    <Amount label="Montant initial" value={money(selectedOverdueInvoice.total_amount) + " TND"} />
+                    <Amount label="Déjà payé" value={money(paidAmount(selectedOverdueInvoice)) + " TND"} />
+                    <div><p className="text-[10px] font-semibold text-rose-700">Reste à payer</p><p className="mt-0.5 text-xl font-bold tabular-nums text-rose-700">{money(remainingAmount(selectedOverdueInvoice))} TND</p></div>
+                  </div>
+                </div>
+              </section>
+
+              <section>
+                <h3 className="mb-3 text-sm font-bold text-slate-900">Historique des paiements</h3>
+                {selectedOverdueInvoice.payments.length === 0 ? <p className="rounded-lg bg-slate-50 p-4 text-sm text-slate-500">Aucun paiement enregistré pour cette échéance.</p> : <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 px-4">
+                  {selectedOverdueInvoice.payments.map((payment) => <div key={payment.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+                    <div><p className="font-semibold text-slate-800">{money(payment.amount)} TND · {payment.payment_method === "cash" ? "Espèces" : "Virement bancaire"}</p><p className="text-xs text-slate-500">{date(payment.received_at.slice(0, 10))}{payment.reference ? " · " + payment.reference : ""}</p></div>
+                    <span className={"rounded-full px-2 py-1 text-xs font-semibold " + (payment.status === "confirmed" ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500")}>{payment.status === "confirmed" ? "Confirmé" : "Annulé"}</span>
+                  </div>)}
+                </div>}
+              </section>
+
+              {remainingAmount(selectedOverdueInvoice) > 0 && selectedOverdueInvoice.status !== "cancelled" ? (
+                <section className="rounded-xl border border-blue-200 bg-blue-50/50 p-4">
+                  <h3 className="mb-3 text-sm font-bold text-slate-900">Enregistrer un règlement</h3>
+                  <form onSubmit={(event) => submitAction(event, recordSubscriptionPaymentAction, selectedOverdueInvoice.id)} className="grid gap-3 sm:grid-cols-2">
+                    <input type="hidden" name="invoiceId" value={selectedOverdueInvoice.id} />
+                    <label className={labelClass}>Montant à recevoir (TND)<input className={inputClass} type="number" name="amount" min="0.001" max={remainingAmount(selectedOverdueInvoice).toFixed(3)} step="0.001" defaultValue={remainingAmount(selectedOverdueInvoice).toFixed(3)} required /></label>
+                    <label className={labelClass}>Mode de paiement<select className={inputClass} name="paymentMethod" defaultValue="cash"><option value="cash">Espèces</option><option value="bank_transfer">Virement bancaire</option></select></label>
+                    <label className={labelClass}>Date de réception<input className={inputClass} type="datetime-local" name="receivedAt" /></label>
+                    <label className={labelClass}>Référence / reçu<input className={inputClass} name="reference" maxLength={160} /></label>
+                    <label className={labelClass + " sm:col-span-2"}>Note interne<input className={inputClass} name="note" maxLength={1000} /></label>
+                    <div className="flex justify-end gap-2 sm:col-span-2">
+                      <button type="button" onClick={() => setShowOverdueModal(false)} className="h-10 rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-600">Fermer</button>
+                      <button disabled={busy} className="h-10 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white disabled:opacity-50">{busy ? t.loading : "Enregistrer le paiement"}</button>
+                    </div>
+                  </form>
+                </section>
+              ) : <p className="rounded-lg bg-emerald-50 p-4 text-sm font-medium text-emerald-800">Cette échéance est intégralement réglée ou annulée.</p>}
+            </div>
+          </section>
+        </div>
       ) : null}
 
       {feedback ? <p role="status" className="rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-800">{feedback}</p> : null}
@@ -329,6 +411,9 @@ function Metric({ label, value, icon }: { label: string; value: number; icon: Re
 }
 function MoneyMetric({ label, value, danger = false }: { label: string; value: string; danger?: boolean }) {
   return <div className={"rounded-xl border p-4 " + (danger ? "border-rose-200 bg-rose-50" : "border-slate-200 bg-white")}><p className={"text-xs " + (danger ? "text-rose-700" : "text-slate-500")}>{label}</p><p className={"mt-1 text-xl font-bold tabular-nums " + (danger ? "text-rose-700" : "text-slate-950")}>{value}</p></div>;
+}
+function Info({ label, value }: { label: string; value: string }) {
+  return <div className="min-w-0"><p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{label}</p><p className="mt-1 break-words text-sm font-semibold text-slate-800">{value}</p></div>;
 }
 function Amount({ label, value }: { label: string; value: string }) {
   return <div><p className="text-[10px] text-slate-400">{label}</p><p className="mt-0.5 text-sm font-semibold tabular-nums text-slate-900">{value}</p></div>;
