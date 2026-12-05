@@ -91,12 +91,18 @@ async function SubscriptionBillingContent({ params }: PageProps) {
   });
 
   const merchantNames = new Map((tenantRows ?? []).map((tenant) => [tenant.id, tenant.name]));
+  const actorIds = [...new Set((operationLogRows ?? []).map((log) => log.actor_user_id).filter((id): id is string => Boolean(id)))];
+  const { data: actorRows } = actorIds.length > 0
+    ? await supabase.from("profiles").select("id,display_name").in("id", actorIds)
+    : { data: [] };
+  const actorNames = new Map((actorRows ?? []).map((actor) => [actor.id, actor.display_name]));
   const generationRuns = (generationRunRows ?? []).map((run) => ({ ...run, status: run.status as "running" | "completed" | "partial" }));
   const operationLogs = (operationLogRows ?? []).map((log) => ({
     ...log,
     outcome: log.outcome as "ok" | "ko" | "review" | "system_error",
     details: (log.details ?? {}) as Record<string, unknown>,
     tenant_name: log.tenant_id ? merchantNames.get(log.tenant_id) ?? null : null,
+    actor_name: log.actor_user_id ? actorNames.get(log.actor_user_id) ?? null : null,
   }));
 
   const t = getAdminDictionary(locale);
