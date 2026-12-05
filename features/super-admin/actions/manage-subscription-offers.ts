@@ -104,3 +104,32 @@ export async function deleteSubscriptionOfferAction(offerId: string): Promise<Of
   revalidatePath("/ar-TN/super-admin/offers");
   return { success: true, message: "Offre supprimée." };
 }
+
+export async function assignSubscriptionOfferAction(formData: FormData): Promise<OfferActionResult> {
+  if (!(await isPlatformAdmin())) return { success: false, message: "Accès refusé." };
+
+  const tenantId = String(formData.get("tenantId") ?? "").trim();
+  const offerId = String(formData.get("offerId") ?? "").trim();
+  const billingInterval = String(formData.get("billingInterval") ?? "monthly");
+  if (!uuidPattern.test(tenantId) || !uuidPattern.test(offerId)) {
+    return { success: false, message: "Commerce ou offre invalide." };
+  }
+  if (billingInterval !== "monthly" && billingInterval !== "annual") {
+    return { success: false, message: "Période de facturation invalide." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_assign_subscription_offer", {
+    p_tenant_id: tenantId,
+    p_offer_id: offerId,
+    p_billing_interval: billingInterval,
+  });
+  if (error) {
+    console.error("[Fidigo] Assign subscription offer failed:", error);
+    return { success: false, message: error.message || "Impossible d'affecter cette offre." };
+  }
+
+  revalidatePath("/fr/super-admin/offers");
+  revalidatePath("/ar-TN/super-admin/offers");
+  return { success: true, message: "Offre affectée au commerce." };
+}
