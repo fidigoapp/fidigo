@@ -123,8 +123,9 @@ export function MerchantMarketingCampaigns({ locale, campaigns, programs, custom
       {open ? <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-6" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
         <section role="dialog" aria-modal="true" aria-labelledby="campaign-modal-title" className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl">
           <header className="flex items-start justify-between border-b border-border p-5"><div><h2 id="campaign-modal-title" className="text-lg font-semibold">{fr ? "Créer une campagne" : "إنشاء حملة"}</h2><p className="mt-1 text-sm text-secondary-text">{fr ? "Définissez le message, la cible et la date d'envoi." : "حدّد الرسالة والفئة ووقت الإرسال."}</p></div><Button type="button" variant="ghost" size="icon" onClick={() => setOpen(false)} aria-label={fr ? "Fermer" : "إغلاق"}><X className="size-4" /></Button></header>
-          <form action={createMarketingCampaignAction} onSubmit={() => setOpen(false)} className="min-h-0 space-y-5 overflow-y-auto p-5">
+          <form action={async (formData) => { await createMarketingCampaignAction(formData); setOpen(false); }} className="min-h-0 space-y-5 overflow-y-auto p-5">
             <input type="hidden" name="timezone_offset" value={timezoneOffset} />
+            {selectedCustomerIds.map((id) => <input key={id} type="hidden" name="customer_ids" value={id} />)}
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="grid gap-1.5 text-sm font-medium">{fr ? "Titre" : "العنوان"}<input name="title" required minLength={2} maxLength={80} placeholder={fr ? "Ex. Offre spéciale ce week-end" : "عرض خاص آخر الأسبوع"} className="h-10 rounded-lg border border-border bg-background px-3 font-normal" /></label>
               <label className="grid gap-1.5 text-sm font-medium">{fr ? "Lien HTTPS (facultatif)" : "رابط HTTPS (اختياري)"}<input name="target_url" type="url" placeholder="https://…" className="h-10 rounded-lg border border-border bg-background px-3 font-normal" /></label>
