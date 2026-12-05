@@ -318,7 +318,8 @@ begin
 end;
 $$;
 
-create or replace function public.merchant_get_card_by_qr(p_qr_token uuid)
+drop function if exists public.merchant_get_card_by_qr(uuid);
+create function public.merchant_get_card_by_qr(p_qr_token uuid)
 returns table (
   customer_id uuid,
   customer_name text,
