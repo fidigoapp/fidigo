@@ -68,7 +68,7 @@ export function DashboardPage({ locale, data, features }: DashboardPageProps) {
               ))}
             </section>
 
-            {data.stats.customers === 0 && data.programName === "Programme de fidélité" ? (
+            {!data.programSetupCompleted ? (
               <Card className="border-primary/20 bg-primary/5">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-base"><Settings2 className="size-5 text-primary" />{locale === "fr" ? "Bienvenue sur Fidigo : configurez votre programme" : "مرحبا بيك في Fidigo: حضّر برنامج الوفاء متاعك"}</CardTitle>
