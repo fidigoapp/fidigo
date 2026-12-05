@@ -44,7 +44,7 @@ export async function saveMerchantBrandingAction(input: unknown): Promise<Action
   }
 
   revalidatePath("/fr/settings/customer-enrollment");
-  revalidatePath("/ar/settings/customer-enrollment");
+  revalidatePath("/ar-TN/settings/customer-enrollment");
   return { success: true, message: "Personnalisations enregistrées." };
 }
 
