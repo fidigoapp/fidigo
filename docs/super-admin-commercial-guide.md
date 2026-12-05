@@ -55,7 +55,7 @@ Le Super Admin ne crée plus les factures à la main dans le parcours normal. Lo
 - **Impayés :** la génération continue même si une ou plusieurs factures précédentes ne sont pas réglées. Aucun blocage ni suspension automatique n'est déclenché par cette génération.
 - **Doublons :** une contrainte unique par commerce et période, combinée à une génération idempotente, empêche de créer deux factures actives pour la même période.
 
-Le montant est calculé côté PostgreSQL à partir du prix et de la remise de l'offre affectée au moment de la génération. Chaque facture conserve un instantané de ces conditions. L'historique indique si la facture a été créée lors de l'affectation ou par le renouvellement planifié.
+Le montant est calculé côté PostgreSQL à partir du prix et de la remise de l'offre affectée au moment de la génération. Chaque facture conserve un instantané de ces conditions. L'historique indique si la facture a été créée lors de l'affectation ou par le renouvellement planifié. Pour changer d'offre, la nouvelle date de début ne peut pas chevaucher une période déjà facturée : il faut la fixer après la fin de la dernière période facturée. La facture existante conserve son tarif d'origine.
 
 **Attention :** il s'agit d'enregistrements internes de suivi. Ils ne sont pas envoyés automatiquement au commerçant et ne remplacent pas des factures fiscales. La génération automatique des factures n'est pas un prélèvement automatique : le Super Admin continue d'enregistrer les règlements reçus.
 
