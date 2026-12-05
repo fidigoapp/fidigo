@@ -86,7 +86,7 @@ export function SubscriptionBillingManagement({
     voidConfirm: "اكتب سبب إلغاء هذا الخلاص:", voided: "ملغى", noInvoices: "ما فماش فواتير بعد.",
     loading: "جاري الحفظ...", success: "تمت العملية.", error: "صار خطأ. عاود حاول.",
     billingPeriod: "فترة الفوترة", invoice: "فاتورة", due: "آخر أجل", chooseMerchant: "اختار محل",
-    goOffers: "امشي لإدارة العروض",
+    goOffers: "امشي لإدارة العروض", cancel: "إلغاء",
     details: "تفاصيل الاشتراك", automaticInvoice: "فاتورة آلية", manualInvoice: "فاتورة يدوية",
   } : {
     title: "Suivi des abonnements et paiements", subtitle: "Sélectionnez un commerce pour gérer son offre, ses factures et ses règlements.",
@@ -105,7 +105,7 @@ export function SubscriptionBillingManagement({
     voidConfirm: "Indiquez le motif de l’annulation :", voided: "Annulé", noInvoices: "Aucune facture pour le moment.",
     loading: "Enregistrement...", success: "Opération effectuée.", error: "Une erreur est survenue. Réessayez.",
     billingPeriod: "Période de facturation", invoice: "Facture", due: "À payer avant le", chooseMerchant: "Choisir un commerce",
-    goOffers: "Gérer les offres",
+    goOffers: "Gérer les offres", cancel: "Annuler",
     details: "Détails de l’abonnement", automaticInvoice: "Facture automatique", manualInvoice: "Facture manuelle",
   };
 
@@ -256,7 +256,7 @@ export function SubscriptionBillingManagement({
             {filteredMerchants.length === 0 ? <p className="p-8 text-center text-sm text-slate-500">{t.noMerchants}</p> : filteredMerchants.map((merchant) => {
               const due = merchant.invoices.filter((invoice) => ["pending", "partial"].includes(invoice.status)).length;
               const selected = selectedMerchant?.id === merchant.id;
-              return <button key={merchant.id} type="button" onClick={() => { setSelectedMerchantId(merchant.id); setShowInvoiceForm(false); setOpenPaymentFor(null); setFeedback(""); }} className={"w-full p-4 text-start transition hover:bg-slate-50 " + (selected ? "bg-blue-50/70 ring-1 ring-inset ring-blue-200" : "bg-white")}>
+              return <button key={merchant.id} type="button" onClick={() => { setSelectedMerchantId(merchant.id); setOpenPaymentFor(null); setFeedback(""); }} className={"w-full p-4 text-start transition hover:bg-slate-50 " + (selected ? "bg-blue-50/70 ring-1 ring-inset ring-blue-200" : "bg-white")}>
                 <div className="flex items-start justify-between gap-3"><span className="min-w-0 truncate text-sm font-semibold text-slate-900">{merchant.name}</span><span className={"shrink-0 rounded-full px-2 py-1 text-[10px] font-semibold " + (merchant.subscription_status === "active" ? "bg-emerald-50 text-emerald-700" : merchant.offer_name ? "bg-slate-100 text-slate-600" : "bg-amber-50 text-amber-700")}>{merchant.subscription_status === "active" ? t.activeStatus : merchant.offer_name ? t.suspended : t.noOffer}</span></div>
                 <div className="mt-1 flex items-center justify-between gap-2 text-xs text-slate-500"><span className="truncate">{merchant.offer_name ?? t.noOffer}</span><span>{due > 0 ? `${due} · ${t.unpaidStatus}` : ""}</span></div>
               </button>;
