@@ -31,7 +31,7 @@ async function getActiveMerchantTenantId() {
 }
 
 export async function saveMerchantBrandingAction(input: unknown): Promise<ActionResult> {
-  if (!(await merchantHasFeature("branding"))) return { success: false, message: "Fonctionnalité non incluse dans votre offre." };
+  if (!(await merchantHasFeature("branding")) || !(await merchantHasFeature("enrollment_customization"))) return { success: false, message: "La personnalisation est réservée aux offres qui incluent ces fonctionnalités." };
   const { supabase, tenantId } = await getActiveMerchantTenantId();
   if (!tenantId) return { success: false, message: "Session commerçant invalide. Reconnectez-vous." };
 
