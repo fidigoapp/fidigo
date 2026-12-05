@@ -5,6 +5,9 @@ import { createClient } from "@/lib/supabase/server";
 import { normalizeMerchantBranding } from "@/features/settings/types/merchant-branding";
 
 type ActionResult = { success: true; message: string } | { success: false; message: string };
+type UploadAuthorization =
+  | { success: true; path: string; token: string }
+  | { success: false; message: string };
 
 async function getActiveMerchantTenantId() {
   const supabase = await createClient();
@@ -48,30 +51,55 @@ export async function saveMerchantBrandingAction(input: unknown): Promise<Action
   return { success: true, message: "Personnalisations enregistrées." };
 }
 
-export async function uploadMerchantLogoAction(formData: FormData): Promise<{ success: true; url: string } | { success: false; message: string }> {
-  const file = formData.get("logo");
-  if (!(file instanceof File)) return { success: false, message: "Sélectionnez un fichier image." };
-  if (file.size < 1 || file.size > 2 * 1024 * 1024) return { success: false, message: "Le logo doit peser moins de 2 Mo." };
-  const allowed = new Map([["image/png", "png"], ["image/jpeg", "jpg"], ["image/webp", "webp"]]);
-  const extension = allowed.get(file.type);
-  if (!extension) return { success: false, message: "Formats acceptés : PNG, JPG et WEBP." };
-
+/**
+ * Generates a short-lived, one-file upload authorization. The image bytes are
+ * uploaded directly from the browser to Supabase Storage, never through a
+ * Server Action request body.
+ */
+export async function createMerchantLogoUploadAction(extension: "png" | "jpg" | "webp"): Promise<UploadAuthorization> {
   const { supabase, tenantId } = await getActiveMerchantTenantId();
   if (!tenantId) return { success: false, message: "Session commerçant invalide. Reconnectez-vous." };
 
+  if (!["png", "jpg", "webp"].includes(extension)) {
+    return { success: false, message: "Formats acceptés : PNG, JPG et WEBP." };
+  }
+
   const path = tenantId + "/logo." + extension;
-  const { error } = await supabase.storage.from("merchant-branding").upload(path, file, {
-    upsert: true,
-    contentType: file.type,
-    cacheControl: "3600",
-  });
-  if (error) return { success: false, message: "Le téléversement du logo a échoué. Vérifiez la migration et réessayez." };
+  const { data, error } = await supabase.storage
+    .from("merchant-branding")
+    .createSignedUploadUrl(path, { upsert: true });
+
+  if (error || !data?.token) {
+    return { success: false, message: "Impossible de préparer le téléversement. Vérifiez la migration Supabase." };
+  }
+
+  return { success: true, path, token: data.token };
+}
+
+/** Persists the public URL only after checking that the uploaded path belongs to the active merchant. */
+export async function saveMerchantLogoUrlAction(path: string): Promise<{ success: true; url: string } | { success: false; message: string }> {
+  const { supabase, tenantId } = await getActiveMerchantTenantId();
+  if (!tenantId) return { success: false, message: "Session commerçant invalide. Reconnectez-vous." };
+
+  const expectedPrefix = tenantId + "/logo.";
+  if (
+    typeof path !== "string" ||
+    !path.startsWith(expectedPrefix) ||
+    !["png", "jpg", "webp"].some((extension) => path === expectedPrefix + extension)
+  ) {
+    return { success: false, message: "Chemin de logo invalide pour ce commerce." };
+  }
 
   const { data } = supabase.storage.from("merchant-branding").getPublicUrl(path);
-  const { data: existing } = await supabase.from("merchant_branding_settings").select("tenant_id").eq("tenant_id", tenantId).maybeSingle();
-  const persist = existing
-    ? await supabase.from("merchant_branding_settings").update({ logo_url: data.publicUrl, updated_at: new Date().toISOString() }).eq("tenant_id", tenantId)
-    : await supabase.from("merchant_branding_settings").insert({ tenant_id: tenantId, logo_url: data.publicUrl, settings: {} });
-  if (persist.error) return { success: false, message: "Le logo est téléversé mais son association au commerce a échoué. Enregistrez vos réglages puis réessayez." };
+  const { error } = await supabase.from("merchant_branding_settings").upsert({
+    tenant_id: tenantId,
+    logo_url: data.publicUrl,
+    updated_at: new Date().toISOString(),
+  }, { onConflict: "tenant_id" });
+
+  if (error) return { success: false, message: "Le logo est téléversé, mais son association au commerce a échoué." };
+
+  revalidatePath("/fr/settings/customer-enrollment");
+  revalidatePath("/ar-TN/settings/customer-enrollment");
   return { success: true, url: data.publicUrl };
 }
