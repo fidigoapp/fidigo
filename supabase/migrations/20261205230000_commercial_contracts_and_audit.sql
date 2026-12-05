@@ -403,7 +403,7 @@ begin
   insert into public.tenant_subscription_history (
     tenant_id, subscription_id, event_type, previous_snapshot, new_snapshot, actor_user_id
   )
-  select p_tenant_id, subscription.id, v_event_type, v_previous_snapshot,
+  select p_tenant_id, p_tenant_id, v_event_type, v_previous_snapshot,
     jsonb_build_object('offer_id', p_offer_id, 'billing_interval', p_billing_interval,
       'status', 'active', 'starts_on', p_start_date, 'offer_name', v_offer.name,
       'contract_amount', case when p_billing_interval = 'annual' then v_offer.annual_price else v_offer.monthly_price end,
