@@ -252,3 +252,6 @@ La désactivation d'une offre signifie qu'elle n'est plus disponible pour les no
 ### Configuration initiale du programme par le commerçant
 
 La création du commerce par le Super Admin crée un programme initial avec des valeurs par défaut techniques. Lors de sa première connexion, le commerçant peut configurer le nom du programme, choisir points ou tampons, définir les paramètres et décrire la récompense. Le changement de type est bloqué dès qu'une carte client a été émise afin de préserver les soldes. La gestion complète de plusieurs programmes et l'inscription d'un même client à plusieurs programmes restent une évolution distincte à finaliser ; la présence de plusieurs lignes dans le schéma ne signifie pas que tous les parcours UI multi-programmes sont déjà disponibles.
+
+
+Le tableau de bord commerçant affiche la consommation actuelle de l'offre : nombre de programmes et nombre de clients inscrits, comparés à leurs plafonds contractuels. Une limite `NULL` est présentée comme illimitée. La lecture des plafonds passe par une RPC dédiée qui ne révèle pas les autres données de facturation.
