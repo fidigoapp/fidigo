@@ -41,18 +41,52 @@ export async function createMarketingCampaignAction(formData: FormData) {
   }
 
   const supabase = await createClient();
+  let audienceFilter: Record<string, unknown> = {
+    program_ids: programIds,
+    customer_ids: customerIds,
+    ...(inactiveDays !== null ? { inactive_days: inactiveDays } : {}),
+    ...(minPoints !== null ? { min_points: minPoints } : {}),
+    ...(maxPoints !== null ? { max_points: maxPoints } : {}),
+    ...(birthdayWithinDays !== null ? { birthday_within_days: birthdayWithinDays } : {}),
+  };
+
+  const selectedSegmentId = String(formData.get("segment_id") ?? "").trim();
+  if (selectedSegmentId) {
+    if (!/^[0-9a-f-]{36}$/i.test(selectedSegmentId)) throw new Error("Segment invalide.");
+    const { data: savedSegments, error: segmentsError } = await supabase.rpc("merchant_list_marketing_segments");
+    if (segmentsError) throw new Error(segmentsError.message);
+    const selectedSegment = Array.isArray(savedSegments)
+      ? savedSegments.find((segment: { id?: string; audience_filter?: Record<string, unknown> }) => segment.id === selectedSegmentId)
+      : null;
+    if (!selectedSegment?.audience_filter) throw new Error("Ce segment n'est pas disponible.");
+    const savedFilter = selectedSegment.audience_filter;
+    audienceFilter = {
+      ...savedFilter,
+      ...audienceFilter,
+      program_ids: [...new Set([...(Array.isArray(savedFilter.program_ids) ? savedFilter.program_ids as string[] : []), ...programIds])],
+      customer_ids: [...new Set([...(Array.isArray(savedFilter.customer_ids) ? savedFilter.customer_ids as string[] : []), ...customerIds])],
+      ...(inactiveDays === null && savedFilter.inactive_days !== undefined ? { inactive_days: savedFilter.inactive_days } : {}),
+      ...(minPoints === null && savedFilter.min_points !== undefined ? { min_points: savedFilter.min_points } : {}),
+      ...(maxPoints === null && savedFilter.max_points !== undefined ? { max_points: savedFilter.max_points } : {}),
+      ...(birthdayWithinDays === null && savedFilter.birthday_within_days !== undefined ? { birthday_within_days: savedFilter.birthday_within_days } : {}),
+    };
+  }
+
+  if (formData.get("save_segment") === "true") {
+    const segmentName = String(formData.get("segment_name") ?? "").trim();
+    if (segmentName.length < 2 || segmentName.length > 80) throw new Error("Le nom du segment doit contenir 2 à 80 caractères.");
+    const { error: saveSegmentError } = await supabase.rpc("merchant_save_marketing_segment", {
+      p_name: segmentName,
+      p_audience_filter: audienceFilter,
+    });
+    if (saveSegmentError) throw new Error(saveSegmentError.message);
+  }
+
   const { error } = await supabase.rpc("merchant_create_marketing_campaign", {
     p_title: title,
     p_message: message,
     p_target_url: targetUrl || null,
-    p_audience_filter: {
-      program_ids: programIds,
-      customer_ids: customerIds,
-      ...(inactiveDays !== null ? { inactive_days: inactiveDays } : {}),
-      ...(minPoints !== null ? { min_points: minPoints } : {}),
-      ...(maxPoints !== null ? { max_points: maxPoints } : {}),
-      ...(birthdayWithinDays !== null ? { birthday_within_days: birthdayWithinDays } : {}),
-    },
+    p_audience_filter: audienceFilter,
     p_scheduled_at: scheduledAt?.toISOString() ?? null,
     p_campaign_id: null,
   });
