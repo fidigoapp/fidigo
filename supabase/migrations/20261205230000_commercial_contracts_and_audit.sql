@@ -218,6 +218,56 @@ $$;
 revoke all on function public.admin_log_commercial_operation(uuid,text,text,text,text,text,text,jsonb,uuid) from public, anon;
 grant execute on function public.admin_log_commercial_operation(uuid,text,text,text,text,text,text,jsonb,uuid) to authenticated;
 
+
+-- Deactivating a catalogue offer prevents new assignments only. Existing
+-- contracts keep their rights and recurring billing until explicitly changed.
+create or replace function public.tenant_has_feature(p_tenant_id uuid, p_feature_key text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $
+  select coalesce(exists (
+    select 1
+      from public.tenant_subscriptions subscription
+      join public.subscription_offers offer on offer.id = subscription.offer_id
+      join public.tenants tenant on tenant.id = subscription.tenant_id
+     where subscription.tenant_id = p_tenant_id
+       and subscription.status = 'active'
+       and subscription.starts_on <= (now() at time zone 'Africa/Tunis')::date
+       and tenant.status = 'active'
+       and p_feature_key = any(offer.features)
+  ), false);
+$;
+
+create or replace function public.merchant_get_feature_access()
+returns text[]
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $
+  select coalesce((
+    select offer.features
+      from public.tenant_members membership
+      join public.tenants tenant on tenant.id = membership.tenant_id
+      join public.tenant_subscriptions subscription on subscription.tenant_id = tenant.id
+      join public.subscription_offers offer on offer.id = subscription.offer_id
+     where membership.user_id = auth.uid()
+       and membership.status = 'active'
+       and tenant.status = 'active'
+       and subscription.status = 'active'
+       and subscription.starts_on <= (now() at time zone 'Africa/Tunis')::date
+     order by membership.created_at desc
+     limit 1
+  ), '{}'::text[]);
+$;
+revoke all on function public.tenant_has_feature(uuid,text) from public, anon;
+revoke all on function public.merchant_get_feature_access() from public, anon;
+grant execute on function public.tenant_has_feature(uuid,text) to authenticated;
+grant execute on function public.merchant_get_feature_access() to authenticated;
+
 -- Preserve payment cancellation evidence as first-class payment data.
 alter table public.subscription_payments
   add column if not exists void_reason text,
@@ -332,7 +382,6 @@ begin
     join public.tenants tenant on tenant.id = subscription.tenant_id
    where subscription.tenant_id = p_tenant_id
      and subscription.status = 'active'
-     and offer.is_active = true
    for update of subscription;
 
   if not found then
