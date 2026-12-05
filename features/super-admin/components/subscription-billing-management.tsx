@@ -3,10 +3,9 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Banknote, CalendarDays, CheckCircle2, ChevronDown, CircleDollarSign, FilePlus2, Search, Store, Wallet, XCircle } from "lucide-react";
+import { AlertTriangle, Banknote, CalendarDays, CheckCircle2, ChevronDown, CircleDollarSign, Search, Store, Wallet, XCircle } from "lucide-react";
 import type { Locale } from "@/lib/i18n/config";
 import {
-  createSubscriptionInvoiceAction,
   recordSubscriptionPaymentAction,
   voidSubscriptionPaymentAction,
 } from "@/features/super-admin/actions/manage-subscription-billing";
@@ -32,6 +31,7 @@ type Invoice = {
   discount_percent: number;
   total_amount: number;
   status: "pending" | "partial" | "paid" | "cancelled";
+  generation_source: "manual" | "assignment" | "recurring";
   payments: Payment[];
 };
 type Merchant = {
@@ -52,14 +52,6 @@ type Merchant = {
 const inputClass = "h-10 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
 const labelClass = "flex min-w-0 flex-col gap-1.5 text-xs font-semibold text-slate-600";
 
-function shiftDate(value: string, months: number) {
-  const [year, month, day] = value.split("-").map(Number);
-  const target = new Date(Date.UTC(year, month - 1 + months, 1));
-  const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
-  const end = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth(), Math.min(day, lastDay)));
-  end.setUTCDate(end.getUTCDate() - 1);
-  return end.toISOString().slice(0, 10);
-}
 function addDays(value: string, days: number) {
   const date = new Date(value + "T12:00:00Z");
   date.setUTCDate(date.getUTCDate() + days);
@@ -89,8 +81,7 @@ export function SubscriptionBillingManagement({
     offer: "العرض", monthly: "شهري", annual: "سنوي", startsOn: "بداية الاشتراك",
     subscription: "الاشتراك", invoices: "الفواتير", noOfferAssigned: "المحل هذا ما عندوش عرض معيّن.",
     assignOffer: "تعيين عرض", createInvoice: "إنشاء فاتورة", invoiceHelp: "النظام يحسب السعر والتخفيض حسب العرض. راجع الفترة قبل التأكيد.",
-    periodStart: "بداية الفترة", periodEnd: "نهاية الفترة", dueDate: "آخر أجل للخلاص",
-    create: "إنشاء الفاتورة", cancel: "إلغاء", total: "المبلغ", paid: "المخلّص", remaining: "الباقي",
+    total: "المبلغ", paid: "المخلّص", remaining: "الباقي",
     pending: "في الانتظار", partial: "خلاص جزئي", paidStatusLabel: "مخلّصة", overdueLabel: "متأخرة", cancelled: "ملغاة",
     recordPayment: "تسجيل خلاص", amount: "المبلغ (د.ت)", method: "طريقة الخلاص", cash: "كاش", transfer: "تحويل بنكي",
     receivedAt: "تاريخ الخلاص", reference: "مرجع / وصل", note: "ملاحظة داخلية", save: "تسجيل الخلاص",
@@ -99,7 +90,7 @@ export function SubscriptionBillingManagement({
     loading: "جاري الحفظ...", success: "تمت العملية.", error: "صار خطأ. عاود حاول.",
     billingPeriod: "فترة الفوترة", invoice: "فاتورة", due: "آخر أجل", chooseMerchant: "اختار محل",
     noSubscription: "يلزم تعيين عرض نشط قبل إنشاء فاتورة.", goOffers: "امشي لإدارة العروض",
-    details: "تفاصيل الاشتراك", openInvoices: "عرض الفواتير", close: "إخفاء", offerPrice: "سعر العرض", discount: "التخفيض", estimatedTotal: "المبلغ المتوقع",
+    details: "تفاصيل الاشتراك", automaticInvoice: "فاتورة آلية", manualInvoice: "فاتورة يدوية",
   } : {
     title: "Suivi des abonnements et paiements", subtitle: "Sélectionnez un commerce pour gérer son offre, ses factures et ses règlements.",
     merchants: "Commerces", active: "Abonnements actifs", unpaid: "Factures à régler", overdue: "Factures en retard",
@@ -109,8 +100,7 @@ export function SubscriptionBillingManagement({
     offer: "Offre", monthly: "Mensuel", annual: "Annuel", startsOn: "Début de l’abonnement",
     subscription: "Abonnement", invoices: "Factures", noOfferAssigned: "Aucune offre n’est attribuée à ce commerce.",
     assignOffer: "Attribuer une offre", createInvoice: "Créer une facture", invoiceHelp: "Le prix et la remise sont calculés depuis l’offre. Vérifiez la période avant de confirmer.",
-    periodStart: "Début de période", periodEnd: "Fin de période", dueDate: "Date limite de paiement",
-    create: "Créer la facture", cancel: "Annuler", total: "Montant", paid: "Payé", remaining: "Reste à payer",
+    total: "Montant", paid: "Payé", remaining: "Reste à payer",
     pending: "En attente", partial: "Partiel", paidStatusLabel: "Payée", overdueLabel: "En retard", cancelled: "Annulée",
     recordPayment: "Enregistrer un paiement", amount: "Montant (TND)", method: "Mode de paiement", cash: "Espèces", transfer: "Virement bancaire",
     receivedAt: "Date de réception", reference: "Référence / reçu", note: "Note interne", save: "Enregistrer le paiement",
@@ -119,14 +109,13 @@ export function SubscriptionBillingManagement({
     loading: "Enregistrement...", success: "Opération effectuée.", error: "Une erreur est survenue. Réessayez.",
     billingPeriod: "Période de facturation", invoice: "Facture", due: "À payer avant le", chooseMerchant: "Choisir un commerce",
     noSubscription: "Attribuez une offre active avant de créer une facture.", goOffers: "Gérer les offres",
-    details: "Détails de l’abonnement", openInvoices: "Voir les factures", close: "Masquer", offerPrice: "Prix de l’offre", discount: "Remise", estimatedTotal: "Total estimé",
+    details: "Détails de l’abonnement", automaticInvoice: "Facture automatique", manualInvoice: "Facture manuelle",
   };
 
   const [search, setSearch] = useState("");
   const [offerFilter, setOfferFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [selectedMerchantId, setSelectedMerchantId] = useState<string | null>(null);
-  const [showInvoiceForm, setShowInvoiceForm] = useState(false);
   const [openPaymentFor, setOpenPaymentFor] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState("");
@@ -152,25 +141,13 @@ export function SubscriptionBillingManagement({
   function statusLabel(status: string) {
     return status === "paid" ? t.paidStatusLabel : status === "partial" ? t.partial : status === "overdue" ? t.overdueLabel : status === "cancelled" ? t.cancelled : t.pending;
   }
-  function invoicePricing(merchant: Merchant) {
-    const base = merchant.billing_interval === "annual" ? Number(merchant.offer_annual_price ?? 0) : Number(merchant.offer_monthly_price ?? 0);
-    const discount = merchant.billing_interval === "annual" ? merchant.annual_discount_percent : merchant.monthly_discount_percent;
-    return { base, discount, total: base * (1 - discount / 100) };
-  }
   function money(value: number) {
     return new Intl.NumberFormat(isArabic ? "ar-TN" : "fr-TN", { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(value);
   }
   function date(value: string) {
     return new Intl.DateTimeFormat(isArabic ? "ar-TN" : "fr-FR", { dateStyle: "medium", timeZone: "Africa/Tunis" }).format(new Date(value + (value.length === 10 ? "T12:00:00" : "")));
   }
-  function nextInvoiceDates(merchant: Merchant) {
-    const interval = merchant.billing_interval === "annual" ? 12 : 1;
-    const sortedEnds = merchant.invoices.filter((invoice) => invoice.status !== "cancelled").map((invoice) => invoice.period_end).sort();
-    const latestEnd = sortedEnds[sortedEnds.length - 1];
-    const start = latestEnd ? addDays(latestEnd, 1) : merchant.starts_on ?? defaultPeriodStart;
-    const end = shiftDate(start, interval);
-    return { start, end, due: addDays(end, 15) };
-  }
+
 
   const filteredMerchants = useMemo(() => merchants.filter((merchant) => {
     const matchesSearch = merchant.name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase());
@@ -203,7 +180,6 @@ export function SubscriptionBillingManagement({
     setBusy(false); setFeedback(result.message || t.error);
     if (result.success) {
       if (invoiceId) setOpenPaymentFor(null);
-      setShowInvoiceForm(false);
       router.refresh();
     }
   }
@@ -216,8 +192,6 @@ export function SubscriptionBillingManagement({
     if (result.success) router.refresh();
   }
 
-  const invoiceDates = selectedMerchant ? nextInvoiceDates(selectedMerchant) : { start: defaultPeriodStart, end: defaultPeriodEnd, due: defaultDueDate };
-
   return (
     <main className="space-y-6" dir={isArabic ? "rtl" : "ltr"}>
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
@@ -225,6 +199,7 @@ export function SubscriptionBillingManagement({
           <div className="mb-2 flex items-center gap-2 text-sm font-medium text-blue-700"><CircleDollarSign className="size-4" /> Fidigo · Super Admin</div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{t.title}</h1>
           <p className="mt-1 text-sm text-slate-500">{t.subtitle}</p>
+          <p className="mt-2 text-xs font-medium text-emerald-700">{isArabic ? "الفواتير تتخلق آلياً عند تعيين العرض وبعد كل فترة فوترة." : "Les factures sont créées automatiquement à l’attribution de l’offre puis à chaque période de renouvellement."}</p>
         </div>
         <Link href={`/${locale}/super-admin/offers`} className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"><Wallet className="size-4" /> {t.goOffers}</Link>
       </div>
@@ -258,7 +233,7 @@ export function SubscriptionBillingManagement({
               <div><p className="text-[10px] text-slate-400">Montant facture</p><p className="text-sm font-semibold">{money(invoice.total_amount)} TND</p></div>
               <div><p className="text-[10px] text-slate-400">Déjà payé</p><p className="text-sm font-semibold">{money(paidAmount(invoice))} TND</p></div>
               <div><p className="text-[10px] text-slate-400">Reste · échéance</p><p className="text-sm font-bold text-rose-700">{money(remaining)} TND</p><p className="text-xs text-slate-500">{date(invoice.due_date)} · {days} j de retard</p></div>
-              <button type="button" onClick={() => { setSelectedMerchantId(merchant.id); setShowInvoiceForm(false); setOpenPaymentFor(null); setFeedback(""); }} className="inline-flex h-9 items-center justify-center rounded-lg border border-rose-200 px-3 text-xs font-semibold text-rose-700 hover:bg-rose-50">Voir le détail</button>
+              <button type="button" onClick={() => { setSelectedMerchantId(merchant.id); setOpenPaymentFor(null); setFeedback(""); }} className="inline-flex h-9 items-center justify-center rounded-lg border border-rose-200 px-3 text-xs font-semibold text-rose-700 hover:bg-rose-50">Voir le détail</button>
             </article>)}
           </div>}
         </section>
@@ -308,27 +283,7 @@ export function SubscriptionBillingManagement({
                 {!selectedMerchant.offer_name ? <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{t.noOfferAssigned} <Link className="ms-1 font-semibold underline" href={`/${locale}/super-admin/offers`}>{t.assignOffer}</Link></div> : null}
               </header>
 
-              {selectedMerchant.subscription_status === "active" && selectedMerchant.offer_name ? (
-                <div className="border-b border-slate-100 p-5">
-                  {!showInvoiceForm ? <button type="button" onClick={() => setShowInvoiceForm(true)} className="inline-flex h-10 items-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700"><FilePlus2 className="size-4" /> {t.createInvoice}</button> : (
-                    <form onSubmit={(event) => submitAction(event, createSubscriptionInvoiceAction)} className="space-y-4 rounded-xl border border-blue-100 bg-blue-50/40 p-4">
-                      <input type="hidden" name="tenantId" value={selectedMerchant.id} />
-                      <div><h3 className="font-semibold text-slate-900">{t.createInvoice}</h3><p className="mt-1 text-xs text-slate-500">{t.invoiceHelp}</p></div>
-                      <div className="grid gap-3 sm:grid-cols-3">
-                        <label className={labelClass}>{t.periodStart}<input className={inputClass} name="periodStart" type="date" defaultValue={invoiceDates.start} required /></label>
-                        <label className={labelClass}>{t.periodEnd}<input className={inputClass} name="periodEnd" type="date" defaultValue={invoiceDates.end} required /></label>
-                        <label className={labelClass}>{t.dueDate}<input className={inputClass} name="dueDate" type="date" defaultValue={invoiceDates.due} required /></label>
-                      </div>
-                      <div className="grid gap-3 rounded-lg bg-white p-3 sm:grid-cols-3">
-                        <Amount label={t.offerPrice} value={money(invoicePricing(selectedMerchant).base) + " TND"} />
-                        <Amount label={t.discount} value={invoicePricing(selectedMerchant).discount + "%"} />
-                        <div><p className="text-[10px] text-slate-400">{t.estimatedTotal}</p><p className="mt-0.5 text-base font-bold tabular-nums text-slate-950">{money(invoicePricing(selectedMerchant).total)} TND</p></div>
-                      </div>
-                      <div className="flex flex-wrap justify-end gap-2"><button type="button" onClick={() => setShowInvoiceForm(false)} className="h-10 rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-600">{t.cancel}</button><button disabled={busy} className="h-10 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white disabled:opacity-50">{busy ? t.loading : t.create}</button></div>
-                    </form>
-                  )}
-                </div>
-              ) : null}
+
 
               <div className="p-5">
                 <div className="mb-4 flex items-center justify-between"><h3 className="font-semibold text-slate-900">{t.invoices}</h3><span className="text-xs text-slate-500">{selectedMerchant.invoices.length}</span></div>
@@ -338,7 +293,7 @@ export function SubscriptionBillingManagement({
                     const statusClass = status === "paid" ? "bg-emerald-50 text-emerald-700" : status === "overdue" ? "bg-rose-50 text-rose-700" : status === "partial" ? "bg-amber-50 text-amber-700" : status === "cancelled" ? "bg-slate-100 text-slate-500" : "bg-blue-50 text-blue-700";
                     return <article key={invoice.id} className="rounded-xl border border-slate-200 p-4">
                       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
-                        <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><span className="text-sm font-semibold text-slate-900">{t.invoice} · {invoice.offer_name}</span><span className={"rounded-full px-2 py-1 text-[10px] font-semibold " + statusClass}>{statusLabel(status)}</span></div><p className="mt-1 text-xs text-slate-500">{date(invoice.period_start)} – {date(invoice.period_end)} · {t.due} {date(invoice.due_date)}</p></div>
+                        <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><span className="text-sm font-semibold text-slate-900">{t.invoice} · {invoice.offer_name}</span><span className="rounded-full bg-sky-50 px-2 py-1 text-[10px] font-semibold text-sky-700">{invoice.generation_source === "manual" ? t.manualInvoice : t.automaticInvoice}</span><span className={"rounded-full px-2 py-1 text-[10px] font-semibold " + statusClass}>{statusLabel(status)}</span></div><p className="mt-1 text-xs text-slate-500">{date(invoice.period_start)} – {date(invoice.period_end)} · {t.due} {date(invoice.due_date)}</p></div>
                         <div className="grid grid-cols-3 gap-3 text-start sm:min-w-[280px]"><Amount label={t.total} value={money(invoice.total_amount)} /><Amount label={t.paid} value={money(paid)} /><Amount label={t.remaining} value={money(remaining)} /></div>
                       </div>
                       {invoice.payments.length > 0 ? <div className="mt-4 border-t border-slate-100 pt-3"><p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-slate-400">{t.history}</p><div className="space-y-2">{invoice.payments.map((payment) => <div key={payment.id} className="flex flex-wrap items-center justify-between gap-2 text-xs"><div className="flex flex-wrap items-center gap-2">{payment.status === "confirmed" ? <CheckCircle2 className="size-3.5 text-emerald-600" /> : <XCircle className="size-3.5 text-slate-400" />}<strong className="text-slate-800">{money(payment.amount)} TND</strong><span className="text-slate-500">{payment.payment_method === "cash" ? t.cash : t.transfer}</span><span className="text-slate-400">{date(payment.received_at.slice(0, 10))}</span>{payment.reference ? <span className="text-slate-500">{payment.reference}</span> : null}{payment.status === "voided" ? <span className="text-rose-600">{t.voided}</span> : null}</div>{payment.status === "confirmed" ? <button type="button" disabled={busy} onClick={() => voidPayment(payment)} className="font-semibold text-rose-600 hover:underline">{t.void}</button> : null}</div>)}</div></div> : null}
