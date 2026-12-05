@@ -549,3 +549,18 @@ Appliquer cette migration après les migrations 13 et 14. Le merge GitHub ne l'e
 La migration `20261205190000_fix_admin_workspace_tenant_ambiguity.sql` remplace les fonctions `admin_start_merchant_workspace(...)` et `admin_end_merchant_workspace()` avec des références de colonnes explicitement qualifiées. Elle corrige l'ambiguïté SQL possible entre la colonne de sortie `tenant_id` et les colonnes des tables `tenant_members`.
 
 Cette migration corrective est nécessaire uniquement pour les projets qui ont déjà appliqué la migration 14 dans sa version initiale. **Ne pas réexécuter la migration 14 déjà appliquée** : appliquer cette migration corrective après la migration 15.
+
+
+## 20. Génération automatique des factures d'abonnement
+
+La migration `20261205210000_automatic_subscription_invoice_generation.sql` (après la migration 17) automatise le cycle de facturation :
+
+1. L'affectation d'une offre mensuelle ou annuelle et de sa date de début crée immédiatement la première facture dans la même transaction SQL.
+2. La période suivante commence le lendemain de la fin de la période précédente.
+3. Le job Supabase `pg_cron` `fidigo-generate-subscription-invoices-daily` s'exécute chaque jour à 00:10 UTC et crée les factures des nouveaux cycles échus.
+4. La date limite est toujours `period_end + 15 jours`.
+5. Les périodes impayées ne bloquent pas les cycles suivants. La génération est idempotente et ne crée pas deux factures actives pour le même commerce et la même période.
+
+Les prix et remises sont lus depuis l'offre active côté PostgreSQL. Chaque facture conserve un instantané du tarif. `generation_source` permet de distinguer la facture créée à l'affectation (`assignment`) des cycles automatiques (`recurring`). Les paiements restent saisis manuellement par le Super Admin ; aucun prélèvement automatique ni suspension pour impayé n'est déclenché.
+
+**Contrôle après migration :** dans Supabase Dashboard → Integrations / Cron (ou la page Cron disponible dans le projet), vérifier le job `fidigo-generate-subscription-invoices-daily`. En SQL Editor, `select public.generate_due_subscription_invoices();` peut être exécuté par un administrateur de base pour tester la génération. Ne pas exécuter de test destructif sur les factures de vrais commerces.
