@@ -70,6 +70,8 @@ Sur la facture concernée, cliquer sur Enregistrer un paiement puis renseigner :
 
 Le paiement peut être partiel. Le solde restant est calculé à partir des paiements confirmés.
 
+Dans l'interface, le formulaire de règlement ouvert se referme lorsque le Super Admin sélectionne un autre commerce. Il faut donc ouvrir la facture concernée depuis la fiche du commerce sélectionné avant d'enregistrer un paiement.
+
 ### Exemple
 
 Une offre coûte 60 TND par mois.
