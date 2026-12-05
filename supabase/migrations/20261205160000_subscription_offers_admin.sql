@@ -154,6 +154,9 @@ begin
   if cardinality(p_features) <> (select count(distinct feature.feature_key) from unnest(p_features) as feature(feature_key)) then
     raise exception 'Duplicate offer features are not allowed' using errcode = '22023';
   end if;
+  if 'manual_customer_add' = any(p_features) and not ('customers' = any(p_features)) then
+    raise exception 'Manual customer creation requires customer management' using errcode = '22023';
+  end if;
   if 'enrollment_customization' = any(p_features)
      and (not ('branding' = any(p_features)) or not ('qr_enrollment' = any(p_features))) then
     raise exception 'Enrollment customization requires branding and QR enrollment' using errcode = '22023';
