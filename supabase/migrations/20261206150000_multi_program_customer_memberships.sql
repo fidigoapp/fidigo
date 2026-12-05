@@ -68,7 +68,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = public, pg_temp
-as $
+as $$
 begin
   if (new.program_type is distinct from old.program_type
       or new.points_per_tnd is distinct from old.points_per_tnd
@@ -96,7 +96,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 revoke all on function public.protect_used_loyalty_program_rules() from public, anon, authenticated;
 
@@ -114,7 +114,7 @@ returns uuid
 language plpgsql
 security definer
 set search_path = public, pg_temp
-as $
+as $$
 declare
   v_user_id uuid := auth.uid();
   v_tenant_id uuid;
@@ -160,7 +160,7 @@ begin
 
   return p_program_id;
 end;
-$;
+$$;
 
 revoke all on function public.merchant_update_loyalty_program(uuid,text,text,integer,integer,text) from public, anon;
 grant execute on function public.merchant_update_loyalty_program(uuid,text,text,integer,integer,text) to authenticated;
