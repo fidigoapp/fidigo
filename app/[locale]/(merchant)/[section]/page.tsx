@@ -75,6 +75,7 @@ async function SectionContent({ params, searchParams }: Props) {
   return (
     <MerchantSectionPage
       locale={locale}
+      features={features}
       section={section as MerchantSection}
       data={result.status === "ready" ? result.data : null}
       customersPage={customersPage}
