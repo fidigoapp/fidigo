@@ -70,7 +70,18 @@ export async function createMerchantLogoUploadAction(extension: "png" | "jpg" | 
     .createSignedUploadUrl(path, { upsert: true });
 
   if (error || !data?.token) {
-    return { success: false, message: "Impossible de préparer le téléversement. Vérifiez la migration Supabase." };
+    // Surface the Storage API diagnostic so configuration and policy errors
+    // can be distinguished instead of blaming the migration generically.
+    console.error("[Fidigo] Logo signed-upload authorization failed", {
+      code: error?.name ?? null,
+      message: error?.message ?? "Supabase did not return an upload token.",
+      status: error?.status ?? null,
+    });
+    const diagnostic = error?.message ?? "Supabase n'a pas retourné de jeton d'envoi.";
+    return {
+      success: false,
+      message: "Supabase Storage : " + diagnostic,
+    };
   }
 
   return { success: true, path, token: data.token };
