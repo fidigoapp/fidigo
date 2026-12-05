@@ -9,22 +9,21 @@ alter table public.customers
   add column if not exists public_token uuid;
 
 update public.customers customer
-   set qr_token = coalesce(customer.qr_token, legacy.qr_token, gen_random_uuid()),
-       public_token = coalesce(customer.public_token, legacy.public_token, gen_random_uuid())
-  from lateral (
-    select card.qr_token, card.public_token
-      from public.loyalty_cards card
-     where card.tenant_id = customer.tenant_id
-       and card.customer_id = customer.id
-     order by card.created_at asc
-     limit 1
-  ) legacy
+   set qr_token = coalesce(
+         customer.qr_token,
+         (select card.qr_token from public.loyalty_cards card
+           where card.tenant_id = customer.tenant_id and card.customer_id = customer.id
+           order by card.created_at asc limit 1),
+         gen_random_uuid()
+       ),
+       public_token = coalesce(
+         customer.public_token,
+         (select card.public_token from public.loyalty_cards card
+           where card.tenant_id = customer.tenant_id and card.customer_id = customer.id
+           order by card.created_at asc limit 1),
+         gen_random_uuid()
+       )
  where customer.qr_token is null or customer.public_token is null;
-
-update public.customers
-   set qr_token = coalesce(qr_token, gen_random_uuid()),
-       public_token = coalesce(public_token, gen_random_uuid())
- where qr_token is null or public_token is null;
 
 alter table public.customers
   alter column qr_token set default gen_random_uuid(),
@@ -142,7 +141,6 @@ declare
   v_customer_id uuid;
   v_qr_token uuid;
   v_public_token uuid;
-  v_available_count integer;
   v_selected_count integer;
   v_phone text := regexp_replace(coalesce(p_phone, ''), '[^0-9]', '', 'g');
   v_name text := trim(coalesce(p_full_name, ''));
@@ -178,13 +176,6 @@ begin
   if coalesce((v_settings->>'askBirthDate')::boolean, false) and p_birth_date is null then
     raise exception 'Birth date is required' using errcode = '22023';
   end if;
-
-  select count(*) into v_available_count
-    from public.loyalty_programs program
-   where program.tenant_id = v_tenant_id
-     and program.is_active = true
-     and program.lifecycle_status = 'active'
-     and program.accepts_new_members = true;
 
   if coalesce(cardinality(p_program_ids), 0) = 0 then
     raise exception 'Select at least one loyalty program' using errcode = '22023';
@@ -226,6 +217,7 @@ $$;
 
 -- Merchant-created profiles use the same multi-program membership model.
 drop function if exists public.merchant_create_customer(text, text);
+drop function if exists public.merchant_create_customer(text, text, date, text);
 create or replace function public.merchant_create_customer(
   p_full_name text,
   p_phone text,
@@ -314,8 +306,13 @@ begin
   insert into public.loyalty_cards (tenant_id, customer_id, loyalty_program_id)
   select v_tenant_id, v_customer_id, selected.program_id
     from (select distinct unnest(p_program_ids) as program_id) selected
-   order by selected.program_id
-  returning id into v_first_card_id;
+   order by selected.program_id;
+
+  select card.id into v_first_card_id
+    from public.loyalty_cards card
+   where card.tenant_id = v_tenant_id and card.customer_id = v_customer_id
+   order by card.created_at asc, card.id asc
+   limit 1;
 
   return v_first_card_id;
 end;
