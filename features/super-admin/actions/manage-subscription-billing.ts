@@ -52,12 +52,12 @@ export async function recordSubscriptionPaymentAction(formData: FormData): Promi
   if (!uuidPattern.test(invoiceId)) { await logBillingFailure(null, "payment.record", "Échéance invalide.", "INVALID_INVOICE_ID"); return { success: false, message: "Échéance invalide." }; }
   if (!Number.isFinite(amount) || amount <= 0 || amount > 100000000) { await logBillingFailure(null, "payment.record", "Le montant doit être supérieur à zéro.", "INVALID_PAYMENT_AMOUNT", { amount }); return { success: false, message: "Le montant doit être supérieur à zéro." }; }
   if (method !== "cash" && method !== "bank_transfer") { await logBillingFailure(null, "payment.record", "Mode de paiement invalide.", "INVALID_PAYMENT_METHOD", { method }); return { success: false, message: "Mode de paiement invalide." }; }
-  if (reference.length > 160 || note.length > 1000) return { success: false, message: "La référence ou la note est trop longue." };
+  if (reference.length > 160 || note.length > 1000) { await logBillingFailure(null, "payment.record", "La référence ou la note est trop longue.", "PAYMENT_TEXT_TOO_LONG", { invoice_id: invoiceId }); return { success: false, message: "La référence ou la note est trop longue." }; }
   const receivedAtPattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
-  if (receivedAt && !receivedAtPattern.test(receivedAt)) return { success: false, message: "Date de paiement invalide." };
+  if (receivedAt && !receivedAtPattern.test(receivedAt)) { await logBillingFailure(null, "payment.record", "Date de paiement invalide.", "INVALID_PAYMENT_DATE", { invoice_id: invoiceId }); return { success: false, message: "Date de paiement invalide." }; }
   // datetime-local is interpreted as Tunisian local time (UTC+01:00), not the server timezone.
   const parsedDate = receivedAt ? new Date(`${receivedAt}:00+01:00`) : new Date();
-  if (Number.isNaN(parsedDate.getTime())) return { success: false, message: "Date de paiement invalide." };
+  if (Number.isNaN(parsedDate.getTime())) { await logBillingFailure(null, "payment.record", "Date de paiement invalide.", "INVALID_PAYMENT_DATE", { invoice_id: invoiceId }); return { success: false, message: "Date de paiement invalide." }; }
 
   const supabase = await createClient();
   const { error } = await supabase.rpc("admin_record_subscription_payment", {
@@ -80,6 +80,7 @@ export async function recordSubscriptionPaymentAction(formData: FormData): Promi
 export async function voidSubscriptionPaymentAction(paymentId: string, reason: string): Promise<SubscriptionBillingActionResult> {
   if (!(await isPlatformAdmin())) return { success: false, message: "Accès refusé." };
   if (!uuidPattern.test(paymentId) || reason.trim().length < 3 || reason.trim().length > 500) {
+    await logBillingFailure(null, "payment.void", "Une raison valide est obligatoire.", "INVALID_VOID_REASON", { payment_id: paymentId });
     return { success: false, message: "Une raison valide est obligatoire." };
   }
   const supabase = await createClient();
