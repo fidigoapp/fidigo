@@ -1,4 +1,5 @@
-import { Building2, Globe2, Mail, Phone, UserRound, QrCode, UserPlus, CalendarDays, type LucideIcon } from "lucide-react";
+import { Building2, Globe2, Mail, Phone, UserRound, type LucideIcon } from "lucide-react";
+import { MerchantEnrollmentCustomizer } from "@/features/settings/components/merchant-enrollment-customizer";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { Locale } from "@/lib/i18n/config";
@@ -6,6 +7,7 @@ import type { Locale } from "@/lib/i18n/config";
 type MerchantSettingsProps = {
   locale: Locale;
   tenantName: string;
+  tenantSlug: string;
   accountName: string | null;
   accountEmail: string | null;
   accountPhone: string | null;
@@ -43,6 +45,7 @@ function EnrollmentField({ label, required, icon: Icon }: { label: string; requi
 export function MerchantSettings({
   locale,
   tenantName,
+  tenantSlug,
   accountName,
   accountEmail,
   accountPhone,
@@ -166,37 +169,7 @@ export function MerchantSettings({
         </CardContent>
       </Card>
 
-      <Card className="border-primary/20 shadow-sm">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <UserPlus aria-hidden="true" className="size-5 text-primary" />
-            {labels.enrollment}
-          </CardTitle>
-          <CardDescription>{labels.enrollmentDescription}</CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-5 lg:grid-cols-[1.2fr_0.8fr]">
-          <div className="space-y-3">
-            <p className="text-sm font-semibold">{labels.formFields}</p>
-            <div className="grid gap-2 sm:grid-cols-2">
-              <EnrollmentField icon={UserRound} label={labels.firstName} required />
-              <EnrollmentField icon={UserRound} label={labels.lastName} required />
-              <EnrollmentField icon={Phone} label={labels.customerPhone} required />
-              <EnrollmentField icon={Mail} label={labels.customerEmail} required={false} />
-              <EnrollmentField icon={CalendarDays} label={labels.birthDate} required={false} />
-            </div>
-            <p className="text-xs leading-5 text-secondary-text">{labels.setup}</p>
-          </div>
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-primary/30 bg-primary/5 p-5 text-center">
-            <span className="grid size-14 place-items-center rounded-2xl bg-white text-primary shadow-sm">
-              <QrCode aria-hidden="true" className="size-8" />
-            </span>
-            <h3 className="mt-3 text-sm font-semibold">{labels.qrTitle}</h3>
-            <p className="mt-1 text-xs leading-5 text-secondary-text">{labels.qrDescription}</p>
-            <Badge variant="outline" className="mt-3">{labels.preview}</Badge>
-            <p className="mt-3 text-xs leading-5 text-secondary-text">{labels.qrPending}</p>
-          </div>
-        </CardContent>
-      </Card>
+      <MerchantEnrollmentCustomizer locale={locale} tenantName={tenantName} tenantSlug={tenantSlug} programName={programName} programType={programType} stampsTarget={stampsTarget} />
 
       <Card className="shadow-sm">
         <CardHeader>
