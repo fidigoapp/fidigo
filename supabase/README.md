@@ -436,7 +436,7 @@ La migration `20261205160000_subscription_offers_admin.sql` met en place le cata
 - L’interface Super Admin est organisée autour du catalogue : chaque offre affiche les commerces qui lui sont associés, leur périodicité et leur date de début. Un filtre permet d’isoler une offre.
 - Lors d’une affectation, le Super Admin choisit le commerce, l’offre, la périodicité mensuelle/annuelle et la date de début. Le changement d’offre remplace l’affectation précédente du commerce.
 - La fonctionnalité `dashboard` est obligatoire dans chaque offre. Sans offre active ayant commencé, l’espace commerçant est redirigé vers une page expliquant que l’activation d’une offre est nécessaire.
-- Une offre désactivée suspend l'accès fonctionnel des commerces qui l'utilisent. Une offre affectée ne peut pas être supprimée avant réaffectation.
+- Désactiver une offre la retire des nouvelles affectations, mais ne coupe pas les droits et la facturation des abonnements déjà conclus. Pour arrêter un abonnement existant, le Super Admin doit effectuer une opération explicite de changement/suspension. Une offre affectée ne peut pas être supprimée avant réaffectation.
 - La migration 17 retire les affectations à l'offre technique de transition : les commerces déjà présents doivent recevoir une offre commerciale visible avant de retrouver l'accès à leur backoffice.
 
 ### Catalogue des fonctionnalités
@@ -576,3 +576,6 @@ La migration `20261205220000_merchant_contact_phone.sql` ajoute `tenants.phone`,
 La migration `20261205230000_commercial_contracts_and_audit.sql` (branche PR #19) fige le tarif et la remise convenus dans `tenant_subscriptions`, conserve l'historique avant/après dans `tenant_subscription_history` et crée `commercial_operation_logs` pour la traçabilité unifiée. Les factures automatiques utilisent désormais le tarif contractuel de l'abonnement.
 
 Les triggers journalisent les insertions/mises à jour de factures et paiements. La RPC `admin_log_commercial_operation(...)` est destinée aux actions serveur pour journaliser les refus et erreurs après rollback. L'écran Super Admin de consultation, l'appel systématique de cette RPC depuis chaque action serveur et le monitoring détaillé des exécutions Cron restent à compléter. Appliquer après les migrations 17, 18 et 19, dans l'ordre, et uniquement après intégration de la PR #19.
+
+
+**Règle importante — désactivation d'une offre :** la migration 20 distingue désormais la disponibilité d'une offre dans le catalogue et la validité d'un contrat existant. Une offre désactivée ne peut plus être attribuée à un nouveau commerce, mais les commerces déjà abonnés conservent leurs droits et leur facturation contractuelle. La désactivation du catalogue ne constitue donc pas une suspension d'abonnement.
