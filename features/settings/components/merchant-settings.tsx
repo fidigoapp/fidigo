@@ -1,4 +1,5 @@
-import { Building2, Globe2, Mail, Phone, UserRound, type LucideIcon } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeft, Building2, Globe2, Mail, Phone, UserRound, type LucideIcon } from "lucide-react";
 import { MerchantEnrollmentCustomizer } from "@/features/settings/components/merchant-enrollment-customizer";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,6 +15,7 @@ type MerchantSettingsProps = {
   programName: string | null;
   programType: "points" | "stamps" | null;
   stampsTarget: number;
+  tab?: "business" | "account" | "customer-enrollment" | "program";
 };
 
 function Detail({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
@@ -52,8 +54,10 @@ export function MerchantSettings({
   programName,
   programType,
   stampsTarget,
+  tab = "business",
 }: MerchantSettingsProps) {
   const isFrench = locale === "fr";
+  const tabTitle = ({ business: isFrench ? "Informations du commerce" : "معلومات المحل", account: isFrench ? "Mon compte" : "حسابي", "customer-enrollment": isFrench ? "Inscription des clients" : "تسجيل الحرفاء", program: isFrench ? "Programme & préférences" : "برنامج الوفاء والتفضيلات" })[tab];
   const labels = isFrench
     ? {
         title: "Paramètres du commerce",
@@ -140,7 +144,7 @@ export function MerchantSettings({
         <p className="mt-1 text-sm text-secondary-text">{labels.description}</p>
       </div>
 
-      <Card className="shadow-sm">
+      {tab === "business" ? (\n      <Card className="shadow-sm">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <Building2 aria-hidden="true" className="size-5 text-primary" />
@@ -154,7 +158,7 @@ export function MerchantSettings({
         </CardContent>
       </Card>
 
-      <Card className="shadow-sm">
+      ) : null}\n      {tab === "account" ? (\n      <Card className="shadow-sm">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <UserRound aria-hidden="true" className="size-5 text-primary" />
@@ -169,9 +173,7 @@ export function MerchantSettings({
         </CardContent>
       </Card>
 
-      <MerchantEnrollmentCustomizer locale={locale} tenantName={tenantName} tenantSlug={tenantSlug} programName={programName} programType={programType} stampsTarget={stampsTarget} />
-
-      <Card className="shadow-sm">
+      ) : null}\n      {tab === "customer-enrollment" ? (\n        <MerchantEnrollmentCustomizer locale={locale} tenantName={tenantName} tenantSlug={tenantSlug} programName={programName} programType={programType} stampsTarget={stampsTarget} />\n      ) : null}\n      {tab === "program" ? (\n      <Card className="shadow-sm">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <Globe2 aria-hidden="true" className="size-5 text-primary" />
@@ -198,6 +200,6 @@ export function MerchantSettings({
           <p className="text-xs leading-5 text-secondary-text">{labels.note}</p>
         </CardContent>
       </Card>
-    </section>
+      ) : null}\n    </section>
   );
 }
