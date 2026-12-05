@@ -6,12 +6,13 @@ import { MerchantSettings } from "@/features/settings/components/merchant-settin
 import { MerchantSettingsHub } from "@/features/settings/components/merchant-settings-hub";
 import { MerchantQrScanner } from "@/features/transactions/components/merchant-qr-scanner";
 import { MerchantLoyaltyPrograms } from "@/features/loyalty-programs/components/merchant-loyalty-programs";
+import { MerchantMarketingCampaigns } from "@/features/marketing/components/merchant-marketing-campaigns";
 import type { Locale } from "@/lib/i18n/config";
 import type { MerchantFeatureKey } from "@/features/subscriptions/types/merchant-features";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import type { MerchantCustomerPage, MerchantDashboardData, MerchantHistoryPage } from "@/features/dashboard/data/get-merchant-dashboard-data";
 
-export type MerchantSection = "customers" | "rewards" | "history" | "program" | "settings" | "scanner";
+export type MerchantSection = "customers" | "rewards" | "history" | "program" | "settings" | "scanner" | "campaigns";
 
 export function MerchantSectionPage({ locale, data, section, features, customersPage, customerSearch, customerStatus, historyPage, historyFilters }: {
   locale: Locale;
@@ -23,6 +24,7 @@ export function MerchantSectionPage({ locale, data, section, features, customers
   customerStatus: string;
   historyPage: MerchantHistoryPage | null;
   historyFilters: { search: string; type: string; from: string; to: string };
+  campaigns?: Parameters<typeof MerchantMarketingCampaigns>[0]["campaigns"];
 }) {
   const t = getDictionary(locale);
   const fr = locale === "fr";
@@ -33,6 +35,7 @@ export function MerchantSectionPage({ locale, data, section, features, customers
     program: t.program,
     settings: t.settings,
     scanner: fr ? "Scanner QR" : "مسح QR",
+    campaigns: fr ? "Campagnes marketing" : "الحملات التسويقية",
   })[section];
 
   return (
@@ -55,6 +58,8 @@ export function MerchantSectionPage({ locale, data, section, features, customers
           used={data.usage.programs}
           limit={data.usage.maxPrograms}
         />
+      ) : section === "campaigns" ? (
+        <MerchantMarketingCampaigns locale={locale} campaigns={campaigns ?? []} programs={data.programs.map(program => ({ id: program.id, name: program.name, programType: program.programType }))} />
       ) : section === "settings" ? (
         <MerchantSettingsHub locale={locale} features={features} />
       ) : (
