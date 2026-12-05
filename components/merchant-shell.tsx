@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { usePathname } from "next/navigation";
+import { useState, useTransition, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -21,6 +21,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { SignOutButton } from "@/features/auth/components/sign-out-button";
+import { endAdminMerchantWorkspaceAction, switchAdminMerchantWorkspaceAction } from "@/features/super-admin/actions/merchant-workspace";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import type { Locale } from "@/lib/i18n/config";
 import type { MerchantFeatureKey } from "@/features/subscriptions/types/merchant-features";
@@ -32,11 +33,15 @@ type MerchantShellProps = {
   merchantName?: string | null;
   accountName?: string | null;
   features: MerchantFeatureKey[];
+  adminWorkspace?: { activeTenantId: string; merchants: { id: string; name: string }[] } | null;
 };
 
-export function MerchantShell({ children, locale, merchantName, accountName, features }: MerchantShellProps) {
+export function MerchantShell({ children, locale, merchantName, accountName, features, adminWorkspace }: MerchantShellProps) {
   const [isNavigationOpen, setIsNavigationOpen] = useState(false);
+  const [workspaceBusy, startWorkspaceTransition] = useTransition();
+  const [workspaceFeedback, setWorkspaceFeedback] = useState("");
   const pathname = usePathname();
+  const router = useRouter();
   const basePath = "/" + locale;
   const t = getDictionary(locale);
   const merchantLabel = merchantName?.trim() || t.merchantSpace;
@@ -58,6 +63,28 @@ export function MerchantShell({ children, locale, merchantName, accountName, fea
 
   return (
     <div lang={locale} dir={locale === "ar-TN" ? "rtl" : "ltr"} className="min-h-screen bg-background">
+      {adminWorkspace ? (
+        <section aria-label={locale === "fr" ? "Mode Super Admin" : "وضع المشرف العام"} className="sticky top-0 z-50 border-b border-amber-300 bg-amber-50 px-4 py-3 text-amber-950 shadow-sm sm:px-6">
+          <div className="mx-auto flex max-w-[1600px] flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="min-w-0">
+              <p className="flex items-center gap-2 text-sm font-bold"><span className="inline-block size-2 rounded-full bg-amber-600" />{locale === "fr" ? "Mode Super Admin actif" : "وضع المشرف العام مفعّل"}</p>
+              <p className="mt-0.5 text-xs text-amber-900/80">{locale === "fr" ? "Vous consultez et gérez cet espace avec votre compte administrateur. Vos actions sont journalisées." : "أنت تتصفح وتدير هذا الفضاء بحساب المشرف العام. يتم تسجيل العمليات."}</p>
+            </div>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <label className="flex items-center gap-2 text-xs font-semibold">
+                <span className="shrink-0">{locale === "fr" ? "Commerçant" : "التاجر"}</span>
+                <select aria-label={locale === "fr" ? "Changer de commerçant" : "تغيير التاجر"} disabled={workspaceBusy} value={adminWorkspace.activeTenantId} onChange={(event) => { const nextTenantId = event.target.value; if (!nextTenantId || nextTenantId === adminWorkspace.activeTenantId) return; setWorkspaceFeedback(""); startWorkspaceTransition(async () => { const result = await switchAdminMerchantWorkspaceAction(nextTenantId); if (result.success) { router.replace(basePath); router.refresh(); } else { setWorkspaceFeedback(result.message); } }); }} className="h-10 min-w-0 rounded-lg border border-amber-300 bg-white px-3 text-sm text-slate-900 disabled:opacity-60 sm:min-w-64">
+                  {adminWorkspace.merchants.map((merchant) => <option key={merchant.id} value={merchant.id}>{merchant.name}</option>)}
+                </select>
+              </label>
+              <Button type="button" disabled={workspaceBusy} onClick={() => { setWorkspaceFeedback(""); startWorkspaceTransition(async () => { const result = await endAdminMerchantWorkspaceAction(); if (result.success) { router.push(basePath + "/super-admin"); router.refresh(); } else { setWorkspaceFeedback(result.message); } }); }} className="h-10 bg-[#14213d] text-white hover:bg-[#20365f] disabled:opacity-60">
+                {workspaceBusy ? (locale === "fr" ? "Veuillez patienter…" : "يرجى الانتظار…") : (locale === "fr" ? "Retour à l’administration" : "العودة إلى الإدارة")}
+              </Button>
+            </div>
+            {workspaceFeedback ? <p role="status" className="text-xs text-red-800 lg:basis-full">{workspaceFeedback}</p> : null}
+          </div>
+        </section>
+      ) : null}
       {isNavigationOpen ? (
         <button
           aria-label={t.closeMenu}
