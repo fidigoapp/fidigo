@@ -179,3 +179,8 @@ Les limites et fonctions non disponibles sont détaillées dans [la documentatio
 Le dépôt contient les routes localisées, les espaces commerçant et Super Admin, les domaines de fidélité, le portail client, les offres et le suivi manuel des paiements. Les migrations SQL correspondantes sont versionnées dans `supabase/migrations/`.
 
 La présence du code ne prouve pas qu'une migration a été appliquée sur le projet Supabase ni que le parcours a été testé en production. Les statuts détaillés sont tenus dans [la documentation fonctionnelle](product-functional-spec.md) et [le guide des migrations](database-migrations.md).
+
+
+## Quotas d'utilisation des offres
+
+Les offres stockent `max_programs` et `max_customers` (entier positif ou `NULL` pour illimité). L'affectation copie ces valeurs dans `tenant_subscriptions.contract_max_programs` et `contract_max_customers`. Deux triggers PostgreSQL appliquent les plafonds à l'insertion dans `loyalty_programs` et `customers`. Les clients sont comptés une seule fois par commerce, indépendamment du nombre de programmes auxquels ils adhèrent. Les programmes désactivés restent comptabilisés. Les contrôles prennent un verrou transactionnel consultatif par commerce pour éviter les dépassements en cas de requêtes simultanées.
