@@ -51,7 +51,7 @@ export function InstallCardPwa({ locale, settings }: Props) {
   if (!settings.showInstallButton) return null;
 
   if (isInstalled) {
-    return <p className="rounded-xl px-3 py-2 text-center text-xs" style={{ color: settings.textColor, backgroundColor: settings.backgroundColor }}>{settings.installInstalledText}</p>;
+    return <p className="rounded-xl px-3 py-2 text-center text-xs" style={{ color: settings.textColor, backgroundColor: settings.backgroundColor }}>{copy.installed}</p>;
   }
 
   const handleInstall = async () => {
@@ -65,15 +65,28 @@ export function InstallCardPwa({ locale, settings }: Props) {
   };
 
   const buttonRadius = settings.cornerStyle === "square" ? "8px" : settings.cornerStyle === "soft" ? "18px" : "28px";
-  const instructions = isIos ? settings.installIosInstructions : settings.installAndroidInstructions;
+  const copy = isFrench ? {
+    button: settings.installButtonText,
+    installed: settings.installInstalledText,
+    help: settings.installHelpText,
+    ios: settings.installIosInstructions,
+    android: settings.installAndroidInstructions,
+  } : {
+    button: settings.installButtonTextAr,
+    installed: settings.installInstalledTextAr,
+    help: settings.installHelpTextAr,
+    ios: settings.installIosInstructionsAr,
+    android: settings.installAndroidInstructionsAr,
+  };
+  const instructions = isIos ? copy.ios : copy.android;
 
   return (
     <div className="space-y-2">
       <button type="button" onClick={handleInstall} className="flex w-full items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2" style={{ backgroundColor: settings.brandColor, borderRadius: buttonRadius, fontFamily: settings.fontStyle === "classic" ? "Georgia, serif" : "inherit" }}>
         <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M12 16V3m0 0L7 8m5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" strokeLinecap="round" strokeLinejoin="round" /></svg>
-        {settings.installButtonText || (isFrench ? "Ajouter ma carte à l’écran d’accueil" : "أضف بطاقتي إلى الشاشة الرئيسية")}
+        {copy.button}
       </button>
-      {settings.installHelpText ? <p className="text-center text-[11px] leading-5" style={{ color: settings.textColor, opacity: 0.72 }}>{settings.installHelpText}</p> : null}
+      {copy.help ? <p className="text-center text-[11px] leading-5" style={{ color: settings.textColor, opacity: 0.72 }}>{copy.help}</p> : null}
       {showHelp ? <p className="rounded-xl p-3 text-xs leading-5" style={{ backgroundColor: settings.backgroundColor, color: settings.textColor }}>{instructions}</p> : null}
     </div>
   );
