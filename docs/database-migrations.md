@@ -557,3 +557,5 @@ Les identifiants de commerce ne sont jamais fournis par le navigateur comme preu
 
 
 **Distribution Web Push :** la migration crée les données et RPC, mais le service d'envoi est l'Edge Function `supabase/functions/send-push-campaign/index.ts`. Voir `docs/web-push-campaigns.md` pour les clés VAPID, le déploiement et l'ordonnanceur des campagnes programmées.
+
+**Correctif SQL :** les commandes `GRANT` et `REVOKE` de cette migration sont séparées par de vrais retours à la ligne. Si une ancienne copie contient les caractères littéraux `\n`, reprendre le fichier corrigé de la branche avant exécution. La correction ne change pas les droits accordés ; elle rétablit uniquement la syntaxe SQL.
