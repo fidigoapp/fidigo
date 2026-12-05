@@ -61,7 +61,7 @@ async function SectionContent({ params, searchParams }: Props) {
   const sectionFeature = requiredFeature[section as MerchantSection];
   if (sectionFeature && !features.includes(sectionFeature)) notFound();
 
-  const [result, customersPage, historyPage, campaignsResult, marketingStatsResult, campaignCustomersResult] = await Promise.all([
+  const [result, customersPage, historyPage, campaignsResult, marketingStatsResult, campaignCustomersResult, campaignSegmentsResult] = await Promise.all([
     getMerchantDashboardData(locale),
     section === "customers"
       ? getMerchantCustomersPage(pageOf(valueOf(query, "clientPage")), valueOf(query, "clientSearch"), valueOf(query, "clientStatus") || "all")
@@ -83,6 +83,9 @@ async function SectionContent({ params, searchParams }: Props) {
     section === "campaigns"
       ? supabase.from("customers").select("id, full_name, phone, birth_date").order("full_name", { ascending: true }).limit(500)
       : Promise.resolve({ data: [], error: null }),
+    section === "campaigns"
+      ? supabase.rpc("merchant_list_marketing_segments")
+      : Promise.resolve({ data: [], error: null }),
   ]);
 
   if ((section === "program" || section === "scanner") && result.status === "ready") {
@@ -103,6 +106,7 @@ async function SectionContent({ params, searchParams }: Props) {
       campaigns={(campaignsResult.data ?? []) as Parameters<typeof MerchantSectionPage>[0]["campaigns"]}
       marketingStats={marketingStatsResult.data ?? null}
       campaignCustomers={(campaignCustomersResult.data ?? []) as Parameters<typeof MerchantSectionPage>[0]["campaignCustomers"]}
+      campaignSegments={(campaignSegmentsResult.data ?? []) as Parameters<typeof MerchantSectionPage>[0]["campaignSegments"]}
       historyFilters={{
         search: valueOf(query, "historySearch"),
         type: valueOf(query, "historyType"),
