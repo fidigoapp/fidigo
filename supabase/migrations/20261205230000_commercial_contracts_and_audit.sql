@@ -647,6 +647,7 @@ begin
             jsonb_build_object('period_start', v_next_start, 'period_end', v_period_end, 'run_id', v_run_id)
           );
         elsif not v_existing then
+          v_invoice_id := null;
           v_invoice_id := public.create_subscription_invoice_internal(
             v_subscription.tenant_id, v_next_start, v_period_end, 'recurring', null
           );
