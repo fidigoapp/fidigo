@@ -4,6 +4,7 @@ import { MerchantCustomers } from "@/features/customers/components/merchant-cust
 import { MerchantHistory } from "@/features/transactions/components/merchant-history";
 import { MerchantRewards } from "@/features/rewards/components/merchant-rewards";
 import { MerchantSettings } from "@/features/settings/components/merchant-settings";
+import { MerchantQrScanner } from "@/features/transactions/components/merchant-qr-scanner";
 import type { Locale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import type { MerchantCustomerPage, MerchantDashboardData, MerchantHistoryPage } from "@/features/dashboard/data/get-merchant-dashboard-data";
@@ -52,10 +53,7 @@ export function MerchantSectionPage({ locale, data, section, customersPage, cust
       ) : section === "settings" ? (
         <MerchantSettings locale={locale} tenantName={data.tenantName} accountName={data.accountName} accountEmail={data.accountEmail} accountPhone={data.accountPhone} programName={data.programName} programType={data.programType} stampsTarget={data.stampsTarget} />
       ) : (
-        <section className="space-y-5">
-          <div><p className="text-sm font-medium text-primary">{t.merchantSpace}</p><h1 className="mt-1 font-heading text-2xl font-semibold">{title}</h1><p className="mt-1 text-sm text-secondary-text">{fr ? "Le lecteur QR par caméra sera activé dans cette page." : "قارئ QR بالكاميرا باش يتفعّل في الصفحة هاذي."}</p></div>
-          <Card><CardHeader><CardTitle>{fr ? "Scanner les cartes clients" : "امسح بطاقات الحرفاء"}</CardTitle><CardDescription>{fr ? "La page est séparée et prête à accueillir le scanner. La lecture caméra n’est pas encore branchée." : "الصفحة مستقلة، أما الكاميرا مازالت موش مربوطة."}</CardDescription></CardHeader></Card>
-        </section>
+        <MerchantQrScanner locale={locale} />
       )}
     </>
   );

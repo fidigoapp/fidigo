@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
+import { useEffect, useState, useTransition, type FormEvent } from "react";
+import QRCode from "qrcode";
 import { usePathname, useRouter } from "next/navigation";
 import { Gift, Plus, Search, Sparkles, Stamp, Coins, UserPlus, X, Ban, Unlock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +18,7 @@ type Customer = {
   fullName: string;
   phone: string;
   cardId: string | null;
+  qrToken: string | null;
   pointsBalance: number;
   stampsBalance: number;
   cardStatus: string | null;
@@ -58,7 +60,17 @@ function CustomerDetails({
   const [points, setPoints] = useState("10");
   const [rewardId, setRewardId] = useState("");
   const [feedback, setFeedback] = useState("");
+  const [qrImage, setQrImage] = useState("");
   const isFrench = locale === "fr";
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!customer.qrToken) { setQrImage(""); return; }
+    QRCode.toDataURL(customer.qrToken, { width: 220, margin: 1, errorCorrectionLevel: "M" })
+      .then((url) => { if (!cancelled) setQrImage(url); })
+      .catch(() => { if (!cancelled) setQrImage(""); });
+    return () => { cancelled = true; };
+  }, [customer.qrToken]);
   const active = customer.cardStatus === "active";
   const blocked = customer.cardStatus === "blocked";
   const progress = programType === "stamps" && stampsTarget > 0
@@ -128,6 +140,13 @@ function CustomerDetails({
               {blocked ? <Unlock aria-hidden="true" /> : <Ban aria-hidden="true" />}
               {blocked ? (isFrench ? "Débloquer la carte" : "إلغاء الحظر") : (isFrench ? "Bloquer la carte" : "حظر البطاقة")}
             </Button>
+          </div>
+        ) : null}
+        {qrImage ? (
+          <div className="flex flex-col items-center gap-2 rounded-xl border p-4 text-center">
+            <p className="text-sm font-semibold">{isFrench ? "QR code de la carte" : "رمز QR متاع البطاقة"}</p>
+            <img src={qrImage} alt={isFrench ? "QR code de la carte client" : "رمز QR لبطاقة الحريف"} width={176} height={176} className="h-44 w-44 rounded-md bg-white p-2" />
+            <p className="text-xs text-muted-foreground">{isFrench ? "À présenter au commerçant pour le scan." : "قدّم الرمز للتاجر باش يمسحو."}</p>
           </div>
         ) : null}
         <div className="rounded-xl bg-primary p-4 text-primary-foreground">
