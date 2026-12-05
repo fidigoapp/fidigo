@@ -32,8 +32,17 @@ export async function registerPublicCustomerAction(input: {
   if (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
     return { success: false, message: "Saisissez une adresse e-mail valide." };
   }
-  if (birthDate && !/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) {
-    return { success: false, message: "Saisissez une date de naissance valide." };
+  if (birthDate) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) {
+      return { success: false, message: "Saisissez une date de naissance valide." };
+    }
+    const [year, month, day] = birthDate.split("-").map(Number);
+    const parsed = new Date(Date.UTC(year, month - 1, day));
+    const validDate = parsed.getUTCFullYear() === year && parsed.getUTCMonth() === month - 1 && parsed.getUTCDate() === day;
+    const todayParts = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Tunis", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    if (!validDate || birthDate > todayParts || birthDate < "1900-01-01") {
+      return { success: false, message: "La date de naissance doit être valide et ne pas être dans le futur." };
+    }
   }
 
   const supabase = await createClient();
