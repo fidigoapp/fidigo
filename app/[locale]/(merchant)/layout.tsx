@@ -6,6 +6,7 @@ import { getMerchantDashboardData } from "@/features/dashboard/data/get-merchant
 import { isLocale } from "@/lib/i18n/config";
 import { createClient } from "@/lib/supabase/server";
 import { isPlatformAdmin } from "@/lib/auth/platform-admin";
+import { getMerchantFeatureAccess } from "@/features/subscriptions/data/get-merchant-feature-access";
 
 type Props = {
   children: ReactNode;
@@ -57,9 +58,10 @@ async function MerchantLayoutContent({ children, params }: Props) {
 
   const result = await getMerchantDashboardData(locale);
   const merchant = result.status === "ready" ? result.data : null;
+  const features = await getMerchantFeatureAccess();
 
   return (
-    <MerchantShell locale={locale} merchantName={merchant?.tenantName} accountName={merchant?.accountName}>
+    <MerchantShell locale={locale} merchantName={merchant?.tenantName} accountName={merchant?.accountName} features={features}>
       {children}
     </MerchantShell>
   );
