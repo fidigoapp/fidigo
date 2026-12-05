@@ -139,7 +139,15 @@ begin
      and membership.user_id = v_admin_id
    for update;
 
-  if found then
+  -- Clean up a temporary support membership left behind after an expired session.
+  if coalesce(v_existing_admin_access, false) then
+    delete from public.tenant_members
+     where tenant_id = p_tenant_id and user_id = v_admin_id
+       and is_platform_admin_access = true;
+    v_existing_status := null;
+  end if;
+
+  if v_existing_status is not null then
     if v_existing_status <> 'active' then
       raise exception 'An inactive membership already exists for this administrator and merchant' using errcode = '42501';
     end if;
