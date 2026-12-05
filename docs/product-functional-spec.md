@@ -284,3 +284,12 @@ Chaque adhésion crée une carte indépendante liée à une version précise du 
 Le client possède un QR unique et un lien privé unique par commerce. Le scan retrouve son profil et toutes ses cartes. Le commerçant choisit la carte à créditer avant l'opération. Si un achat doit être crédité sur deux programmes, deux opérations séparées sont réalisées.
 
 Les anciennes cartes conservent leurs jetons historiques pour assurer la compatibilité des QR et liens déjà distribués. La nouvelle identité partagée est utilisée pour les nouvelles cartes et pour la page client multi-programmes.
+
+
+## Web Push et campagnes marketing
+
+Le module marketing permet à un commerce d'envoyer des notifications Web Push aux clients qui ont explicitement accepté les notifications depuis leur navigateur. L'abonnement est associé au profil client du commerce, pas à une carte individuelle, et peut être révoqué à tout moment.
+
+Une campagne contient un titre, un message court, une URL HTTPS facultative, un filtre d'audience et éventuellement une date de programmation. Les campagnes ont un statut (brouillon, programmée, en cours, envoyée, partiellement envoyée, échouée ou annulée) et des compteurs de destinataires, succès et échecs. Les abonnements et campagnes sont isolés par commerce. Les campagnes ne doivent jamais être envoyées à un client qui n'a pas donné son consentement ou qui s'est désabonné.
+
+Le droit commercial `marketing_campaigns` contrôle l'accès au module. La migration 28 fournit les tables et RPC de base ; la distribution réelle, le Service Worker, le consentement côté carte client, le ciblage complet, la programmation automatique et les statistiques doivent être implémentés et testés avant activation en production.
