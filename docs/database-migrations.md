@@ -492,3 +492,10 @@ Ajoute trois RPC réservées aux membres authentifiés ayant le rôle propriéta
 - `merchant_set_loyalty_program_status(...)` : active ou désactive un programme sans supprimer ses cartes, soldes, récompenses ou transactions. Les programmes désactivés restent comptabilisés dans le quota.
 
 Les identifiants de commerce ne sont jamais fournis par le navigateur comme preuve d'autorisation. Chaque RPC résout le commerce depuis l'adhésion active. La migration ne doit être exécutée qu'une fois, après la migration 23.
+
+
+### 25. Cycle de vie et versions des programmes — spécification en cours
+
+**Document de référence :** [loyalty-program-lifecycle.md](loyalty-program-lifecycle.md).
+
+La migration de cycle de vie devra être ajoutée après vérification de l'état réel des migrations 21 à 24. Elle devra introduire le modèle famille/version, les états actif/en transition/clôturé, les dates de transition, les RPC sécurisées de versionnement et de clôture, la mise à jour des flux d'inscription et des opérations, ainsi que la clôture planifiée idempotente. Ne pas exécuter de SQL de cycle de vie avant la publication d'une migration dédiée et sa revue. Cette entrée documente la cible fonctionnelle, pas une migration déjà disponible.
