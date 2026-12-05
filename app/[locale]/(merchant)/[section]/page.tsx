@@ -67,7 +67,7 @@ async function SectionContent({ params, searchParams }: Props) {
       : Promise.resolve(null),
   ]);
 
-  if (section === "program" && result.status === "ready") {
+  if ((section === "program" || section === "scanner") && result.status === "ready") {
     const programFeature = result.data.programType === "points" ? "program_points" : "program_stamps";
     if (!features.includes(programFeature)) notFound();
   }
