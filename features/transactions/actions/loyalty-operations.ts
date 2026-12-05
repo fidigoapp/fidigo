@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { merchantHasFeature } from "@/features/subscriptions/data/get-merchant-feature-access";
 
 export type LoyaltyOperationResult =
   | { success: true; transactionId: string; message: string }
@@ -34,6 +35,7 @@ async function callLoyaltyRpc(
   functionName: "merchant_add_points" | "merchant_add_stamp" | "merchant_redeem_reward",
   args: Record<string, string | number | null>,
 ): Promise<LoyaltyOperationResult> {
+  if (!(await merchantHasFeature("scanner"))) return { success: false, message: "Les opérations de fidélité ne sont pas incluses dans votre offre." };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc(functionName, args);
 
