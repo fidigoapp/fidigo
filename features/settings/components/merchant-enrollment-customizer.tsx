@@ -1,19 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, useTransition } from "react";
 import QRCode from "qrcode";
-import { CalendarDays, Camera, Copy, Mail, Phone, UserRound } from "lucide-react";
-
-function Accordion({ id, title, expanded, onToggle, children }: { id: string; title: string; expanded: boolean; onToggle: () => void; children: ReactNode }) {
-  return (
-    <section className="overflow-hidden rounded-2xl border border-border bg-card">
-      <button type="button" onClick={onToggle} aria-expanded={expanded} className="flex w-full items-center justify-between gap-3 px-4 py-4 text-left font-semibold hover:bg-muted/40">
-        <span>{title}</span><span className="text-xl text-primary">{expanded ? "−" : "+"}</span>
-      </button>
-      {expanded ? <div className="border-t border-border p-4">{children}</div> : null}
-    </section>
-  );
-}
+import { useEffect } from "react";
+import { Check, Copy, ImagePlus, LoaderCircle, Palette, RotateCcw, Save, Sparkles } from "lucide-react";
+import { saveMerchantBrandingAction, uploadMerchantLogoAction } from "@/features/settings/actions/save-merchant-branding";
+import { DEFAULT_MERCHANT_BRANDING, type MerchantBrandingSettings } from "@/features/settings/types/merchant-branding";
 
 type Props = {
   locale: "fr" | "ar";
@@ -22,15 +14,28 @@ type Props = {
   programName: string | null;
   programType: "points" | "stamps" | null;
   stampsTarget: number;
+  initialSettings: MerchantBrandingSettings;
+  initialLogoUrl: string | null;
 };
 
-export function MerchantEnrollmentCustomizer({ locale, tenantName, tenantSlug, programName, programType, stampsTarget }: Props) {
+const colorFields = [
+  ["brandColor", "Couleur principale", "اللون الرئيسي"],
+  ["accentColor", "Couleur secondaire", "اللون الثانوي"],
+  ["backgroundColor", "Arrière-plan", "الخلفية"],
+  ["textColor", "Couleur du texte", "لون الكتابة"],
+] as const;
+
+export function MerchantEnrollmentCustomizer({
+  locale, tenantName, tenantSlug, programName, programType, stampsTarget, initialSettings, initialLogoUrl,
+}: Props) {
   const fr = locale === "fr";
-  const [expanded, setExpanded] = useState("customize");
-  const [emailEnabled, setEmailEnabled] = useState(false);
-  const [birthDateEnabled, setBirthDateEnabled] = useState(false);
-  const [welcome, setWelcome] = useState(fr ? "Rejoignez notre programme de fidélité !" : "انضم لبرنامج الوفاء متاعنا!");
-  const [logoPreview, setLogoPreview] = useState("");
+  const [settings, setSettings] = useState<MerchantBrandingSettings>(initialSettings);
+  const [logoUrl, setLogoUrl] = useState(initialLogoUrl ?? "");
+  const [section, setSection] = useState<"identity" | "colors" | "card" | "form">("identity");
+  const [message, setMessage] = useState("");
+  const [saved, setSaved] = useState(false);
+  const [isPending, startTransition] = useTransition();
+  const [logoPending, startLogoTransition] = useTransition();
   const [qr, setQr] = useState("");
   const [copied, setCopied] = useState(false);
 
@@ -41,124 +46,335 @@ export function MerchantEnrollmentCustomizer({ locale, tenantName, tenantSlug, p
 
   useEffect(() => {
     let alive = true;
-    QRCode.toDataURL(enrollmentUrl, { width: 240, margin: 1, color: { dark: "#172554", light: "#FFFFFF" } })
+    QRCode.toDataURL(enrollmentUrl, { width: 240, margin: 1, color: { dark: settings.brandColor, light: "#FFFFFF" } })
       .then((value) => { if (alive) setQr(value); })
       .catch(() => { if (alive) setQr(""); });
     return () => { alive = false; };
-  }, [enrollmentUrl]);
+  }, [enrollmentUrl, settings.brandColor]);
 
-  useEffect(() => () => {
-    if (logoPreview.startsWith("blob:")) URL.revokeObjectURL(logoPreview);
-  }, [logoPreview]);
-
-  const labels = fr ? {
-    title: "Personnaliser l’inscription client",
-    intro: "Choisissez les informations demandées et voyez immédiatement le rendu du formulaire.",
-    profile: "1. Identité du commerce",
-    form: "2. Formulaire d’inscription",
-    preview: "Aperçu en direct",
-    logo: "Ajouter le logo du commerce",
-    logoHint: "PNG, JPG ou WEBP — aperçu local uniquement pour le moment",
-    welcome: "Message d’accueil",
-    email: "Demander l’adresse e-mail",
-    birth: "Demander la date de naissance",
-    required: "Obligatoire",
-    first: "Prénom",
-    last: "Nom",
-    phone: "Téléphone",
-    emailLabel: "Adresse e-mail",
-    birthLabel: "Date de naissance",
-    link: "3. Lien et QR code du commerce",
-    copy: "Copier le lien",
-    copied: "Lien copié",
-    linkNote: "Adresse proposée pour ce commerce. La page publique d’inscription sera activée dans la prochaine étape.",
-    card: "Carte de fidélité",
-    stamps: "Tampons",
-    points: "Points",
-    previewOnly: "Aperçu uniquement — les réglages et le logo ne sont pas encore enregistrés.",
-  } : {
-    title: "تخصيص تسجيل الحرفاء",
-    intro: "اختار المعلومات اللي تحب تطلبها وشوف المعاينة مباشرة.",
-    profile: "1. هوية المحل",
-    form: "2. استمارة التسجيل",
-    preview: "معاينة مباشرة",
-    logo: "زيد لوغو المحل",
-    logoHint: "PNG أو JPG أو WEBP — معاينة محلية فقط توّة",
-    welcome: "كلمة الترحيب",
-    email: "اطلب البريد الإلكتروني",
-    birth: "اطلب تاريخ الولادة",
-    required: "إجباري",
-    first: "الاسم",
-    last: "اللقب",
-    phone: "التليفون",
-    emailLabel: "البريد الإلكتروني",
-    birthLabel: "تاريخ الولادة",
-    link: "3. رابط و QR متاع المحل",
-    copy: "انسخ الرابط",
-    copied: "تنسخ الرابط",
-    linkNote: "هذا رابط مقترح للمحل. صفحة التسجيل الحقيقية تتفعل في المرحلة الجاية.",
-    card: "بطاقة الوفاء",
-    stamps: "طوابع",
-    points: "نقاط",
-    previewOnly: "معاينة فقط — الإعدادات واللوغو مازال ما تسجلوش.",
+  const update = <K extends keyof MerchantBrandingSettings>(key: K, value: MerchantBrandingSettings[K]) => {
+    setSettings((current) => ({ ...current, [key]: value }));
+    setSaved(false);
+    setMessage("");
   };
 
+  const save = () => {
+    startTransition(async () => {
+      const result = await saveMerchantBrandingAction(settings);
+      setMessage(result.message);
+      setSaved(result.success);
+    });
+  };
+
+  const uploadLogo = (file?: File) => {
+    if (!file) return;
+    const formData = new FormData();
+    formData.set("logo", file);
+    startLogoTransition(async () => {
+      const result = await uploadMerchantLogoAction(formData);
+      if (result.success) {
+        setLogoUrl(result.url);
+        setMessage(fr ? "Logo enregistré." : "تم حفظ الشعار.");
+        setSaved(false);
+      } else {
+        setMessage(result.message);
+      }
+    });
+  };
+
+  const reset = () => {
+    setSettings(DEFAULT_MERCHANT_BRANDING);
+    setSaved(false);
+    setMessage(fr ? "Valeurs par défaut chargées. Enregistrez pour les appliquer." : "تم تحميل الإعدادات الأصلية. احفظ للتطبيق.");
+  };
+
+  const labels = fr ? {
+    title: "Studio de personnalisation",
+    subtitle: "Créez une identité cohérente entre votre inscription et votre carte de fidélité.",
+    live: "Aperçu en direct",
+    identity: "Identité",
+    colors: "Couleurs & style",
+    card: "Carte fidélité",
+    form: "Inscription",
+    logo: "Logo du commerce",
+    logoHint: "PNG, JPG ou WEBP · 2 Mo maximum",
+    upload: "Choisir un logo",
+    welcomeTitle: "Titre d'accueil",
+    welcomeMessage: "Message de bienvenue",
+    cardTitle: "Titre affiché sur la carte",
+    cardFooter: "Texte en bas de carte",
+    primary: "Couleur principale",
+    secondary: "Couleur secondaire",
+    background: "Arrière-plan",
+    text: "Texte",
+    cardStyle: "Style de carte",
+    classic: "Classique",
+    gradient: "Dégradé",
+    minimal: "Minimal",
+    pattern: "Motif",
+    none: "Aucun",
+    dots: "Points",
+    stripes: "Rayures",
+    corners: "Arrondis",
+    rounded: "Très arrondis",
+    soft: "Doux",
+    square: "Carrés",
+    typography: "Typographie",
+    modern: "Moderne",
+    elegant: "Élégante",
+    showLogo: "Afficher le logo sur la carte",
+    showQr: "Afficher le QR code personnel",
+    showProgress: "Afficher la progression",
+    askEmail: "Demander l'adresse e-mail",
+    askBirth: "Demander la date de naissance",
+    save: "Enregistrer les personnalisations",
+    saving: "Enregistrement…",
+    reset: "Réinitialiser",
+    saved: "Tout est enregistré",
+    pending: "Les changements ne sont pas encore enregistrés",
+    copy: "Copier le lien",
+    copied: "Lien copié",
+    linkNote: "Le lien et le QR code seront activés avec la mise en service de l'inscription publique.",
+    program: "Programme de fidélité",
+    balance: programType === "points" ? "250 points" : "6 / " + stampsTarget + " tampons",
+    reward: "Prochaine récompense",
+    previewForm: "Aperçu du formulaire client",
+    firstName: "Prénom et nom",
+    phone: "Téléphone",
+    email: "Adresse e-mail",
+    birth: "Date de naissance",
+    secure: "Chaque commerce conserve ses propres réglages.",
+  } : {
+    title: "فضاء التخصيص",
+    subtitle: "اعمل هوية متناسقة بين التسجيل وبطاقة الوفاء.",
+    live: "معاينة مباشرة",
+    identity: "الهوية",
+    colors: "الألوان والتصميم",
+    card: "بطاقة الوفاء",
+    form: "التسجيل",
+    logo: "لوغو المحل",
+    logoHint: "PNG أو JPG أو WEBP · أقصى حد 2 Mo",
+    upload: "اختار لوغو",
+    welcomeTitle: "عنوان الترحيب",
+    welcomeMessage: "رسالة الترحيب",
+    cardTitle: "عنوان البطاقة",
+    cardFooter: "النص أسفل البطاقة",
+    primary: "اللون الرئيسي",
+    secondary: "اللون الثانوي",
+    background: "الخلفية",
+    text: "الكتابة",
+    cardStyle: "تصميم البطاقة",
+    classic: "كلاسيكي",
+    gradient: "متدرج",
+    minimal: "بسيط",
+    pattern: "النقشة",
+    none: "بدون",
+    dots: "نقاط",
+    stripes: "خطوط",
+    corners: "الحواف",
+    rounded: "مدورة برشة",
+    soft: "ناعمة",
+    square: "مربعة",
+    typography: "الخط",
+    modern: "عصري",
+    elegant: "أنيق",
+    showLogo: "إظهار اللوغو على البطاقة",
+    showQr: "إظهار QR الشخصي",
+    showProgress: "إظهار التقدم",
+    askEmail: "طلب البريد الإلكتروني",
+    askBirth: "طلب تاريخ الولادة",
+    save: "احفظ التخصيصات",
+    saving: "جاري الحفظ…",
+    reset: "رجّع الإعدادات الأصلية",
+    saved: "كل شيء محفوظ",
+    pending: "التغييرات مازالت موش محفوظة",
+    copy: "انسخ الرابط",
+    copied: "تم النسخ",
+    linkNote: "سيتم تفعيل الرابط والـ QR مع تشغيل التسجيل العمومي.",
+    program: "برنامج الوفاء",
+    balance: programType === "points" ? "250 نقطة" : "6 / " + stampsTarget + " طوابع",
+    reward: "المكافأة القادمة",
+    previewForm: "معاينة استمارة الحريف",
+    firstName: "الاسم واللقب",
+    phone: "رقم التليفون",
+    email: "البريد الإلكتروني",
+    birth: "تاريخ الولادة",
+    secure: "كل محل عنده إعداداته الخاصة.",
+  };
+
+  const nav = [
+    { id: "identity", label: labels.identity },
+    { id: "colors", label: labels.colors },
+    { id: "card", label: labels.card },
+    { id: "form", label: labels.form },
+  ] as const;
+
+  const cardBackground = settings.cardStyle === "gradient"
+    ? `linear-gradient(135deg, ${settings.brandColor}, ${settings.accentColor})`
+    : settings.cardStyle === "classic" ? settings.brandColor : settings.backgroundColor;
+  const cornerRadius = settings.cornerStyle === "square" ? "8px" : settings.cornerStyle === "soft" ? "18px" : "28px";
+  const pattern = settings.cardPattern === "dots"
+    ? "radial-gradient(rgba(255,255,255,.2) 1px, transparent 1px)"
+    : settings.cardPattern === "stripes"
+      ? "repeating-linear-gradient(135deg, transparent, transparent 12px, rgba(255,255,255,.08) 12px, rgba(255,255,255,.08) 24px)"
+      : "none";
+
   return (
-    <div className="space-y-4">
-      <div><h3 className="text-base font-semibold">{labels.title}</h3><p className="mt-1 text-sm text-secondary-text">{labels.intro}</p></div>
+    <div className="space-y-5">
+      <header className="space-y-1">
+        <div className="flex items-center gap-2 text-sm font-semibold text-primary"><Sparkles className="size-4" /> Fidigo Studio</div>
+        <h3 className="text-xl font-semibold tracking-tight">{labels.title}</h3>
+        <p className="text-sm text-secondary-text">{labels.subtitle}</p>
+      </header>
 
-      <Accordion id="customize" title={labels.profile} expanded={expanded === "customize"} onToggle={() => setExpanded(expanded === "customize" ? "" : "customize")}>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-          <div className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-2xl border border-dashed border-border bg-muted">
-            {logoPreview ? <img src={logoPreview} alt="Logo du commerce" className="size-full object-contain" /> : <Camera className="size-7 text-muted-foreground" />}
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="min-w-0 space-y-4">
+          <nav className="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label={labels.title}>
+            {nav.map((item) => (
+              <button key={item.id} type="button" onClick={() => setSection(item.id)} className={`rounded-xl border px-3 py-2.5 text-sm font-semibold transition ${section === item.id ? "border-primary bg-primary text-primary-foreground shadow-sm" : "border-border bg-card hover:bg-muted"}`}>
+                {item.label}
+              </button>
+            ))}
+          </nav>
+
+          {section === "identity" ? (
+            <section className="space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
+              <div><h4 className="font-semibold">{labels.identity}</h4><p className="text-sm text-secondary-text">{tenantName}</p></div>
+              <div className="flex flex-wrap items-center gap-4">
+                <div className="grid size-20 place-items-center overflow-hidden rounded-2xl border border-dashed border-border bg-muted">
+                  {logoUrl ? <img src={logoUrl} alt="Logo du commerce" className="size-full object-contain" /> : <ImagePlus className="size-7 text-muted-foreground" />}
+                </div>
+                <div className="space-y-1">
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-border px-3 py-2 text-sm font-semibold hover:bg-muted">
+                    <ImagePlus className="size-4" /> {logoPending ? "…" : labels.upload}
+                    <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" disabled={logoPending} onChange={(event) => { uploadLogo(event.currentTarget.files?.[0]); event.currentTarget.value = ""; }} />
+                  </label>
+                  <p className="text-xs text-secondary-text">{labels.logoHint}</p>
+                </div>
+              </div>
+              <Field label={labels.welcomeTitle} value={settings.welcomeTitle} onChange={(value) => update("welcomeTitle", value)} />
+              <Field label={labels.welcomeMessage} value={settings.welcomeMessage} onChange={(value) => update("welcomeMessage", value)} multiline />
+            </section>
+          ) : null}
+
+          {section === "colors" ? (
+            <section className="space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
+              <h4 className="font-semibold">{labels.colors}</h4>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {colorFields.map(([key, frLabel, arLabel]) => (
+                  <label key={key} className="flex items-center justify-between gap-3 rounded-xl border border-border p-3">
+                    <span className="text-sm font-medium">{fr ? frLabel : arLabel}</span>
+                    <span className="flex items-center gap-2">
+                      <span className="font-mono text-xs text-secondary-text">{settings[key]}</span>
+                      <input type="color" value={settings[key]} onChange={(event) => update(key, event.target.value)} aria-label={fr ? frLabel : arLabel} className="size-9 cursor-pointer rounded-lg border-0 bg-transparent p-0" />
+                    </span>
+                  </label>
+                ))}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {[["Indigo", "#4F46E5", "#14B8A6"], ["Corail", "#E85D75", "#F5A65B"], ["Émeraude", "#047857", "#A3E635"], ["Nuit", "#172554", "#38BDF8"], ["Terracotta", "#B45309", "#FBBF24"]].map(([name, primary, accent]) => (
+                  <button key={name} type="button" onClick={() => { update("brandColor", primary); update("accentColor", accent); }} className="flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted">
+                    <span className="size-3 rounded-full" style={{ background: primary }} /><span className="size-3 rounded-full" style={{ background: accent }} />{name}
+                  </button>
+                ))}
+              </div>
+              <Choice label={labels.cardStyle} value={settings.cardStyle} options={[["classic", labels.classic], ["gradient", labels.gradient], ["minimal", labels.minimal]]} onChange={(value) => update("cardStyle", value as MerchantBrandingSettings["cardStyle"])} />
+              <Choice label={labels.pattern} value={settings.cardPattern} options={[["none", labels.none], ["dots", labels.dots], ["stripes", labels.stripes]]} onChange={(value) => update("cardPattern", value as MerchantBrandingSettings["cardPattern"])} />
+              <Choice label={labels.corners} value={settings.cornerStyle} options={[["rounded", labels.rounded], ["soft", labels.soft], ["square", labels.square]]} onChange={(value) => update("cornerStyle", value as MerchantBrandingSettings["cornerStyle"])} />
+              <Choice label={labels.typography} value={settings.fontStyle} options={[["modern", labels.modern], ["classic", labels.elegant]]} onChange={(value) => update("fontStyle", value as MerchantBrandingSettings["fontStyle"])} />
+            </section>
+          ) : null}
+
+          {section === "card" ? (
+            <section className="space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
+              <h4 className="font-semibold">{labels.card}</h4>
+              <Field label={labels.cardTitle} value={settings.cardTitle} onChange={(value) => update("cardTitle", value)} />
+              <Field label={labels.cardFooter} value={settings.cardFooter} onChange={(value) => update("cardFooter", value)} />
+              <Toggle label={labels.showLogo} checked={settings.showLogoOnCard} onChange={(value) => update("showLogoOnCard", value)} />
+              <Toggle label={labels.showQr} checked={settings.showQrOnCard} onChange={(value) => update("showQrOnCard", value)} />
+              <Toggle label={labels.showProgress} checked={settings.showProgressOnCard} onChange={(value) => update("showProgressOnCard", value)} />
+            </section>
+          ) : null}
+
+          {section === "form" ? (
+            <section className="space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
+              <h4 className="font-semibold">{labels.form}</h4>
+              <Toggle label={labels.askEmail} checked={settings.askEmail} onChange={(value) => update("askEmail", value)} />
+              <Toggle label={labels.askBirth} checked={settings.askBirthDate} onChange={(value) => update("askBirthDate", value)} />
+              <div className="rounded-xl bg-muted/60 p-3 text-xs leading-5 text-secondary-text">{labels.secure}</div>
+            </section>
+          ) : null}
+
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold">{saved ? labels.saved : labels.pending}</p>
+              {message ? <p className="mt-1 text-xs text-secondary-text" role="status">{message}</p> : null}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={reset} disabled={isPending} className="inline-flex items-center gap-2 rounded-xl border border-border px-3 py-2.5 text-sm font-semibold hover:bg-muted disabled:opacity-50"><RotateCcw className="size-4" />{labels.reset}</button>
+              <button type="button" onClick={save} disabled={isPending} className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm hover:opacity-90 disabled:opacity-60">{isPending ? <LoaderCircle className="size-4 animate-spin" /> : saved ? <Check className="size-4" /> : <Save className="size-4" />}{isPending ? labels.saving : labels.save}</button>
+            </div>
           </div>
-          <div className="min-w-0 flex-1">
-            <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-muted">
-              <Camera className="size-4" /> {labels.logo}
-              <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(event) => {
-                const file = event.currentTarget.files?.[0];
-                if (!file) return;
-                if (file.size > 2 * 1024 * 1024) {
-                  window.alert(fr ? "Le logo doit faire moins de 2 Mo." : "اللوغو لازم يكون أقل من 2 Mo.");
-                  event.currentTarget.value = "";
-                  return;
-                }
-                setLogoPreview(URL.createObjectURL(file));
-              }} />
-            </label>
-            <p className="mt-2 text-xs text-secondary-text">{labels.logoHint}</p>
-          </div>
         </div>
-        <div className="mt-4"><label className="mb-1.5 block text-sm font-medium" htmlFor="fidigo-welcome">{labels.welcome}</label><input id="fidigo-welcome" value={welcome} onChange={(event) => setWelcome(event.target.value)} maxLength={100} className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary/30" /></div>
-      </Accordion>
 
-      <Accordion id="fields" title={labels.form} expanded={expanded === "fields"} onToggle={() => setExpanded(expanded === "fields" ? "" : "fields")}>
-        <div className="space-y-3">
-          <div className="flex items-center justify-between rounded-xl border border-border p-3"><span className="flex items-center gap-2 text-sm"><UserRound className="size-4" />{labels.first}</span><span className="text-xs font-semibold text-emerald-600">{labels.required}</span></div>
-          <div className="flex items-center justify-between rounded-xl border border-border p-3"><span className="flex items-center gap-2 text-sm"><UserRound className="size-4" />{labels.last}</span><span className="text-xs font-semibold text-emerald-600">{labels.required}</span></div>
-          <div className="flex items-center justify-between rounded-xl border border-border p-3"><span className="flex items-center gap-2 text-sm"><Phone className="size-4" />{labels.phone}</span><span className="text-xs font-semibold text-emerald-600">{labels.required}</span></div>
-          <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-border p-3 text-sm"><span className="flex items-center gap-2"><Mail className="size-4" />{labels.email}</span><input type="checkbox" checked={emailEnabled} onChange={(event) => setEmailEnabled(event.target.checked)} className="size-4 accent-primary" /></label>
-          <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-border p-3 text-sm"><span className="flex items-center gap-2"><CalendarDays className="size-4" />{labels.birth}</span><input type="checkbox" checked={birthDateEnabled} onChange={(event) => setBirthDateEnabled(event.target.checked)} className="size-4 accent-primary" /></label>
-        </div>
-      </Accordion>
+        <aside className="space-y-4 xl:sticky xl:top-6 xl:self-start">
+          <section className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+            <div className="mb-3 flex items-center justify-between"><h4 className="text-sm font-semibold">{labels.live}</h4><span className="rounded-full bg-primary/10 px-2 py-1 text-[10px] font-semibold text-primary">LIVE</span></div>
+            <div className="space-y-3 rounded-2xl p-3" style={{ background: settings.backgroundColor, color: settings.textColor }}>
+              <div className="text-center">
+                {settings.showLogoOnCard && logoUrl ? <img src={logoUrl} alt="" className="mx-auto mb-2 size-12 rounded-xl bg-white object-contain p-1" /> : null}
+                <p className="text-lg font-bold" style={{ fontFamily: settings.fontStyle === "classic" ? "Georgia, serif" : "inherit" }}>{settings.welcomeTitle}</p>
+                <p className="mt-1 text-xs opacity-70">{settings.welcomeMessage}</p>
+              </div>
+              <div className="overflow-hidden p-4 text-white shadow-lg" style={{ background: cardBackground, backgroundImage: pattern, backgroundSize: settings.cardPattern === "dots" ? "14px 14px" : "auto", borderRadius: cornerRadius, fontFamily: settings.fontStyle === "classic" ? "Georgia, serif" : "inherit" }}>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-[10px] uppercase tracking-[.18em] opacity-80">{tenantName}</p>
+                    <p className="mt-1 text-lg font-bold">{settings.cardTitle}</p>
+                  </div>
+                  {settings.showLogoOnCard && logoUrl ? <img src={logoUrl} alt="" className="size-10 rounded-lg bg-white object-contain p-1" /> : <span className="rounded-lg bg-white/15 px-2 py-1 text-xs font-bold">F</span>}
+                </div>
+                <div className="mt-7 flex items-end justify-between gap-3">
+                  <div><p className="text-[10px] opacity-75">{programName || labels.program}</p><p className="mt-1 text-xl font-bold">{labels.balance}</p></div>
+                  {settings.showQrOnCard ? <div className="grid size-12 place-items-center rounded-lg bg-white text-slate-900"><span className="text-[9px] font-bold">QR</span></div> : null}
+                </div>
+                {settings.showProgressOnCard ? <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/25"><div className="h-full w-3/5 rounded-full bg-white" /></div> : null}
+                <p className="mt-3 text-[10px] opacity-80">{settings.cardFooter}</p>
+              </div>
+              <div className="rounded-xl bg-white p-3 shadow-sm">
+                <p className="text-xs font-semibold">{labels.previewForm}</p>
+                {[labels.firstName, labels.phone, ...(settings.askEmail ? [labels.email] : []), ...(settings.askBirthDate ? [labels.birth] : [])].map((label) => <div key={label} className="mt-2 rounded-lg border border-slate-200 px-3 py-2 text-[11px] text-slate-400">{label}</div>)}
+                <div className="mt-3 rounded-lg px-3 py-2 text-center text-xs font-semibold text-white" style={{ background: settings.brandColor }}>Continuer</div>
+              </div>
+            </div>
+            <p className="mt-3 text-xs text-secondary-text">{labels.program} · {programType === "points" ? "Points" : programType === "stamps" ? "Tampons · " + stampsTarget : "—"}</p>
+          </section>
 
-      <Accordion id="link" title={labels.link} expanded={expanded === "link"} onToggle={() => setExpanded(expanded === "link" ? "" : "link")}>
-        <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-center">
-          <div className="min-w-0"><p className="break-all rounded-lg bg-muted px-3 py-2 text-sm">{enrollmentUrl}</p><p className="mt-2 text-xs text-secondary-text">{labels.linkNote}</p><button type="button" onClick={async () => { try { await navigator.clipboard.writeText(enrollmentUrl); setCopied(true); window.setTimeout(() => setCopied(false), 1800); } catch { setCopied(false); } }} className="mt-3 inline-flex items-center gap-2 rounded-xl bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground"><Copy className="size-4" />{copied ? labels.copied : labels.copy}</button></div>
-          {qr ? <img src={qr} alt="QR code du lien d'inscription proposé" className="mx-auto size-36 rounded-xl border bg-white p-2" /> : null}
-        </div>
-      </Accordion>
-
-      <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4">
-        <p className="mb-3 text-sm font-semibold">{labels.preview}</p>
-        <div className="mx-auto max-w-sm rounded-2xl border border-border bg-background p-4 shadow-sm">
-          <div className="mb-4 flex items-center gap-3"><div className="grid size-12 place-items-center overflow-hidden rounded-xl bg-muted">{logoPreview ? <img src={logoPreview} alt="" className="size-full object-contain" /> : <span className="font-bold text-primary">F</span>}</div><div><p className="font-semibold">{tenantName}</p><p className="text-xs text-secondary-text">{labels.card}</p></div></div>
-          <p className="mb-3 text-sm font-medium">{welcome}</p>
-          <div className="space-y-2">{[labels.first, labels.last, labels.phone, ...(emailEnabled ? [labels.emailLabel] : []), ...(birthDateEnabled ? [labels.birthLabel] : [])].map((label) => <div key={label} className="rounded-lg border border-border px-3 py-2 text-xs text-muted-foreground">{label} *</div>)}</div>
-          <div className="mt-4 rounded-xl bg-primary/5 p-3 text-xs text-secondary-text">{programName || labels.card} · {programType === "points" ? labels.points : labels.stamps} {programType === "stamps" ? "· " + stampsTarget : ""}</div>
-        </div>
-        <p className="mt-3 text-center text-xs text-secondary-text">{labels.previewOnly}</p>
+          <section className="rounded-2xl border border-border bg-card p-4">
+            <h4 className="text-sm font-semibold">QR code d'inscription</h4>
+            <div className="mt-3 flex items-center gap-3">
+              {qr ? <img src={qr} alt="QR code d'inscription (aperçu)" className="size-24 rounded-xl border bg-white p-1" /> : null}
+              <div className="min-w-0 flex-1">
+                <p className="break-all text-xs text-secondary-text">{enrollmentUrl}</p>
+                <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(enrollmentUrl); setCopied(true); window.setTimeout(() => setCopied(false), 1600); } catch { setCopied(false); } }} className="mt-2 inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-muted"><Copy className="size-3.5" />{copied ? labels.copied : labels.copy}</button>
+              </div>
+            </div>
+            <p className="mt-2 text-xs text-secondary-text">{labels.linkNote}</p>
+          </section>
+        </aside>
       </div>
     </div>
   );
+}
+
+function Field({ label, value, onChange, multiline = false }: { label: string; value: string; onChange: (value: string) => void; multiline?: boolean }) {
+  return <label className="block space-y-1.5"><span className="text-sm font-medium">{label}</span>{multiline ? <textarea value={value} onChange={(event) => onChange(event.target.value)} maxLength={220} rows={3} className="w-full resize-y rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary/30" /> : <input value={value} onChange={(event) => onChange(event.target.value)} maxLength={80} className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary/30" />}</label>;
+}
+
+function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (value: boolean) => void }) {
+  return <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-border px-3 py-3 text-sm"><span>{label}</span><input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="size-4 accent-primary" /></label>;
+}
+
+function Choice({ label, value, options, onChange }: { label: string; value: string; options: [string, string][]; onChange: (value: string) => void }) {
+  return <div className="space-y-2"><p className="text-sm font-medium">{label}</p><div className="flex flex-wrap gap-2">{options.map(([option, title]) => <button key={option} type="button" onClick={() => onChange(option)} className={`rounded-lg border px-3 py-2 text-xs font-semibold ${value === option ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-muted"}`}>{title}</button>)}</div></div>;
 }
