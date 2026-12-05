@@ -40,7 +40,7 @@ export function MerchantSectionPage({ locale, data, section, features, customers
       {!data ? (
         <Card><CardHeader><CardTitle>{t.merchantDashboardUnavailable}</CardTitle><CardDescription>{t.merchantDashboardUnavailableDescription}</CardDescription></CardHeader></Card>
       ) : section === "customers" ? (
-        <MerchantCustomers locale={locale} programType={data.programType} stampsTarget={data.stampsTarget} customers={customersPage?.items ?? []} totalCustomers={customersPage?.total ?? 0} currentPage={customersPage?.page ?? 1} pageSize={customersPage?.pageSize ?? 10} initialSearch={customerSearch} initialStatus={customerStatus} canCreateCustomer={features.includes("manual_customer_add")} canUseScanner={features.includes("scanner")} canUseRewards={features.includes("rewards")} rewards={data.rewardsList.filter(reward => reward.isActive)} showRewardCreation={false} />
+        <MerchantCustomers locale={locale} programType={data.programType} stampsTarget={data.stampsTarget} customers={customersPage?.items ?? []} totalCustomers={customersPage?.total ?? 0} currentPage={customersPage?.page ?? 1} pageSize={customersPage?.pageSize ?? 10} initialSearch={customerSearch} initialStatus={customerStatus} canCreateCustomer={features.includes("manual_customer_add")} canUseScanner={features.includes("scanner") && (data.programType === "points" ? features.includes("program_points") : features.includes("program_stamps"))} canUseRewards={features.includes("rewards")} rewards={data.rewardsList.filter(reward => reward.isActive)} showRewardCreation={false} />
       ) : section === "rewards" ? (
         <MerchantRewards locale={locale} programType={data.programType} rewards={data.rewardsList} />
       ) : section === "history" ? (
