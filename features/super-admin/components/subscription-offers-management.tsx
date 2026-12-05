@@ -5,7 +5,9 @@ import type { FormEvent, ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { BadgePercent, Check, ChevronDown, CircleDollarSign, Edit3, Gift, Plus, Search, Store, Tag, Trash2, X } from "lucide-react";
 import type { Locale } from "@/lib/i18n/config";
+import { MERCHANT_FEATURES } from "@/features/subscriptions/types/merchant-features";
 import {
+  assignSubscriptionOfferAction,
   deleteSubscriptionOfferAction,
   saveSubscriptionOfferAction,
   setSubscriptionOfferStatusAction,
@@ -33,7 +35,7 @@ type Draft = {
   id: string;
   name: string;
   description: string;
-  features: string;
+  features: string[];
   monthlyPrice: string;
   annualPrice: string;
   monthlyDiscount: string;
@@ -47,7 +49,7 @@ const emptyDraft: Draft = {
   id: "",
   name: "",
   description: "",
-  features: "",
+  features: [],
   monthlyPrice: "0",
   annualPrice: "0",
   monthlyDiscount: "0",
@@ -94,7 +96,11 @@ export function SubscriptionOffersManagement({
     editTitle: "تعديل العرض",
     name: "اسم العرض",
     description: "الوصف",
-    featuresHelp: "اكتب كل خاصية في سطر وحدها.",
+    featuresHelp: "اختار الخصائص اللي يشملها العرض.",
+    assign: "تعيين العرض",
+    assignToMerchant: "تعيين لتاجر",
+    chooseMerchant: "اختار المحل",
+    billingInterval: "طريقة الدفع",
     monthlyPrice: "السعر الشهري (د.ت)",
     annualPrice: "السعر السنوي (د.ت)",
     monthlyDiscount: "تخفيض الشهري (%)",
@@ -139,7 +145,11 @@ export function SubscriptionOffersManagement({
     editTitle: "Modifier l'offre",
     name: "Nom de l'offre",
     description: "Description",
-    featuresHelp: "Une fonctionnalité par ligne.",
+    featuresHelp: "Cochez uniquement les fonctionnalités incluses dans cette offre.",
+    assign: "Affecter",
+    assignToMerchant: "Affecter à un commerce",
+    chooseMerchant: "Choisir un commerce",
+    billingInterval: "Facturation",
     monthlyPrice: "Prix mensuel (TND)",
     annualPrice: "Prix annuel (TND)",
     monthlyDiscount: "Remise mensuelle (%)",
@@ -191,7 +201,7 @@ export function SubscriptionOffersManagement({
       id: offer.id,
       name: offer.name,
       description: offer.description,
-      features: (offer.features ?? []).join("\n"),
+      features: [...(offer.features ?? [])],
       monthlyPrice: String(offer.monthly_price),
       annualPrice: String(offer.annual_price),
       monthlyDiscount: String(offer.monthly_discount_percent ?? 0),
@@ -234,6 +244,22 @@ export function SubscriptionOffersManagement({
     setBusy(false);
     setFeedback(result.message || t.error);
     if (result.success) router.refresh();
+  }
+
+  async function assignOffer(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setFeedback("");
+    const formData = new FormData(event.currentTarget);
+    const result = await assignSubscriptionOfferAction(formData);
+    setBusy(false);
+    setFeedback(result.message || t.error);
+    if (result.success) router.refresh();
+  }
+
+  function featureLabel(key: string) {
+    const feature = MERCHANT_FEATURES.find((item) => item.key === key);
+    return feature ? (isArabic ? feature.ar : feature.fr) : key;
   }
 
   function money(value: number) {
@@ -317,10 +343,28 @@ export function SubscriptionOffersManagement({
                     <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{t.features}</p>
                     {offer.features?.length ? (
                       <ul className="grid gap-2 sm:grid-cols-2">
-                        {offer.features.map((feature, index) => <li key={index} className="flex items-start gap-2 text-sm text-slate-700"><Check className="mt-0.5 size-4 shrink-0 text-emerald-600" />{feature}</li>)}
+                        {offer.features.map((feature) => <li key={feature} className="flex items-start gap-2 text-sm text-slate-700"><Check className="mt-0.5 size-4 shrink-0 text-emerald-600" />{featureLabel(feature)}</li>)}
                       </ul>
                     ) : <p className="text-sm text-slate-400">{t.noFeatures}</p>}
                   </div>
+                  {offer.offer_type === "standard" ? (
+                    <form onSubmit={assignOffer} className="mt-5 flex flex-wrap items-end gap-2 rounded-lg bg-slate-50 p-3">
+                      <input type="hidden" name="offerId" value={offer.id} />
+                      <label className="min-w-[170px] flex-1 text-xs font-medium text-slate-600">{t.assignToMerchant}
+                        <select name="tenantId" required defaultValue="" className={inputClass}>
+                          <option value="" disabled>{t.chooseMerchant}</option>
+                          {merchants.map((merchant) => <option key={merchant.id} value={merchant.id}>{merchant.name}</option>)}
+                        </select>
+                      </label>
+                      <label className="text-xs font-medium text-slate-600">{t.billingInterval}
+                        <select name="billingInterval" defaultValue="monthly" className={inputClass}>
+                          <option value="monthly">{t.monthly}</option>
+                          <option value="annual">{t.annual}</option>
+                        </select>
+                      </label>
+                      <button type="submit" disabled={busy || !merchants.length} className="h-11 rounded-lg bg-blue-600 px-4 text-xs font-semibold text-white disabled:opacity-50">{t.assign}</button>
+                    </form>
+                  ) : null}
                   <div className="mt-5 flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-4">
                     <button type="button" disabled={busy} onClick={() => void changeStatus(offer)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">{offer.is_active ? t.disable : t.enable}</button>
                     <button type="button" disabled={busy} onClick={() => void removeOffer(offer)} className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"><Trash2 className="size-3.5" /> {t.remove}</button>
@@ -365,10 +409,33 @@ export function SubscriptionOffersManagement({
                 <label className={labelClass + " sm:col-span-2"}>{t.description}
                   <textarea name="description" rows={3} maxLength={1000} value={draft.description} onChange={(event) => setDraft((current) => ({ ...current, description: event.target.value }))} className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
                 </label>
-                <label className={labelClass + " sm:col-span-2"}>{t.features}
-                  <textarea name="features" rows={5} value={draft.features} onChange={(event) => setDraft((current) => ({ ...current, features: event.target.value }))} placeholder={"Ex.\nNombre de clients illimité\nStatistiques avancées\nPersonnalisation de la carte"} className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
-                  <span className="mt-1 block text-xs font-normal text-slate-500">{t.featuresHelp}</span>
-                </label>
+                <fieldset className="sm:col-span-2 rounded-xl border border-slate-200 p-4">
+                  <legend className={labelClass + " px-1"}>{t.features}</legend>
+                  <p className="mb-3 text-xs text-slate-500">{t.featuresHelp}</p>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {MERCHANT_FEATURES.map((feature) => (
+                      <label key={feature.key} className="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-100 p-3 text-sm text-slate-700 transition hover:border-blue-200 hover:bg-blue-50/40">
+                        <input
+                          type="checkbox"
+                          name="features"
+                          value={feature.key}
+                          checked={draft.features.includes(feature.key)}
+                          onChange={(event) => setDraft((current) => ({
+                            ...current,
+                            features: event.target.checked
+                              ? [...current.features, feature.key]
+                              : current.features.filter((key) => key !== feature.key),
+                          }))}
+                          className="mt-0.5 size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                        />
+                        <span className="min-w-0">
+                          <span className="block font-medium">{isArabic ? feature.ar : feature.fr}</span>
+                          {!isArabic ? <span className="mt-0.5 block text-xs text-slate-500">{feature.descriptionFr}</span> : null}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
               </div>
 
               <div className="rounded-xl border border-slate-200 p-4">
