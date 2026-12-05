@@ -51,6 +51,9 @@ Les migrations utilisent des tables, fonctions, contraintes et politiques RLS qu
 | 22 | `20261206100000_quota_aware_offer_management.sql` | RPC Super Admin pour créer/modifier les offres avec leurs limites numériques ou illimitées |
 | 23 | `20261206110000_merchant_primary_program_setup.sql` | Configuration initiale du programme par le commerçant après sa connexion, avec protection des cartes déjà émises |
 | 24 | `20261206120000_merchant_loyalty_program_management.sql` | RPC sécurisées pour créer, modifier et activer/désactiver plusieurs programmes indépendants par commerce |
+| 25 | `20261206130000_loyalty_program_lifecycle_versions.sql` | Versions de programmes et transitions de fin de vie |
+| 26 | `20261206140000_current_program_version_enrollment.sql` | Inscription sur la version courante qui accepte les nouveaux clients |
+| 27 | `20261206150000_multi_program_customer_memberships.sql` | Plusieurs cartes par profil client et QR partagé |
 | 28 | `20261206160000_web_push_campaigns.sql` | Abonnements Web Push clients, consentement/révocation, campagnes marketing et journal de livraison |
 
 ---
@@ -551,3 +554,6 @@ Les identifiants de commerce ne sont jamais fournis par le navigateur comme preu
 **Important :** cette migration fournit le schéma et les RPC de base. L'envoi effectif nécessite encore le service Web Push, les clés VAPID, le Service Worker, l'interface client de consentement, l'interface de campagne et le worker de planification.
 
 **Ordre :** migration 28 après migration 27. Elle utilise `customers.public_token` créé par la migration 27.
+
+
+**Distribution Web Push :** la migration crée les données et RPC, mais le service d'envoi est l'Edge Function `supabase/functions/send-push-campaign/index.ts`. Voir `docs/web-push-campaigns.md` pour les clés VAPID, le déploiement et l'ordonnanceur des campagnes programmées.
