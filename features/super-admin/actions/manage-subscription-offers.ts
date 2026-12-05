@@ -136,8 +136,10 @@ export async function saveSubscriptionOfferAction(formData: FormData): Promise<O
 
   if (error) {
     console.error("[Fidigo] Save subscription offer failed:", error);
-    await logCommercialOutcome(tenantId, "offer.save", "system_error", error.message || "Impossible d’enregistrer cette offre.", error.code || "OFFER_SAVE_FAILED", { offer_type: offerType, offer_id: offerId });
-    return { success: false, message: error.message || "Impossible d'enregistrer cette offre." };
+    const outcome = ["22023", "23514", "42501", "P0002", "23P01"].includes(error.code ?? "") ? "ko" : "system_error";
+    const friendlyMessage = error.code === "23P01" ? friendlyAssignmentError(error) : (error.message || "Impossible d’enregistrer cette offre.");
+    await logCommercialOutcome(tenantId, "offer.save", outcome, friendlyMessage, error.code || "OFFER_SAVE_FAILED", { offer_type: offerType, offer_id: offerId, database_message: error.message });
+    return { success: false, message: friendlyMessage };
   }
 
   await logCommercialOutcome(tenantId, "offer.save", "ok", offerId ? "Offre mise à jour." : "Offre créée.", "OFFER_SAVED", { offer_id: savedOfferId, offer_type: offerType, is_active: isActive });
