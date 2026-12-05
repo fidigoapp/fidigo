@@ -14,7 +14,7 @@ import type { MerchantCustomerPage, MerchantDashboardData, MerchantHistoryPage }
 
 export type MerchantSection = "customers" | "rewards" | "history" | "program" | "settings" | "scanner" | "campaigns";
 
-export function MerchantSectionPage({ locale, data, section, features, customersPage, customerSearch, customerStatus, historyPage, historyFilters }: {
+export function MerchantSectionPage({ locale, data, section, features, customersPage, customerSearch, customerStatus, historyPage, historyFilters, campaigns }: {
   locale: Locale;
   features: MerchantFeatureKey[];
   data: MerchantDashboardData | null;
