@@ -142,11 +142,31 @@ begin
         user_agent = excluded.user_agent,
         revoked_at = null,
         updated_at = now()
+  where customer_push_subscriptions.tenant_id = excluded.tenant_id
+    and customer_push_subscriptions.customer_id = excluded.customer_id
   returning id into v_subscription_id;
 
+  if v_subscription_id is null then
+    raise exception 'Push endpoint already belongs to another customer' using errcode = '42501';
+  end if;
   return v_subscription_id;
 end;
 $$;
+
+create or replace function public.public_push_notifications_enabled(p_public_token uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $
+  select exists (
+    select 1
+      from public.customers customer
+     where customer.public_token = p_public_token
+       and public.tenant_has_feature(customer.tenant_id, 'marketing_campaigns')
+  );
+$;
 
 create or replace function public.public_revoke_push_subscription(
   p_public_token uuid,
@@ -333,7 +353,7 @@ $$;
 
 revoke all on function public.public_register_push_subscription(uuid,text,text,text,bigint,text) from public;
 grant execute on function public.public_register_push_subscription(uuid,text,text,text,bigint,text) to anon, authenticated;
-revoke all on function public.public_revoke_push_subscription(uuid,text) from public;
+revoke all on function public.public_push_notifications_enabled(uuid) from public;\ngrant execute on function public.public_push_notifications_enabled(uuid) to anon, authenticated;\nrevoke all on function public.public_revoke_push_subscription(uuid,text) from public;
 grant execute on function public.public_revoke_push_subscription(uuid,text) to anon, authenticated;
 revoke all on function public.merchant_create_marketing_campaign(text,text,text,jsonb,timestamptz,uuid) from public, anon;
 grant execute on function public.merchant_create_marketing_campaign(text,text,text,jsonb,timestamptz,uuid) to authenticated;
