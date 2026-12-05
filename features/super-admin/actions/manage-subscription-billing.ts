@@ -10,8 +10,19 @@ export type SubscriptionBillingActionResult = { success: boolean; message: strin
 async function logBillingFailure(tenantId: string | null, action: string, message: string, reasonCode: string, details: Record<string, unknown> = {}) {
   try {
     const supabase = await createClient();
+    let resolvedTenantId = tenantId;
+    const invoiceId = typeof details.invoice_id === "string" ? details.invoice_id : null;
+    const paymentId = typeof details.payment_id === "string" ? details.payment_id : null;
+    if (!resolvedTenantId && invoiceId) {
+      const { data } = await supabase.from("subscription_invoices").select("tenant_id").eq("id", invoiceId).maybeSingle();
+      resolvedTenantId = data?.tenant_id ?? null;
+    }
+    if (!resolvedTenantId && paymentId) {
+      const { data } = await supabase.from("subscription_payments").select("tenant_id").eq("id", paymentId).maybeSingle();
+      resolvedTenantId = data?.tenant_id ?? null;
+    }
     const { error } = await supabase.rpc("admin_log_commercial_operation", {
-      p_tenant_id: tenantId, p_action: action, p_outcome: "ko",
+      p_tenant_id: resolvedTenantId, p_action: action, p_outcome: "ko",
       p_message: message.slice(0, 1000), p_reason_code: reasonCode,
       p_entity_type: "billing", p_entity_id: null,
       p_details: details, p_correlation_id: null,
