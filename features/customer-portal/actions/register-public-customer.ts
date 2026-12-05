@@ -12,6 +12,7 @@ export async function registerPublicCustomerAction(input: {
   phone: string;
   email?: string;
   birthDate?: string;
+  programIds: string[];
 }): Promise<PublicEnrollmentResult> {
   const slug = input.slug.trim().toLowerCase();
   const fullName = input.fullName.trim();
@@ -52,6 +53,7 @@ export async function registerPublicCustomerAction(input: {
     p_phone: phone,
     p_email: email,
     p_birth_date: birthDate,
+    p_program_ids: input.programIds,
   });
 
   if (error || !data || typeof data !== "object" || typeof (data as { publicToken?: unknown }).publicToken !== "string") {
