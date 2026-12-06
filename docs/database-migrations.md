@@ -612,3 +612,8 @@ Corrige l'expression régulière PostgreSQL de la RPC `merchant_create_customer(
 ### Migration 33 — `20261206210000_public_marketing_notification_page.sql`
 
 À appliquer après les migrations précédentes de la branche. Ajoute la RPC publique `public_get_marketing_campaign_notification(uuid)`, qui retourne uniquement le titre, le message et l'identité du commerce pour une campagne envoyée ou partiellement envoyée. Elle ne retourne jamais les filtres d'audience, les abonnés ou les données de livraison. La page `/fr/notification/[campaignId]` l'utilise pour afficher le contenu d'une notification sans authentification.
+
+
+## Migration 34 — Archivage des campagnes marketing
+
+`20261206220000_archive_marketing_campaigns.sql` ajoute `archived_at` aux campagnes, expose l’état d’archivage dans la RPC de liste et ajoute deux RPC commerçant sécurisées pour archiver/restaurer les campagnes terminées. À appliquer après la migration 33 (page publique de notification marketing). L’archivage ne supprime pas les campagnes ni leurs journaux de livraison.
