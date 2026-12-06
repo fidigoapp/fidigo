@@ -485,7 +485,7 @@ export function MerchantEnrollmentCustomizer({
             {canInstall && settings.showInstallButton ? <div className="mt-4 space-y-2"><div className="rounded-xl px-3 py-3 text-center text-xs font-semibold text-white" style={{ background: settings.brandColor, borderRadius: cornerRadius }}>{settings.installButtonText || DEFAULT_MERCHANT_BRANDING.installButtonText}</div><p className="text-center text-[10px] leading-4 opacity-70">{settings.installHelpText}</p></div> : null}
           </section>
 
-          {canEnrollment ? <section className="rounded-2xl border border-border bg-card p-4">
+          {canEnrollment ? <section id="qr-code" className="scroll-mt-24 rounded-2xl border border-border bg-card p-4">
             <h4 className="text-sm font-semibold">QR code d'inscription</h4>
             <div className="mt-3 flex items-center gap-3">
               {qr ? <button type="button" onClick={() => setQrExpanded(true)} aria-label={fr ? "Agrandir le QR code" : "تكبير QR code"} className="shrink-0 rounded-xl border bg-white p-1 transition hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><img src={qr} alt="QR code d'inscription" className="size-28" /></button> : <div className="grid size-28 shrink-0 place-items-center rounded-xl bg-muted text-xs text-secondary-text">{fr ? "QR indisponible" : "QR غير متوفر"}</div>}
