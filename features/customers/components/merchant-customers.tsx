@@ -58,6 +58,7 @@ type MerchantCustomersProps = {
   showRewardCreation?: boolean;
   canCreateCustomer?: boolean;
   canUseScanner?: boolean;
+  canUseRewards?: boolean;
   totalCustomers: number;
   currentPage: number;
   pageSize: number;
@@ -120,7 +121,7 @@ function CustomerDetails({
             <CardTitle className="mt-1 truncate text-xl">{customer.fullName}</CardTitle>
             <CardDescription dir="ltr" className="text-start">{customer.phone}</CardDescription>
           </div>
-          <Badge variant={active ? "success" : blocked ? "destructive" : "outline"}>
+          <Badge variant={active ? "success" : blocked ? "error" : "outline"}>
             {active
               ? (isFrench ? "Carte active" : "بطاقة نشيطة")
               : blocked
@@ -472,7 +473,7 @@ export function MerchantCustomers({ locale, programOptions, programType, stampsT
                       </span>
                     </span>
                     <span className="flex shrink-0 flex-col items-end gap-1">
-                      <Badge variant={customer.cardStatus === "active" ? "success" : customer.cardStatus === "blocked" ? "destructive" : "outline"}>
+                      <Badge variant={customer.cardStatus === "active" ? "success" : customer.cardStatus === "blocked" ? "error" : "outline"}>
                         {customer.cardStatus === "active"
                           ? (isFrench ? "Active" : "نشطة")
                           : customer.cardStatus === "blocked"
