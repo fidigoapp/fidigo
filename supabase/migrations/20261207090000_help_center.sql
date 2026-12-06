@@ -76,9 +76,12 @@ create policy "help_categories_read_for_merchants"
     and (
       public.is_fidigo_platform_admin()
       or exists (
-        select 1 from public.tenant_members membership
+        select 1
+          from public.tenant_members membership
+          join public.tenants tenant on tenant.id = membership.tenant_id
          where membership.user_id = auth.uid()
            and membership.status = 'active'
+           and tenant.status = 'active'
       )
     )
   );
@@ -97,9 +100,12 @@ create policy "help_articles_read_published_for_merchants"
     and (
       public.is_fidigo_platform_admin()
       or exists (
-        select 1 from public.tenant_members membership
+        select 1
+          from public.tenant_members membership
+          join public.tenants tenant on tenant.id = membership.tenant_id
          where membership.user_id = auth.uid()
            and membership.status = 'active'
+           and tenant.status = 'active'
       )
     )
     and exists (
@@ -115,8 +121,8 @@ create policy "help_articles_admin_manage"
   using (public.is_fidigo_platform_admin())
   with check (public.is_fidigo_platform_admin());
 
-grant select on public.help_categories, public.help_articles to authenticated;
-grant insert, update, delete on public.help_categories, public.help_articles to authenticated;
+revoke all on public.help_categories, public.help_articles from public, anon;
+grant select, insert, update, delete on public.help_categories, public.help_articles to authenticated;
 
 insert into public.help_categories (slug, title_fr, title_ar, description_fr, description_ar, position)
 values
