@@ -21,7 +21,7 @@ self.addEventListener("push", (event) => {
   const options = {
     body: typeof payload.body === "string" ? payload.body : "",
     icon: typeof payload.icon === "string" ? payload.icon : "/logo-symbole-only.svg",
-    badge: "/logo-symbole-only.svg",
+    badge: typeof payload.icon === "string" ? payload.icon : "/logo-symbole-only.svg",
     data: { url: typeof payload.url === "string" && payload.url.trim() ? payload.url : null },
     tag: typeof payload.tag === "string" ? payload.tag : "fidigo-campaign",
     renotify: false,
