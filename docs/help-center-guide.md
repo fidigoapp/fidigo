@@ -8,7 +8,7 @@ Le Centre d’aide est un espace de documentation intégré à Fidigo pour les c
 - **Article :** chaque article possède une URL `/[locale]/help/[slug]`.
 - **Super Admin :** la gestion éditoriale se trouve dans `/[locale]/super-admin/help-center`.
 
-Les routes commerçant sont incluses dans le groupe protégé `(merchant)`. La gestion éditoriale vérifie le rôle Super Admin côté serveur. Les politiques RLS protègent aussi les tables : les commerçants lisent uniquement les contenus publiés ; les comptes actifs de `platform_admins` peuvent gérer les catégories et les articles.
+Les routes commerçant sont incluses dans le groupe protégé `(merchant)`. La gestion éditoriale vérifie le rôle Super Admin côté serveur. Les politiques RLS protègent aussi les tables : les commerçants lisent uniquement les contenus publiés ; les comptes actifs de `platform_admins` peuvent gérer les catégories et les articles. Les pages du Centre d’aide utilisent `createClient()`, qui lit les cookies de session via `cookies()` de Next.js ; il n’est donc pas nécessaire d’ajouter `connection()` pour forcer le rendu dynamique.
 
 ## 2. Fonctionnalités de consultation
 
