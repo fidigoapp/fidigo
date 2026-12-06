@@ -258,7 +258,7 @@ begin
   if v_phone !~ '^[0-9]{8}$' then
     raise exception 'Invalid Tunisian phone number' using errcode = '22023';
   end if;
-  if v_email is not null and (char_length(v_email) > 254 or v_email !~ '^[^[:space:]@]+@[^[:space:]@]+\\.[^[:space:]@]+$') then
+  if v_email is not null and (char_length(v_email) > 254 or v_email !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$') then
     raise exception 'Invalid email address' using errcode = '22023';
   end if;
   if p_birth_date is not null and (p_birth_date > current_date or p_birth_date < date '1900-01-01') then
@@ -367,7 +367,7 @@ begin
   if v_phone !~ '^[0-9]{8}$' then
     raise exception 'Invalid Tunisian phone number' using errcode = '22023';
   end if;
-  if v_email is not null and (char_length(v_email) > 254 or v_email !~ '^[^[:space:]@]+@[^[:space:]@]+\\.[^[:space:]@]+$') then
+  if v_email is not null and (char_length(v_email) > 254 or v_email !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$') then
     raise exception 'Invalid email address' using errcode = '22023';
   end if;
   if p_birth_date is null or p_birth_date > current_date or p_birth_date < date '1900-01-01' then
