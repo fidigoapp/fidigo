@@ -25,3 +25,7 @@ Les fichiers de `supabase/functions/**` s'exécutent dans le runtime Deno de Sup
 Le `tsconfig.json` exclut donc `supabase/functions` du contrôle TypeScript Next.js. Cela ne désactive pas le contrôle des fichiers de l'application. Les Edge Functions doivent être contrôlées séparément avec Deno (par exemple `deno check supabase/functions/send-push-campaign/index.ts`) et déployées avec la CLI Supabase.
 
 Les résultats de RPC et les tableaux issus de branches de requêtes conditionnelles sont explicitement typés dans `get-merchant-dashboard-data.ts` afin d'éviter les types `{}` et `never[]` lors du build.
+
+## Statistiques des campagnes : résultat RPC
+
+Le résultat de `merchant_get_marketing_stats` peut être inféré comme `{}` par les types Supabase si la fonction RPC n'est pas présente dans les types générés. La route merchant convertit donc explicitement le résultat non nul vers le contrat attendu : `active_subscriptions`, `total_campaigns` et `total_delivered`. Le rendu continue à accepter `null` lorsque les statistiques ne sont pas disponibles.
