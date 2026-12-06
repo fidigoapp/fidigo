@@ -33,6 +33,7 @@ export const metadata: Metadata = {
   title: "Fidigo | Fidélisez vos clients",
   description: "La fidélité client, simplement.",
   applicationName: "Fidigo",
+  manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "Fidigo", statusBarStyle: "default" },
   icons: {
     icon: [{ url: "/logo-symbole-only.svg", type: "image/svg+xml" }],
