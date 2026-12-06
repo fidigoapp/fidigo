@@ -93,6 +93,12 @@ async function SectionContent({ params, searchParams }: Props) {
     if (!features.includes(programFeature)) notFound();
   }
 
+  const marketingStats = marketingStatsResult.data as {
+    active_subscriptions: number;
+    total_campaigns: number;
+    total_delivered: number;
+  } | null;
+
   return (
     <MerchantSectionPage
       locale={locale}
@@ -104,7 +110,7 @@ async function SectionContent({ params, searchParams }: Props) {
       customerStatus={valueOf(query, "clientStatus") || "all"}
       historyPage={historyPage}
       campaigns={(campaignsResult.data ?? []) as Parameters<typeof MerchantSectionPage>[0]["campaigns"]}
-      marketingStats={marketingStatsResult.data ?? null}
+      marketingStats={marketingStats}
       campaignCustomers={(campaignCustomersResult.data ?? []) as Parameters<typeof MerchantSectionPage>[0]["campaignCustomers"]}
       campaignSegments={(campaignSegmentsResult.data ?? []) as Parameters<typeof MerchantSectionPage>[0]["campaignSegments"]}
       historyFilters={{
