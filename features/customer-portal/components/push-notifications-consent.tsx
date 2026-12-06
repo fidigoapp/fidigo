@@ -15,8 +15,6 @@ type Props = { locale: string; publicToken: string; brandColor: string };
 export function PushNotificationsConsent({ locale, publicToken, brandColor }: Props) {
   const isFrench = locale === "fr";
   const [supported, setSupported] = useState(false);
-  const [isIos, setIsIos] = useState(false);
-  const [isStandalone, setIsStandalone] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
   const [permission, setPermission] = useState<NotificationPermission>("default");
   const [subscribed, setSubscribed] = useState(false);
@@ -30,8 +28,6 @@ export function PushNotificationsConsent({ locale, publicToken, brandColor }: Pr
       || ("standalone" in navigator && Boolean((navigator as Navigator & { standalone?: boolean }).standalone));
     const available = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 
-    setIsIos(ios);
-    setIsStandalone(standalone);
     setSupported(available);
 
     if (!available) {
