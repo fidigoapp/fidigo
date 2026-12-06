@@ -582,3 +582,19 @@ Les identifiants de commerce ne sont jamais fournis par le navigateur comme preu
 **Distribution Web Push :** la migration crée les données et RPC, mais le service d'envoi est l'Edge Function `supabase/functions/send-push-campaign/index.ts`. Voir `docs/web-push-campaigns.md` pour les clés VAPID, le déploiement et l'ordonnanceur des campagnes programmées.
 
 **Correctif SQL :** les commandes `GRANT` et `REVOKE` de cette migration sont séparées par de vrais retours à la ligne. Si une ancienne copie contient les caractères littéraux `\n`, reprendre le fichier corrigé de la branche avant exécution. La correction ne change pas les droits accordés ; elle rétablit uniquement la syntaxe SQL.
+
+
+## Dépannage — création manuelle d'un client
+
+L'action commerçant `merchant_create_customer` utilise la signature multi-programmes de la migration 27 :
+
+```sql
+public.merchant_create_customer(text, text, date, text, uuid[])
+```
+
+La migration 27 doit donc être appliquée après les migrations 21 à 26 avant de déployer l'interface qui envoie la date de naissance, l'e-mail et la liste des programmes sélectionnés. Si l'application retourne une erreur PostgREST `PGRST202` ou indique que la fonction est introuvable, vérifier dans Supabase que la migration 27 a bien été exécutée et que le cache de schéma PostgREST est actualisé. Ne pas remplacer cette RPC par l'ancienne signature à deux paramètres : cela supprimerait la sélection multi-programmes.
+
+L'action serveur valide le nom, le téléphone tunisien, la date de naissance, l'e-mail et les identifiants des programmes. Les erreurs connues (numéro déjà inscrit, quota atteint, absence de programme ouvert, droits de l'offre, migration manquante) sont maintenant traduites en messages explicites. Les détails SQL restent dans les journaux serveur et ne sont pas exposés au navigateur.
+
+**Test fonctionnel à effectuer après application de la migration 27 :** créer un nouveau client avec un numéro tunisien inédit, une date valide et un programme actif sélectionné ; vérifier qu'une ligne `customers` et une carte par programme sélectionné sont créées. Refaire le test avec le même numéro et vérifier que l'application propose de retrouver le client existant plutôt que de créer un doublon. Tester enfin un programme qui n'accepte plus les nouvelles adhésions et vérifier le refus explicite.
+
