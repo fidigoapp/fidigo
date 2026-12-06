@@ -1,9 +1,10 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/lib/i18n/config";
 import { SignOutButton } from "@/features/auth/components/sign-out-button";
 
-export default async function SubscriptionRequiredPage({
+async function SubscriptionRequiredContent({
   params,
 }: {
   params: Promise<{ locale: string }>;
@@ -33,5 +34,16 @@ export default async function SubscriptionRequiredPage({
         </div>
       </section>
     </main>
+  );
+}
+
+
+export default function SubscriptionRequiredPage(props: {
+  params: Promise<{ locale: string }>;
+}) {
+  return (
+    <Suspense fallback={<main className="flex min-h-screen items-center justify-center bg-slate-50 px-4"><div className="text-sm text-slate-600">Chargement…</div></main>}>
+      <SubscriptionRequiredContent {...props} />
+    </Suspense>
   );
 }
