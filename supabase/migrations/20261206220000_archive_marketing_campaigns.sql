@@ -63,6 +63,9 @@ begin
 end;
 $$;
 
+revoke all on function public.merchant_list_marketing_campaigns() from public, anon;
+grant execute on function public.merchant_list_marketing_campaigns() to authenticated;
+
 create or replace function public.merchant_archive_marketing_campaign(p_campaign_id uuid)
 returns boolean
 language plpgsql
