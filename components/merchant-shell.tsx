@@ -34,10 +34,11 @@ type MerchantShellProps = {
   merchantName?: string | null;
   accountName?: string | null;
   features: MerchantFeatureKey[];
+  enrollmentEnabled: boolean;
   adminWorkspace?: { activeTenantId: string; merchants: { id: string; name: string }[] } | null;
 };
 
-export function MerchantShell({ children, locale, merchantName, accountName, features, adminWorkspace }: MerchantShellProps) {
+export function MerchantShell({ children, locale, merchantName, accountName, features, enrollmentEnabled, adminWorkspace }: MerchantShellProps) {
   const [isNavigationOpen, setIsNavigationOpen] = useState(false);
   const [workspaceBusy, startWorkspaceTransition] = useTransition();
   const [workspaceFeedback, setWorkspaceFeedback] = useState("");
@@ -219,6 +220,16 @@ export function MerchantShell({ children, locale, merchantName, accountName, fea
             <Image src="/logo.svg" alt="Fidigo" width={120} height={39} className="h-6 w-auto object-contain sm:hidden" />
           </div>
           <div className="flex items-center gap-2">
+            {enrollmentEnabled ? (
+              <Link
+                href={basePath + "/settings/customer-enrollment#qr-code"}
+                title={locale === "fr" ? "Accéder au QR code d'inscription" : "الوصول إلى QR code التسجيل"}
+                className="inline-flex h-9 items-center gap-2 rounded-lg border border-primary/25 bg-primary/5 px-3 text-sm font-semibold text-primary transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <QrCode aria-hidden="true" className="size-4" />
+                <span className="hidden sm:inline">{locale === "fr" ? "QR inscription" : "QR التسجيل"}</span>
+              </Link>
+            ) : null}
             <LanguageSwitcher locale={locale} />
             <Button aria-label={t.notifications} className="relative" size="icon" variant="ghost">
               <Bell aria-hidden="true" />
