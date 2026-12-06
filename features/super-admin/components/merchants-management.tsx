@@ -42,7 +42,7 @@ export function MerchantsManagement({ merchants, locale, platformStats, assignab
   const t = getAdminDictionary(locale);
   const router = useRouter();
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [programTypeDraft, setProgramTypeDraft] = useState("stamps");
+  const [offerTypeDraft, setOfferTypeDraft] = useState<"standard" | "custom">("standard");
   const initialCreateState: CreateMerchantState = { success: false, message: "" };
   const [createState, createAction, isCreating] = useActionState(createMerchantAction, initialCreateState);
   const [refreshPending, startRefresh] = useTransition();
@@ -128,7 +128,7 @@ export function MerchantsManagement({ merchants, locale, platformStats, assignab
           <h1 className="text-3xl font-bold tracking-tight text-[#102033]">{t.merchantsTitle}</h1>
           <p className="mt-1 text-sm text-slate-500">{t.merchantsPageDescription}</p>
         </div>
-        <button type="button" onClick={() => setDialogOpen(true)} className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700">
+        <button type="button" onClick={() => { setOfferTypeDraft("standard"); setDialogOpen(true); }} className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700">
           <Store aria-hidden="true" className="size-4" /> {t.addMerchant}
         </button>
       </div>
@@ -142,21 +142,79 @@ export function MerchantsManagement({ merchants, locale, platformStats, assignab
               <button type="button" disabled={isCreating} onClick={() => setDialogOpen(false)} aria-label={t.close} className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-slate-50"><X className="size-4" /></button>
             </div>
             <form action={createAction} className="space-y-5">
+              <input type="hidden" name="programType" value="stamps" />
+              <input type="hidden" name="programName" value="Programme de fidélité" />
+              <input type="hidden" name="pointsPerTnd" value="1" />
+              <input type="hidden" name="stampsTarget" value="10" />
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label={t.merchantNameLabel}><input name="merchantName" required minLength={2} maxLength={120} className={fieldClass} placeholder={t.merchantNamePlaceholder} /></Field>
                 <Field label={t.merchantSlugLabel}><input name="slug" minLength={3} maxLength={64} pattern="[a-z0-9][a-z0-9-]{1,62}[a-z0-9]" className={fieldClass} placeholder={t.merchantSlugPlaceholder} /></Field>
                 <Field label={t.ownerNameLabel}><input name="ownerName" required maxLength={120} className={fieldClass} placeholder={t.ownerNamePlaceholder} /></Field>
                 <Field label={t.ownerPhoneLabel}><input name="phone" required inputMode="tel" dir="ltr" className={fieldClass} placeholder="20 123 456" /></Field>
-                <Field label={t.programNameLabel}><input name="programName" required minLength={2} maxLength={120} defaultValue={t.defaultProgramName} className={fieldClass} /></Field>
-                <Field label={t.programTypeLabel}><select name="programType" value={programTypeDraft} onChange={(event) => setProgramTypeDraft(event.target.value)} className={fieldClass}><option value="stamps">{t.stampsProgram}</option><option value="points">{t.pointsProgram}</option></select></Field>
-                {programTypeDraft === "points" ? <Field label={t.pointsPerTndLabel}><input name="pointsPerTnd" type="number" min="1" max="1000" defaultValue="1" required className={fieldClass} /></Field> : <input type="hidden" name="pointsPerTnd" value="1" />}
-                {programTypeDraft === "stamps" ? <Field label={t.stampsTargetLabel}><input name="stampsTarget" type="number" min="2" max="100" defaultValue="10" required className={fieldClass} /></Field> : <input type="hidden" name="stampsTarget" value="10" />}
-                <div className="sm:col-span-2"><Field label={t.rewardDescriptionLabel}><textarea name="rewardDescription" rows={2} maxLength={500} className={fieldClass} placeholder={t.rewardDescriptionPlaceholder} /></Field></div>
               </div>
+
+              <section className="rounded-xl border border-slate-200 p-4">
+                <h3 className="text-sm font-semibold text-slate-900">{locale === "ar-TN" ? "العرض التجاري والاشتراك" : "Offre commerciale et abonnement"}</h3>
+                <div className="mt-3 grid gap-4 sm:grid-cols-2">
+                  <Field label={locale === "ar-TN" ? "نوع العرض" : "Type d'offre"}>
+                    <select name="offerType" value={offerTypeDraft} onChange={(event) => setOfferTypeDraft(event.target.value as "standard" | "custom")} className={fieldClass}>
+                      <option value="standard">{locale === "ar-TN" ? "عرض قياسي" : "Offre standard"}</option>
+                      <option value="custom">{locale === "ar-TN" ? "عرض مخصص" : "Offre personnalisée"}</option>
+                    </select>
+                  </Field>
+                  {offerTypeDraft === "standard" ? (
+                    <Field label={locale === "ar-TN" ? "اختيار العرض" : "Offre à attribuer"}>
+                      <select name="offerId" required defaultValue="" className={fieldClass}>
+                        <option value="" disabled>{locale === "ar-TN" ? "اختار عرض" : "Choisir une offre"}</option>
+                        {assignableOffers.map((offer) => <option key={offer.id} value={offer.id}>{offer.name}</option>)}
+                      </select>
+                    </Field>
+                  ) : (
+                    <Field label={locale === "ar-TN" ? "اسم العرض المخصص" : "Nom de l'offre personnalisée"}>
+                      <input name="customOfferName" required minLength={2} maxLength={120} className={fieldClass} placeholder={locale === "ar-TN" ? "مثال: عرض خاص" : "Ex. Offre sur mesure"} />
+                    </Field>
+                  )}
+                  <Field label={locale === "ar-TN" ? "الفوترة" : "Périodicité"}>
+                    <select name="billingInterval" defaultValue="monthly" className={fieldClass}>
+                      <option value="monthly">{locale === "ar-TN" ? "شهري" : "Mensuelle"}</option>
+                      <option value="annual">{locale === "ar-TN" ? "سنوي" : "Annuelle"}</option>
+                    </select>
+                  </Field>
+                  <Field label={locale === "ar-TN" ? "تاريخ بداية الاشتراك" : "Date de début de l'abonnement"}>
+                    <input type="date" name="startsOn" required defaultValue={defaultStartDate} className={fieldClass} />
+                  </Field>
+                </div>
+
+                {offerTypeDraft === "custom" ? (
+                  <div className="mt-4 space-y-4 border-t border-slate-100 pt-4">
+                    <Field label={locale === "ar-TN" ? "الوصف" : "Description"}>
+                      <textarea name="customOfferDescription" rows={2} maxLength={1000} className={fieldClass} />
+                    </Field>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <Field label={locale === "ar-TN" ? "السعر الشهري (د.ت)" : "Prix mensuel (TND)"}><input name="customMonthlyPrice" type="number" min="0" max="1000000" step="0.001" required className={fieldClass} defaultValue="0" /></Field>
+                      <Field label={locale === "ar-TN" ? "السعر السنوي (د.ت)" : "Prix annuel (TND)"}><input name="customAnnualPrice" type="number" min="0" max="1000000" step="0.001" required className={fieldClass} defaultValue="0" /></Field>
+                      <Field label={locale === "ar-TN" ? "تخفيض الشهري (%)" : "Remise mensuelle (%)"}><input name="customMonthlyDiscount" type="number" min="0" max="100" step="0.01" className={fieldClass} defaultValue="0" /></Field>
+                      <Field label={locale === "ar-TN" ? "تخفيض السنوي (%)" : "Remise annuelle (%)"}><input name="customAnnualDiscount" type="number" min="0" max="100" step="0.01" className={fieldClass} defaultValue="0" /></Field>
+                    </div>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div>
+                        <Field label={locale === "ar-TN" ? "أقصى عدد برامج الوفاء" : "Nombre maximum de programmes"}><input name="customMaxPrograms" type="number" min="1" max="1000000" step="1" defaultValue="1" className={fieldClass} /></Field>
+                        <label className="mt-2 flex items-center gap-2 text-sm text-slate-600"><input name="customMaxProgramsUnlimited" type="checkbox" value="true" className="size-4 rounded border-slate-300 text-blue-600" />{locale === "ar-TN" ? "غير محدود" : "Illimité"}</label>
+                      </div>
+                      <div>
+                        <Field label={locale === "ar-TN" ? "أقصى عدد حرفاء" : "Nombre maximum de clients"}><input name="customMaxCustomers" type="number" min="1" max="100000000" step="1" defaultValue="100" className={fieldClass} /></Field>
+                        <label className="mt-2 flex items-center gap-2 text-sm text-slate-600"><input name="customMaxCustomersUnlimited" type="checkbox" value="true" className="size-4 rounded border-slate-300 text-blue-600" />{locale === "ar-TN" ? "غير محدود" : "Illimité"}</label>
+                      </div>
+                    </div>
+                    <p className="text-xs text-slate-500">{locale === "ar-TN" ? "العرض المخصص يشمل جميع الخصائص المتاحة في Fidigo." : "L'offre personnalisée inclut toutes les fonctionnalités actuellement disponibles dans Fidigo."}</p>
+                  </div>
+                ) : null}
+                {offerTypeDraft === "standard" && assignableOffers.length === 0 ? <p className="mt-3 text-xs text-amber-700">{locale === "ar-TN" ? "ما فماش عروض قياسية نشطة. أنشئ عرضاً في إدارة العروض." : "Aucune offre standard active. Créez d'abord une offre dans Gestion des offres."}</p> : null}
+              </section>
               {createState.message ? <p role="alert" className={createState.success ? "rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800" : "rounded-lg bg-red-50 p-3 text-sm text-red-800"}>{createState.message}</p> : null}
               <div className="flex flex-col-reverse justify-end gap-2 border-t border-slate-100 pt-4 sm:flex-row">
                 <button type="button" disabled={isCreating} onClick={() => setDialogOpen(false)} className="rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700">{t.cancel}</button>
-                <button type="submit" disabled={isCreating || refreshPending} className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-60">{isCreating ? t.creatingMerchant : t.confirmCreateMerchant}</button>
+                <button type="submit" disabled={isCreating || refreshPending || (offerTypeDraft === "standard" && assignableOffers.length === 0)} className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-60">{isCreating ? t.creatingMerchant : t.confirmCreateMerchant}</button>
               </div>
             </form>
           </section>

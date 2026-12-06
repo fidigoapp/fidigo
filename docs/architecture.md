@@ -179,3 +179,37 @@ Les limites et fonctions non disponibles sont détaillées dans [la documentatio
 Le dépôt contient les routes localisées, les espaces commerçant et Super Admin, les domaines de fidélité, le portail client, les offres et le suivi manuel des paiements. Les migrations SQL correspondantes sont versionnées dans `supabase/migrations/`.
 
 La présence du code ne prouve pas qu'une migration a été appliquée sur le projet Supabase ni que le parcours a été testé en production. Les statuts détaillés sont tenus dans [la documentation fonctionnelle](product-functional-spec.md) et [le guide des migrations](database-migrations.md).
+
+
+## Quotas d'utilisation des offres
+
+Les offres stockent `max_programs` et `max_customers` (entier positif ou `NULL` pour illimité). L'affectation copie ces valeurs dans `tenant_subscriptions.contract_max_programs` et `contract_max_customers`. Deux triggers PostgreSQL appliquent les plafonds à l'insertion dans `loyalty_programs` et `customers`. Les clients sont comptés une seule fois par commerce, indépendamment du nombre de programmes auxquels ils adhèrent. Les programmes désactivés restent comptabilisés. Les contrôles prennent un verrou transactionnel consultatif par commerce pour éviter les dépassements en cas de requêtes simultanées.
+
+
+## Création commerciale et configuration initiale du programme
+
+Le formulaire Super Admin transmet l'offre, la périodicité et la date de début. L'action serveur crée d'abord l'identité Auth et le commerce, puis affecte l'offre standard ou crée/affecte une offre personnalisée via les RPC administratives. L'affectation utilise le mécanisme de facturation existant pour générer la première facture. En cas d'échec, l'action tente de supprimer le commerce et l'utilisateur Auth. Le programme initial est configuré ensuite par le commerçant via une RPC qui résout son commerce à partir de son adhésion active et protège le type du programme après émission de cartes.
+
+
+Le tableau de bord commerçant ne lit pas directement `tenant_subscriptions` : la fonction `merchant_get_usage_limits()` renvoie uniquement les deux quotas du commerce résolu depuis l'adhésion active de l'utilisateur. La table d'abonnement reste réservée au Super Admin.
+
+
+## Gestion multi-programmes côté commerçant
+
+La feature `loyalty-programs` expose désormais une page catalogue des programmes du commerce, avec consultation du détail, création, modification dans une modale et activation/désactivation. La lecture de la liste reste tenant-scoped via RLS. Les mutations passent par les RPC `merchant_create_loyalty_program`, `merchant_update_loyalty_program` et `merchant_set_loyalty_program_status`, qui résolvent le commerce depuis l'adhésion active du propriétaire/gestionnaire et vérifient les droits de l'offre. La limite contractuelle est appliquée par le trigger de quota PostgreSQL déjà en place. Le tableau de bord charge les paramètres de chaque programme et le nombre de récompenses associées.
+
+La migration 27 ajoute l'identité QR et le lien privé au profil client, avec une carte indépendante par programme/version. Les RPC de création publique et manuelle acceptent une liste de programmes actifs. Le scanner retrouve le profil partagé puis expose les cartes pour choisir celle à créditer.
+
+
+## Cycle de vie des programmes — modèle cible
+
+Le modèle cible sépare une famille de programme de ses versions de règles. Les cartes sont immuablement rattachées à une version ; les changements de règles créent une nouvelle version et ne déplacent ni soldes ni clients. L'ancienne version passe en transition (30 jours par défaut, 1 à 90 jours configurables), cesse d'accepter de nouvelles adhésions et continue d'accepter les opérations des cartes existantes jusqu'à l'échéance. Après échéance, les opérations sont refusées côté RPC même si la tâche de clôture planifiée est en retard ; la version est conservée en lecture seule. Le quota max_programs doit compter les familles, pas les versions. Les exigences détaillées, les états, l'audit et les critères d'acceptation sont dans [loyalty-program-lifecycle.md](loyalty-program-lifecycle.md).
+
+Les migrations 25 et 26 introduisent le modèle famille/version, les transitions, la clôture planifiée et la sélection de la version courante dans les flux d'inscription publique et d'ajout manuel. Les opérations historiques continuent à cibler la version portée par la carte. La migration 27 étend le modèle aux adhésions multiples, au QR unique par client et au sélecteur de programme du scanner. La page publique du client affiche toutes ses cartes indépendantes. Les migrations doivent être appliquées et les parcours testés avant activation en production.
+
+
+## Identité client et adhésions multiples
+
+`customers` reste le profil unique du client dans un commerce. Les lignes `loyalty_cards` représentent les adhésions : une ligne par couple client/programme-version, avec un solde indépendant. Les jetons `customers.qr_token` et `customers.public_token` portent l'identité partagée. Les anciens jetons `loyalty_cards.qr_token/public_token` sont conservés pour compatibilité historique.
+
+Les RPC publiques ne reçoivent jamais un tenant_id. Elles résolvent le commerce depuis le slug, vérifient que chaque programme sélectionné est actif et accepte les nouveaux membres, puis créent le profil et toutes les cartes dans une seule transaction. Les RPC commerçant résolvent le tenant depuis l'appartenance authentifiée et appliquent les mêmes règles. Le scanner retourne les cartes rattachées au profil et l'opération de fidélité continue à cibler l'identifiant de carte sélectionné.

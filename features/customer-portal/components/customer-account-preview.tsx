@@ -13,7 +13,9 @@ import {
   Wallet,
 } from "lucide-react";
 
-type Props = { locale: "fr" | "ar" };
+import type { Locale } from "@/lib/i18n/config";
+
+type Props = { locale: Locale };
 
 export function CustomerAccountPreview({ locale }: Props) {
   const [qr, setQr] = useState("");

@@ -10,13 +10,14 @@ import { Input } from "@/components/ui/input";
 import { lookupScannedCardAction, type ScannedLoyaltyCard } from "@/features/transactions/actions/lookup-scanned-card";
 import { addPointsAction, addStampAction } from "@/features/transactions/actions/loyalty-operations";
 
-export function MerchantQrScanner({ locale }: { locale: "fr" | "ar-TN" }) {
+export function MerchantQrScanner({ locale, autoStartCamera = false, compact = false }: { locale: "fr" | "ar-TN"; autoStartCamera?: boolean; compact?: boolean }) {
   const fr = locale === "fr";
   const processingRef = useRef(false);
-  const [cameraActive, setCameraActive] = useState(false);
+  const [cameraActive, setCameraActive] = useState(autoStartCamera);
   const [manualValue, setManualValue] = useState("");
   const [lookupValue, setLookupValue] = useState("");
   const [card, setCard] = useState<ScannedLoyaltyCard | null>(null);
+  const [selectedCardId, setSelectedCardId] = useState<string>("");
   const [feedback, setFeedback] = useState("");
   const [points, setPoints] = useState("10");
   const [isPending, startTransition] = useTransition();
@@ -30,6 +31,7 @@ export function MerchantQrScanner({ locale }: { locale: "fr" | "ar-TN" }) {
       const result = await lookupScannedCardAction(value);
       if (result.success) {
         setCard(result.card);
+        setSelectedCardId(result.card.cards.find((item) => item.cardStatus === "active" && (item.programStatus === "active" || item.programStatus === "transitioning"))?.cardId ?? result.card.cards[0]?.cardId ?? "");
         setFeedback(result.message);
       } else {
         setCard(null);
@@ -96,24 +98,31 @@ export function MerchantQrScanner({ locale }: { locale: "fr" | "ar-TN" }) {
     if (manualValue.trim()) startTransition(() => { void lookup(manualValue); });
   }
 
+  const selectedCard = card?.cards.find((item) => item.cardId === selectedCardId) ?? card?.cards[0] ?? null;
+
   function runLoyaltyOperation(operation: () => Promise<{ success: boolean; message: string }>) {
     startTransition(async () => {
       const result = await operation();
       setFeedback(result.message);
       if (result.success && card) {
         const refreshed = await lookupScannedCardAction(lookupValue);
-        if (refreshed.success) setCard(refreshed.card);
+        if (refreshed.success) {
+          setCard(refreshed.card);
+          setSelectedCardId(refreshed.card.cards.find((item) => item.cardId === selectedCardId)?.cardId ?? refreshed.card.cards[0]?.cardId ?? "");
+        }
       }
     });
   }
 
   return (
     <section className="mx-auto w-full max-w-3xl space-y-5">
-      <div>
-        <p className="text-sm font-medium text-primary">{fr ? "Espace commerçant" : "فضاء التاجر"}</p>
-        <h1 className="mt-1 text-2xl font-semibold">{fr ? "Scanner QR" : "مسح QR"}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{fr ? "Scannez le QR code de la carte Fidigo pour retrouver rapidement un client." : "امسح رمز QR متاع بطاقة Fidigo باش تلقى الحريف بسرعة."}</p>
-      </div>
+      {!compact ? (
+        <div>
+          <p className="text-sm font-medium text-primary">{fr ? "Espace commerçant" : "فضاء التاجر"}</p>
+          <h1 className="mt-1 text-2xl font-semibold">{fr ? "Scanner QR" : "مسح QR"}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{fr ? "Scannez le QR code unique du client pour retrouver toutes ses cartes de fidélité." : "امسح رمز QR الموحّد متاع الحريف باش تلقى كل بطاقاتو."}</p>
+        </div>
+      ) : null}
 
       <Card>
         <CardHeader>
@@ -141,36 +150,53 @@ export function MerchantQrScanner({ locale }: { locale: "fr" | "ar-TN" }) {
         </CardContent>
       </Card>
 
-      {card ? (
+      {card && selectedCard ? (
         <Card>
           <CardHeader className="space-y-2">
             <div className="flex items-start justify-between gap-3">
               <div><CardTitle>{card.customerName}</CardTitle><CardDescription dir="ltr" className="text-start">{card.customerPhone}</CardDescription></div>
-              <Badge variant={card.cardStatus === "active" ? "success" : "destructive"}>{card.cardStatus === "active" ? (fr ? "Carte active" : "بطاقة نشيطة") : (fr ? "Carte bloquée" : "بطاقة محظورة")}</Badge>
+              <Badge variant="outline">{card.cards.length} {fr ? "programme(s)" : "برنامج"}</Badge>
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid grid-cols-2 gap-3 rounded-xl bg-muted p-4">
-              <div><p className="text-xs text-muted-foreground">{fr ? "Points" : "النقاط"}</p><p className="text-2xl font-semibold">{card.pointsBalance}</p></div>
-              <div><p className="text-xs text-muted-foreground">{fr ? "Tampons" : "الطوابع"}</p><p className="text-2xl font-semibold">{card.stampsBalance}{card.programType === "stamps" ? " / " + card.stampsTarget : ""}</p></div>
+            <label className="block text-sm font-semibold">
+              {fr ? "Programme à créditer" : "البرنامج المراد إضافة النقاط إليه"}
+              <select className="mt-2 h-11 w-full rounded-md border border-input bg-background px-3 text-sm font-normal"
+                value={selectedCard.cardId} onChange={(event) => setSelectedCardId(event.target.value)}>
+                {card.cards.map((item) => (
+                  <option key={item.cardId} value={item.cardId}>
+                    {item.programName} · {item.programType === "points" ? (fr ? "Points" : "نقاط") : (fr ? "Tampons" : "طوابع")}
+                    {item.programStatus === "transitioning" ? (fr ? " · Transition" : " · انتقالي") : ""}
+                    {item.programStatus === "closed" || item.programStatus === "archived" ? (fr ? " · Clôturé" : " · مسكّر") : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="flex items-center justify-between gap-2 rounded-lg border p-3">
+              <div><p className="font-semibold">{selectedCard.programName}</p><p className="text-xs text-muted-foreground">{selectedCard.programType === "points" ? (fr ? "Programme à points" : "برنامج نقاط") : (fr ? "Programme à tampons" : "برنامج طوابع")}</p></div>
+              <Badge variant={selectedCard.cardStatus === "active" ? "success" : "error"}>{selectedCard.cardStatus === "active" ? (fr ? "Carte active" : "بطاقة نشيطة") : (fr ? "Carte bloquée" : "بطاقة محظورة")}</Badge>
             </div>
-            {card.cardStatus === "active" ? (
+            <div className="grid grid-cols-2 gap-3 rounded-xl bg-muted p-4">
+              <div><p className="text-xs text-muted-foreground">{fr ? "Points" : "النقاط"}</p><p className="text-2xl font-semibold">{selectedCard.pointsBalance}</p></div>
+              <div><p className="text-xs text-muted-foreground">{fr ? "Tampons" : "الطوابع"}</p><p className="text-2xl font-semibold">{selectedCard.stampsBalance}{selectedCard.programType === "stamps" ? " / " + selectedCard.stampsTarget : ""}</p></div>
+            </div>
+            {selectedCard.cardStatus === "active" && (selectedCard.programStatus === "active" || selectedCard.programStatus === "transitioning") ? (
               <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-                {card.programType === "points" ? (
+                {selectedCard.programType === "points" ? (
                   <label className="min-w-0 flex-1 text-sm">{fr ? "Points à ajouter" : "النقاط المراد إضافتها"}<Input className="mt-1" type="number" min="1" max="1000000" step="1" value={points} onChange={(event) => setPoints(event.target.value)} /></label>
                 ) : null}
                 <div className="flex flex-1 flex-wrap gap-2">
-                  {card.programType === "points" ? (
-                    <Button type="button" disabled={isPending || !Number.isSafeInteger(Number(points)) || Number(points) < 1} onClick={() => runLoyaltyOperation(() => addPointsAction({ loyaltyCardId: card.cardId, points: Number(points) }))}><Coins aria-hidden="true" /> {fr ? "Ajouter les points" : "زيد النقاط"}</Button>
+                  {selectedCard.programType === "points" ? (
+                    <Button type="button" disabled={isPending || !Number.isSafeInteger(Number(points)) || Number(points) < 1} onClick={() => runLoyaltyOperation(() => addPointsAction({ loyaltyCardId: selectedCard.cardId, points: Number(points) }))}><Coins aria-hidden="true" /> {fr ? "Ajouter les points" : "زيد النقاط"}</Button>
                   ) : (
-                    <Button type="button" disabled={isPending} onClick={() => runLoyaltyOperation(() => addStampAction({ loyaltyCardId: card.cardId }))}><Stamp aria-hidden="true" /> {fr ? "Ajouter un tampon" : "زيد طابع"}</Button>
+                    <Button type="button" disabled={isPending} onClick={() => runLoyaltyOperation(() => addStampAction({ loyaltyCardId: selectedCard.cardId }))}><Stamp aria-hidden="true" /> {fr ? "Ajouter un tampon" : "زيد طابع"}</Button>
                   )}
-                  <Button type="button" variant="outline" disabled={isPending} onClick={() => { setCard(null); setFeedback(""); setManualValue(""); }}><RefreshCw aria-hidden="true" /> {fr ? "Scanner un autre client" : "امسح حريف آخر"}</Button>
                 </div>
               </div>
             ) : (
-              <p className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm">{fr ? "Cette carte est bloquée. Aucune opération ne peut être effectuée." : "البطاقة محظورة. ما تنجمش تعمل عليها عملية."}</p>
+              <p className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm">{fr ? "Cette carte ne permet plus d'opération." : "البطاقة هاذي ما عادش تنجم تعمل عليها عمليات."}</p>
             )}
+            <Button type="button" variant="outline" disabled={isPending} onClick={() => { setCard(null); setSelectedCardId(""); setFeedback(""); setManualValue(""); }}><RefreshCw aria-hidden="true" /> {fr ? "Scanner un autre client" : "امسح حريف آخر"}</Button>
           </CardContent>
         </Card>
       ) : null}

@@ -79,6 +79,24 @@ Le commerçant crée et gère des récompenses. Lors d'un échange, le serveur v
 - Les opérations critiques verrouillent les lignes concernées et enregistrent l'historique dans la même transaction.
 - Les cartes utilisent un jeton QR aléatoire, sans donnée personnelle encodée.
 
+## 4 bis. Marketing et notifications Web Push
+
+Le module marketing permet au commerçant de préparer des campagnes destinées uniquement aux clients ayant accepté les notifications Web Push.
+
+L'écran Campagnes présente un tableau avec recherche, filtre par statut et pagination de 10 lignes, ainsi qu'une fenêtre modale de création. Une campagne contient un titre, un message, un lien HTTPS facultatif, une cible et une date d'envoi facultative.
+
+Les critères de ciblage disponibles dans cette première version sont :
+- tous les abonnés Web Push du commerce ;
+- un ou plusieurs programmes de fidélité ;
+- une sélection de clients individuels ;
+- l'absence de transaction de fidélité depuis un nombre de jours ;
+- un solde total de points minimum et/ou maximum ;
+- un anniversaire aujourd'hui ou dans les 7, 15 ou 30 prochains jours.
+
+Les critères sélectionnés sont combinés en logique ET. Le ciblage courant peut être enregistré sous forme de segment nommé et réutilisé sur une campagne ultérieure. Les segments sont isolés par commerce ; la première version permet leur création et leur réutilisation, mais pas encore leur modification ou leur suppression. Le filtre d'inactivité se base sur la dernière transaction de fidélité enregistrée (ou, en l'absence de transaction, sur la création du profil). Le filtre de points additionne les soldes des cartes actives. Les clients sans date de naissance ne correspondent pas au filtre anniversaire.
+
+Les campagnes programmées nécessitent un ordonnanceur sécurisé qui appelle périodiquement l'Edge Function. La présence du code ne signifie pas que les clés VAPID, la fonction ou le Cron sont déjà configurés sur Supabase.
+
 ## 5. Offres et droits fonctionnels
 
 Le catalogue utilise la table subscription_offers. Une offre contient notamment :
@@ -100,6 +118,8 @@ L'affectation d'un commerce est stockée dans tenant_subscriptions :
 
 La fonctionnalité dashboard est le droit minimal obligatoire. Les droits sont calculés côté serveur à partir de l'offre associée au membre authentifié. Le navigateur ne choisit pas son offre et ne peut pas déclarer ses propres droits.
 
+**Synchronisation des droits :** lorsqu'une offre standard est modifiée, les nouvelles fonctionnalités sont appliquées aux contrats de tous les commerces actuellement abonnés à cette offre. Pour une offre personnalisée, seul le commerce ciblé est concerné. Les droits contractuels sont synchronisés sans modifier automatiquement le prix, la remise ou les factures déjà établis. La synchronisation est historisée.
+
 ### Fonctionnalités référencées
 
 | Clé | Fonction |
@@ -120,7 +140,7 @@ La fonctionnalité dashboard est le droit minimal obligatoire. Les droits sont c
 
 Certaines fonctionnalités ont des dépendances : l'ajout manuel nécessite la gestion des clients ; la personnalisation de l'inscription nécessite la personnalisation de la carte et l'inscription QR ; l'installation nécessite la personnalisation de la carte.
 
-**Limite actuelle :** la matrice de droits fonctionnels est présente. Les quotas numériques par offre (par exemple nombre maximal de clients actifs) ne doivent pas être considérés comme opérationnels tant qu'un contrôle de consommation côté serveur et son affichage n'ont pas été implémentés et testés.
+**Quotas commerciaux (migration 21 et 22) :** chaque offre définit `max_programs` et `max_customers`. Une valeur entière positive fixe le plafond ; `NULL` signifie « illimité ». Lors de l'affectation, les valeurs sont copiées dans `tenant_subscriptions.contract_max_programs` et `contract_max_customers` : modifier le catalogue ne change donc pas les contrats existants. Le quota de clients compte les lignes distinctes de `customers` du commerce, tous programmes confondus. Le quota de programmes compte tous les programmes du commerce, y compris les programmes désactivés, afin d'éviter le contournement par désactivation. Des triggers PostgreSQL contrôlent les insertions côté serveur et sérialisent les créations par commerce. Les valeurs sont configurables dans le catalogue Super Admin ; l'affichage de consommation et le parcours de création du commerce avec attribution immédiate de l'offre restent à finaliser.
 
 ## 6. Parcours commercial — offre, abonnement, facturation
 
@@ -247,3 +267,62 @@ Les insertions et mises à jour de factures et de paiements alimentent automatiq
 ### Désactivation d'une offre et contrats existants
 
 La désactivation d'une offre signifie qu'elle n'est plus disponible pour les nouvelles affectations. Elle ne suspend pas les droits ni la facturation des commerces déjà engagés sur cette offre. La modification ou l'arrêt d'un abonnement existant doit passer par une opération explicite, historisée et auditée. Cette règle évite qu'une action sur le catalogue coupe accidentellement le service d'un client existant.
+
+
+### Configuration initiale du programme par le commerçant
+
+La création du commerce par le Super Admin crée un programme initial avec des valeurs par défaut techniques. Lors de sa première connexion, le commerçant peut configurer le nom du programme, choisir points ou tampons, définir les paramètres et décrire la récompense. Le changement de type est bloqué dès qu'une carte client a été émise afin de préserver les soldes. La gestion complète de plusieurs programmes et l'inscription d'un même client à plusieurs programmes restent une évolution distincte à finaliser ; la présence de plusieurs lignes dans le schéma ne signifie pas que tous les parcours UI multi-programmes sont déjà disponibles.
+
+
+Le tableau de bord commerçant affiche la consommation actuelle de l'offre : nombre de programmes et nombre de clients inscrits, comparés à leurs plafonds contractuels. Une limite `NULL` est présentée comme illimitée. La lecture des plafonds passe par une RPC dédiée qui ne révèle pas les autres données de facturation.
+
+
+### Gestion des programmes de fidélité côté commerçant
+
+La page « Mes programmes de fidélité » affiche les programmes du commerce sous forme de cartes. Chaque carte indique le nom, le type (points ou tampons), les règles principales, la récompense et le statut. Le commerçant peut ouvrir le détail d'un programme, puis ouvrir une modale de modification. La création est proposée uniquement lorsque le quota contractuel n'est pas atteint. Les programmes peuvent être activés ou désactivés ; ils restent comptabilisés dans le quota même lorsqu'ils sont désactivés.
+
+La création, la modification et le changement de statut passent par des RPC PostgreSQL qui déterminent le commerce depuis l'adhésion active du propriétaire ou du gestionnaire. Les quotas restent appliqués par le trigger d'insertion existant. Le type points/tampons ne peut pas être modifié si des cartes ou des récompenses sont déjà rattachées au programme. Les programmes et leurs soldes sont indépendants.
+
+Pour un programme à tampons, l'interface explique la règle : un tampon est ajouté par visite et le commerçant définit le nombre de tampons à collecter pour obtenir la récompense (ex. : 10 tampons = une boisson offerte). Pour un programme à points, le commerçant définit le nombre de points attribués par dinar dépensé.
+
+La gestion des programmes est complétée par l'inscription multi-programmes décrite ci-dessous. Le statut « présent dans le code » ne signifie pas que la migration 27 a été exécutée ni que le parcours a été testé en environnement réel.
+
+
+## 11. Cycle de vie robuste des programmes
+
+La spécification détaillée est définie dans [Cycle de vie des programmes](loyalty-program-lifecycle.md). Le modèle cible distingue une famille commerciale de ses versions de règles. Une carte reste attachée à la version qu'elle a rejointe ; les soldes ne sont jamais transférés automatiquement. Une version en transition cesse d'accepter de nouveaux clients mais autorise ses clients existants à gagner et utiliser leurs avantages jusqu'à la date de fin annoncée (30 jours par défaut, durée configurable de 1 à 90 jours). À la date de fin, la version est clôturée et passe en lecture seule ; les soldes et historiques sont conservés.
+
+Les modifications de présentation peuvent rester libres. Toute modification du mode points/tampons, du taux de points, de l'objectif de tampons ou des coûts de récompenses doit créer une nouvelle version dès lors que la version possède des cartes ou de l'activité. Le quota commercial doit compter les familles de programmes, pas chaque version historique. Les premières fondations de base de données, les RPC de création de version/transition/clôture, la sélection de la version courante pour les inscriptions et l'interface commerçant de versionnement sont présentes dans les migrations 25-26 et la branche de développement. La migration 27 et les parcours associés ajoutent l'adhésion à plusieurs programmes, le QR unique par client et le sélecteur de programme dans le scanner. Ces changements restent à migrer et à tester ; ils ne sont pas déclarés déployés en production.
+
+
+### 12. Adhésion d'un client à plusieurs programmes
+
+Un profil client unique est créé par commerce, identifié par son numéro de téléphone. Lors de l'inscription publique via le QR du commerce ou de l'ajout manuel par le commerçant, la liste des programmes actifs qui acceptent de nouveaux membres est présentée. Le client ou le commerçant sélectionne un ou plusieurs programmes. Un programme en pause, en transition, clôturé ou archivé n'est jamais proposé pour une nouvelle adhésion.
+
+Chaque adhésion crée une carte indépendante liée à une version précise du programme. Chaque carte conserve son propre solde, ses récompenses et son historique. Aucune conversion ou fusion de soldes n'est réalisée entre programmes.
+
+Le client possède un QR unique et un lien privé unique par commerce. Le scan retrouve son profil et toutes ses cartes. Le commerçant choisit la carte à créditer avant l'opération. Si un achat doit être crédité sur deux programmes, deux opérations séparées sont réalisées.
+
+Les anciennes cartes conservent leurs jetons historiques pour assurer la compatibilité des QR et liens déjà distribués. La nouvelle identité partagée est utilisée pour les nouvelles cartes et pour la page client multi-programmes.
+
+
+## Web Push et campagnes marketing
+
+Le module marketing permet à un commerce d'envoyer des notifications Web Push aux clients qui ont explicitement accepté les notifications depuis leur navigateur. L'abonnement est associé au profil client du commerce, pas à une carte individuelle, et peut être révoqué à tout moment.
+
+Une campagne contient un titre, un message court, une URL HTTPS facultative, un filtre d'audience et éventuellement une date de programmation. Les campagnes ont un statut (brouillon, programmée, en cours, envoyée, partiellement envoyée, échouée ou annulée) et des compteurs de destinataires, succès et échecs. Les abonnements et campagnes sont isolés par commerce. Les campagnes ne doivent jamais être envoyées à un client qui n'a pas donné son consentement ou qui s'est désabonné.
+
+Le droit commercial `marketing_campaigns` contrôle l'accès au module. Dans la branche de développement, la migration 28, le consentement/révocation sur la carte client, le Service Worker, l'écran commerçant, le ciblage par programme et l'Edge Function de distribution sont présents. La configuration des clés VAPID, le déploiement de la fonction, l'ordonnanceur des campagnes programmées et les tests sur appareils réels restent nécessaires avant activation en production.
+
+### Accès rapide au scanner client
+
+Lorsque le droit commercial `scanner` est actif, un raccourci « Scanner » apparaît dans la barre supérieure de l'espace commerçant. Il ouvre une fenêtre modale sans navigation, qui monte directement le lecteur QR et demande l'accès à la caméra arrière. Le composant de scan existant est réutilisé : après lecture, il retrouve le profil client, permet de choisir le programme/carte, puis d'ajouter des points ou un tampon selon les règles du programme. La fermeture de la fenêtre démonte le lecteur afin d'arrêter la caméra. Une saisie manuelle reste disponible en secours dans la fenêtre.
+
+### Accès rapide au QR code d'inscription
+
+Le top bar de l'espace commerçant affiche un raccourci « QR inscription » uniquement lorsque toutes les conditions de disponibilité sont réunies : droit `qr_enrollment` accordé par l'offre Super Admin, inscription publique activée par le commerçant, commerce actif et au moins un programme actif qui accepte les nouveaux membres avec son droit de programme correspondant. Le raccourci ouvre directement une fenêtre modale dans la top bar avec le QR code d’inscription en grand, le nom du commerce, le lien public, une action de copie du lien et une action d’impression. Il ne redirige pas vers une autre rubrique. Si une condition cesse d'être remplie, le raccourci n'est plus affiché.
+
+
+## Centre d'aide commerçant — contenu préparatoire
+
+Un premier corpus éditorial de 20 articles et une FAQ est disponible dans `docs/help-center-content.md`. Il couvre la prise en main, les programmes, les clients, les cartes, le QR code, le scanner, les récompenses, la personnalisation, les campagnes, l'historique et les quotas. Ce fichier est un contenu préparatoire : il ne constitue pas encore une interface de centre d'aide, un moteur de recherche dans l'application ni un outil de gestion éditoriale Super Admin. Les articles doivent être vérifiés sur l'environnement déployé et traduits/revus en arabe tunisien avant publication dans cette langue.

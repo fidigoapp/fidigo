@@ -19,7 +19,26 @@ export type MerchantDashboardData = {
   accountName: string | null;
   accountEmail: string | null;
   accountPhone: string | null;
+  programs: {
+    id: string;
+    name: string;
+    programType: "points" | "stamps";
+    pointsPerTnd: number;
+    stampsTarget: number;
+    rewardDescription: string | null;
+    isActive: boolean;
+    setupCompleted: boolean;
+    rewardsCount: number;
+    rewards: { id: string; name: string; description: string | null; pointsCost: number | null; stampsCost: number | null }[];
+    versionNumber: number;
+    lifecycleStatus: "active" | "paused" | "transitioning" | "closed" | "archived";
+    transitionEndsAt: string | null;
+    acceptsNewMembers: boolean;
+  }[];
+  programId: string | null;
+  programSetupCompleted: boolean;
   programName: string | null;
+  pointsPerTnd: number;
   programType: "points" | "stamps" | null;
   programDescription: string | null;
   stampsTarget: number;
@@ -31,6 +50,12 @@ export type MerchantDashboardData = {
     stampsCost: number | null;
     isActive: boolean;
   }[];
+  usage: {
+    programs: number;
+    maxPrograms: number | null;
+    customers: number;
+    maxCustomers: number | null;
+  };
   stats: {
     customers: number;
     cards: number;
@@ -125,17 +150,23 @@ export async function getMerchantDashboardData(
     rewardsResult,
     redemptionsResult,
     programResult,
+    programsListResult,
     rewardsListResult,
     transactionsResult,
+    programsCountResult,
+    subscriptionResult,
   ] = await Promise.all([
     supabase.from("profiles").select("display_name").eq("id", userId).maybeSingle(),
     supabase.from("customers").select("id", { count: "exact", head: true }).eq("tenant_id", tenant.id),
     supabase.from("loyalty_cards").select("id", { count: "exact", head: true }).eq("tenant_id", tenant.id).eq("status", "active"),
     supabase.from("rewards").select("id", { count: "exact", head: true }).eq("tenant_id", tenant.id).eq("is_active", true),
     supabase.from("loyalty_transactions").select("id", { count: "exact", head: true }).eq("tenant_id", tenant.id).eq("transaction_type", "redeem"),
-    supabase.from("loyalty_programs").select("id, name, program_type, stamps_target, reward_description").eq("tenant_id", tenant.id).eq("is_active", true).order("created_at", { ascending: true }).limit(1).maybeSingle(),
+    supabase.from("loyalty_programs").select("id, name, program_type, points_per_tnd, stamps_target, reward_description, setup_completed_at, is_active, version_number, lifecycle_status, transition_ends_at, accepts_new_members").eq("tenant_id", tenant.id).eq("is_active", true).eq("lifecycle_status", "active").eq("accepts_new_members", true).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+    supabase.from("loyalty_programs").select("id, name, program_type, points_per_tnd, stamps_target, reward_description, setup_completed_at, is_active, version_number, lifecycle_status, transition_ends_at, accepts_new_members, program_family_id").eq("tenant_id", tenant.id).order("created_at", { ascending: false }),
     supabase.from("rewards").select("id, name, description, points_cost, stamps_cost, loyalty_program_id, is_active").eq("tenant_id", tenant.id),
     supabase.from("loyalty_transactions").select("id, transaction_type, points_delta, stamps_delta, note, created_at, loyalty_card_id, reward_id").eq("tenant_id", tenant.id).order("created_at", { ascending: false }).limit(8),
+    supabase.from("loyalty_programs").select("program_family_id").eq("tenant_id", tenant.id),
+    supabase.rpc("merchant_get_usage_limits").maybeSingle(),
   ]);
 
   const queryErrors = [
@@ -145,13 +176,17 @@ export async function getMerchantDashboardData(
     rewardsResult.error,
     redemptionsResult.error,
     programResult.error,
+    programsListResult.error,
     rewardsListResult.error,
     transactionsResult.error,
+    programsCountResult.error,
+    subscriptionResult.error,
   ];
   if (queryErrors.some(Boolean)) {
     return { status: "unavailable" };
   }
 
+  const usageLimits = subscriptionResult.data as { max_programs?: number | null; max_customers?: number | null } | null;
   const transactions = (transactionsResult.data ?? []) as TransactionRow[];
   const cardIds = [...new Set(transactions.map((item) => item.loyalty_card_id))];
   const rewardIds = [...new Set(transactions.flatMap((item) => item.reward_id ? [item.reward_id] : []))];
@@ -197,7 +232,32 @@ export async function getMerchantDashboardData(
       accountName: profileResult.data?.display_name ?? null,
       accountEmail: typeof authData.claims.email === "string" ? authData.claims.email : null,
       accountPhone: typeof authData.claims.phone === "string" ? authData.claims.phone : null,
+      programs: (programsListResult.data ?? []).map((program) => ({
+        id: program.id,
+        name: program.name,
+        programType: program.program_type as "points" | "stamps",
+        pointsPerTnd: program.points_per_tnd,
+        stampsTarget: program.stamps_target,
+        rewardDescription: program.reward_description,
+        isActive: program.is_active,
+        setupCompleted: Boolean(program.setup_completed_at),
+        rewardsCount: (rewardsListResult.data ?? []).filter((reward) => reward.loyalty_program_id === program.id).length,
+        rewards: (rewardsListResult.data ?? []).filter((reward) => reward.loyalty_program_id === program.id && reward.is_active).map((reward) => ({
+          id: reward.id,
+          name: reward.name,
+          description: reward.description,
+          pointsCost: reward.points_cost,
+          stampsCost: reward.stamps_cost,
+        })),
+        versionNumber: program.version_number ?? 1,
+        lifecycleStatus: (program.lifecycle_status ?? (program.is_active ? "active" : "paused")) as "active" | "paused" | "transitioning" | "closed" | "archived",
+        transitionEndsAt: program.transition_ends_at ?? null,
+        acceptsNewMembers: program.accepts_new_members ?? program.is_active,
+      })),
+      programId: programResult.data?.id ?? null,
+      programSetupCompleted: Boolean(programResult.data?.setup_completed_at),
       programName: programResult.data?.name ?? null,
+      pointsPerTnd: programResult.data?.points_per_tnd ?? 1,
       programType: programResult.data?.program_type ?? null,
       programDescription: programResult.data?.reward_description ?? null,
       stampsTarget: programResult.data?.stamps_target ?? 10,
@@ -211,6 +271,12 @@ export async function getMerchantDashboardData(
           stampsCost: reward.stamps_cost,
           isActive: reward.is_active,
         })),
+      usage: {
+        programs: new Set((programsCountResult.data ?? []).map((program) => program.program_family_id)).size,
+        maxPrograms: usageLimits?.max_programs ?? null,
+        customers: customersResult.count ?? 0,
+        maxCustomers: usageLimits?.max_customers ?? null,
+      },
       stats: {
         customers: customersResult.count ?? 0,
         cards: cardsResult.count ?? 0,
@@ -236,6 +302,19 @@ export async function getMerchantDashboardData(
 }
 
 
+export type MerchantCustomerProgramCard = {
+  cardId: string;
+  programId: string;
+  programName: string;
+  programType: "points" | "stamps";
+  pointsBalance: number;
+  stampsBalance: number;
+  stampsTarget: number;
+  cardStatus: string;
+  programStatus: string;
+  rewards: { id: string; name: string; description: string | null; pointsCost: number | null; stampsCost: number | null }[];
+};
+
 export type MerchantCustomerItem = {
   id: string;
   fullName: string;
@@ -245,6 +324,7 @@ export type MerchantCustomerItem = {
   pointsBalance: number;
   stampsBalance: number;
   cardStatus: string | null;
+  cards: MerchantCustomerProgramCard[];
 };
 
 export type MerchantCustomerPage = {
@@ -323,7 +403,7 @@ export async function getMerchantCustomersPage(
 
   let query = context.supabase
     .from("customers")
-    .select("id, full_name, phone", { count: "exact" })
+    .select("id, full_name, phone, qr_token", { count: "exact" })
     .eq("tenant_id", context.tenantId)
     .order("created_at", { ascending: false });
 
@@ -334,30 +414,77 @@ export async function getMerchantCustomersPage(
   if (error || !customers?.length) return { items: [], total: count ?? 0, page, pageSize };
 
   const customerIds = customers.map((customer) => customer.id);
-  const { data: cards } = await context.supabase
+  const { data: cards, error: cardsError } = await context.supabase
     .from("loyalty_cards")
-    .select("id, customer_id, qr_token, points_balance, stamps_balance, status")
+    .select("id, customer_id, qr_token, points_balance, stamps_balance, status, loyalty_program_id")
     .eq("tenant_id", context.tenantId)
     .in("customer_id", customerIds)
     .order("created_at", { ascending: false });
+  if (cardsError) return { items: [], total: count ?? 0, page, pageSize };
 
-  const latestCardByCustomer = new Map<string, NonNullable<typeof cards>[number]>();
+  const programIds = [...new Set((cards ?? []).map((card) => card.loyalty_program_id))];
+  const [programsResult, rewardsResult] = await Promise.all([
+    programIds.length
+      ? context.supabase.from("loyalty_programs").select("id, name, program_type, stamps_target, lifecycle_status, transition_ends_at").eq("tenant_id", context.tenantId).in("id", programIds)
+      : Promise.resolve({ data: [], error: null }),
+    programIds.length
+      ? context.supabase.from("rewards").select("id, name, description, points_cost, stamps_cost, loyalty_program_id").eq("tenant_id", context.tenantId).in("loyalty_program_id", programIds).eq("is_active", true)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+  if (programsResult.error || rewardsResult.error) return { items: [], total: count ?? 0, page, pageSize };
+
+  const programById = new Map((programsResult.data ?? []).map((program) => [program.id, program]));
+  type CustomerRewardRow = { id: string; name: string; description: string | null; points_cost: number | null; stamps_cost: number | null; loyalty_program_id: string };
+  const rewardRows = (rewardsResult.data ?? []) as CustomerRewardRow[];
+  const rewardsByProgram = new Map<string, CustomerRewardRow[]>();
+  for (const reward of rewardRows) {
+    const current = rewardsByProgram.get(reward.loyalty_program_id) ?? [];
+    current.push(reward);
+    rewardsByProgram.set(reward.loyalty_program_id, current);
+  }
+  const cardsByCustomer = new Map<string, NonNullable<typeof cards>>();
   for (const card of cards ?? []) {
-    if (!latestCardByCustomer.has(card.customer_id)) latestCardByCustomer.set(card.customer_id, card);
+    const current = cardsByCustomer.get(card.customer_id) ?? [];
+    current.push(card);
+    cardsByCustomer.set(card.customer_id, current);
   }
 
   return {
     items: customers.map((customer) => {
-      const card = latestCardByCustomer.get(customer.id);
+      const customerCards = cardsByCustomer.get(customer.id) ?? [];
+      const latestCard = customerCards[0];
+      const mappedCards = customerCards.flatMap((card) => {
+        const program = programById.get(card.loyalty_program_id);
+        if (!program) return [];
+        return [{
+          cardId: card.id,
+          programId: program.id,
+          programName: program.name,
+          programType: program.program_type as "points" | "stamps",
+          pointsBalance: card.points_balance,
+          stampsBalance: card.stamps_balance,
+          stampsTarget: program.stamps_target,
+          cardStatus: card.status,
+          programStatus: program.lifecycle_status,
+          rewards: (rewardsByProgram.get(program.id) ?? []).map((reward) => ({
+            id: reward.id,
+            name: reward.name,
+            description: reward.description,
+            pointsCost: reward.points_cost,
+            stampsCost: reward.stamps_cost,
+          })),
+        }];
+      });
       return {
         id: customer.id,
         fullName: customer.full_name,
         phone: customer.phone,
-        cardId: card?.id ?? null,
-        qrToken: card?.qr_token ?? null,
-        pointsBalance: card?.points_balance ?? 0,
-        stampsBalance: card?.stamps_balance ?? 0,
-        cardStatus: card?.status ?? null,
+        cardId: latestCard?.id ?? null,
+        qrToken: customer.qr_token ?? latestCard?.qr_token ?? null,
+        pointsBalance: latestCard?.points_balance ?? 0,
+        stampsBalance: latestCard?.stamps_balance ?? 0,
+        cardStatus: latestCard?.status ?? null,
+        cards: mappedCards,
       };
     }),
     total: count ?? 0,

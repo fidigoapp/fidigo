@@ -20,9 +20,14 @@ export function InstallCardPwa({ locale, settings }: Props) {
   useEffect(() => {
     const standalone = window.matchMedia("(display-mode: standalone)").matches
       || ("standalone" in navigator && Boolean((navigator as Navigator & { standalone?: boolean }).standalone));
-    setIsInstalled(standalone);
     const userAgent = window.navigator.userAgent;
-    setIsIos(/iPad|iPhone|iPod/.test(userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
+    const ios = /iPad|iPhone|iPod/.test(userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+    setIsInstalled(standalone);
+    setIsIos(ios);
+    // iOS does not expose beforeinstallprompt. Show the Safari steps immediately
+    // instead of making customers guess how to add the card to their Home Screen.
+    if (ios && !standalone) setShowHelp(true);
 
     const handleInstallPrompt = (event: Event) => {
       event.preventDefault();
@@ -31,6 +36,7 @@ export function InstallCardPwa({ locale, settings }: Props) {
     const handleInstalled = () => {
       setIsInstalled(true);
       setInstallPrompt(null);
+      setShowHelp(false);
     };
 
     window.addEventListener("beforeinstallprompt", handleInstallPrompt);

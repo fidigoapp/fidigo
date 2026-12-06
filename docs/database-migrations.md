@@ -47,6 +47,18 @@ Les migrations utilisent des tables, fonctions, contraintes et politiques RLS qu
 | 16 | `20261205190000_fix_admin_workspace_tenant_ambiguity.sql` | Correction des fonctions d'accès temporaire Super Admin |
 | 17* | `20261205200000_subscription_start_dates_and_access_gate.sql` | Date de début d'abonnement et contrôle d'accès sans offre active (branche PR19) |
 | 18* | `20261205210000_automatic_subscription_invoice_generation.sql` | Première facture à l'affectation, génération récurrente mensuelle/annuelle par pg_cron et échéance à J+15 (branche PR19) |\n| 19* | `20261205220000_merchant_contact_phone.sql` | Téléphone de contact du commerce pour le suivi des impayés (branche PR19) |\n| 20* | `20261205230000_commercial_contracts_and_audit.sql` | Tarif contractuel figé, historique des abonnements et journal unifié des opérations commerciales/financières (branche PR19) |
+| 21 | `20261206090000_subscription_usage_limits.sql` | Limites de programmes et de clients sur les offres, instantanés contractuels et contrôles de quota PostgreSQL | 
+| 22 | `20261206100000_quota_aware_offer_management.sql` | RPC Super Admin pour créer/modifier les offres avec leurs limites numériques ou illimitées |
+| 23 | `20261206110000_merchant_primary_program_setup.sql` | Configuration initiale du programme par le commerçant après sa connexion, avec protection des cartes déjà émises |
+| 24 | `20261206120000_merchant_loyalty_program_management.sql` | RPC sécurisées pour créer, modifier et activer/désactiver plusieurs programmes indépendants par commerce |
+| 25 | `20261206130000_loyalty_program_lifecycle_versions.sql` | Versions de programmes et transitions de fin de vie |
+| 26 | `20261206140000_current_program_version_enrollment.sql` | Inscription sur la version courante qui accepte les nouveaux clients |
+| 27 | `20261206150000_multi_program_customer_memberships.sql` | Plusieurs cartes par profil client et QR partagé |
+| 28 | `20261206160000_web_push_campaigns.sql` | Abonnements Web Push clients, consentement/révocation, campagnes marketing et journal de livraison |
+| 29 | `20261206170000_allow_marketing_campaign_offer_feature.sql` | Autorise `marketing_campaigns` dans la liste blanche des fonctionnalités d’offres Super Admin |
+| 30 | `20261206180000_sync_offer_feature_entitlements.sql` | Synchronise immédiatement les droits des abonnements lorsque les fonctionnalités d’une offre sont modifiées |
+| 31 | `20261206190000_marketing_audience_segments.sql` | Enregistre des segments marketing réutilisables par commerce et expose les RPC sécurisées de création/liste |
+| 32 | `20261206200000_fix_merchant_customer_email_validation.sql` | Corrige la validation de l'adresse e-mail dans le RPC de création client multi-programmes |
 
 ---
 
@@ -329,6 +341,26 @@ Cette migration :
 
 ---
 
+### 30. Synchronisation des fonctionnalités des offres
+
+**Fichier :** `20261206180000_sync_offer_feature_entitlements.sql`
+
+Lorsqu'un Super Admin modifie la liste des fonctionnalités d'une offre :
+- une offre standard met à jour les droits contractuels de tous les commerces qui lui sont actuellement abonnés ;
+- une offre personnalisée ne met à jour que le commerce auquel elle est affectée ;
+- les droits sont mis à jour dans `tenant_subscriptions.contract_features`, qui est la source utilisée par le contrôle d'accès commerçant ;
+- chaque synchronisation ajoute une entrée à l'historique d'abonnement et au journal commercial.
+
+Cette synchronisation ne modifie pas le prix, la remise, la périodicité, la date de début ni les factures existantes. Elle concerne les changements de la liste des fonctionnalités (`features`). Une offre désactivée du catalogue ne retire pas, à elle seule, les droits des contrats existants.
+
+### 31. Segments d'audience marketing réutilisables
+
+**Fichier :** `20261206190000_marketing_audience_segments.sql`
+
+Cette migration ajoute `marketing_segments`, une table isolée par commerce. Les commerçants autorisés peuvent enregistrer un ciblage sous un nom, puis le réutiliser lors de la création d'une campagne. Les règles de ciblage restent stockées dans le filtre JSON de la campagne ; le moteur Edge Function les applique au moment de l'envoi.
+
+La table n'est pas directement accessible depuis le navigateur : la création et la liste passent par des RPC `SECURITY DEFINER` qui vérifient le membre, le commerce actif et le droit `marketing_campaigns`.
+
 ## Procédure d'installation
 
 Pour une **nouvelle base de développement** :
@@ -450,3 +482,138 @@ Cette migration renforce trois fondations :
 
 
 Le trigger de journalisation des paiements utilise une expression `CASE` SQL sur plusieurs lignes (pas des séquences littérales `\\n`). Si une ancienne copie de la migration 20 a été copiée avant le correctif du 5 décembre 2026, reprendre la version actuelle de la branche avant exécution.
+### 21. Quotas d'utilisation des abonnements
+
+**Fichier :** `20261206090000_subscription_usage_limits.sql`
+
+- Ajoute `max_programs` et `max_customers` au catalogue `subscription_offers`.
+- Ajoute `contract_max_programs` et `contract_max_customers` à `tenant_subscriptions` et copie les limites lors de l'affectation.
+- `NULL` signifie illimité ; les limites sont des entiers strictement positifs.
+- Un trigger contrôle le nombre de clients distincts dans `customers`, tous programmes confondus.
+- Un trigger contrôle le nombre total de programmes, actifs ou désactivés.
+- Les contrôles sont faits dans PostgreSQL et sérialisés par commerce pour empêcher les dépassements concurrents. La RPC `merchant_get_usage_limits()` expose uniquement les deux plafonds à l'espace commerçant sans ouvrir la table des abonnements.
+- La définition SQL de `merchant_get_usage_limits()` utilise un délimiteur dollar `$` correctement apparié. Si une ancienne copie de cette migration a échoué dans SQL Editor, reprendre le fichier corrigé de la branche avant de la réexécuter.
+
+### 22. Gestion des offres avec quotas
+
+**Fichier :** `20261206100000_quota_aware_offer_management.sql`
+
+Ajoute les RPC Super Admin qui enregistrent les deux limites avec l'offre. La création d'une offre personnalisée et son affectation initiale restent atomiques. Les anciens RPC restent présents pour compatibilité ; l'interface actuelle utilise les nouvelles signatures avec quotas.
+
+
+### 23. Configuration du premier programme par le commerçant
+
+**Fichier :** `20261206110000_merchant_primary_program_setup.sql`
+
+Ajoute la RPC authentifiée `merchant_update_primary_loyalty_program`. Le commerce est résolu depuis l'adhésion de l'utilisateur connecté ; aucun identifiant de commerce n'est fourni par le navigateur. Le commerçant configure le nom, le mode points/tampons, les paramètres et la description de la récompense du programme initial. La colonne `setup_completed_at` permet d'afficher une invitation de configuration sur le tableau de bord lors de la première connexion. Le type du programme ne peut plus être changé après l'émission d'une carte client.
+
+
+
+### 24. Gestion des programmes de fidélité par le commerçant
+
+**Fichier :** `20261206120000_merchant_loyalty_program_management.sql`
+
+Ajoute trois RPC réservées aux membres authentifiés ayant le rôle propriétaire ou gestionnaire d'un commerce actif :
+
+- `merchant_create_loyalty_program(...)` : crée un programme et vérifie les droits fonctionnels `program` et `program_points` ou `program_stamps`. Le trigger de quota de la migration 21 continue d'appliquer le plafond contractuel à l'insertion.
+- `merchant_update_loyalty_program(...)` : modifie les règles d'un programme précis appartenant au commerce authentifié. Le type points/tampons ne peut pas changer si des cartes ou des récompenses existent déjà.
+- `merchant_set_loyalty_program_status(...)` : active ou désactive un programme sans supprimer ses cartes, soldes, récompenses ou transactions. Les programmes désactivés restent comptabilisés dans le quota.
+
+Les identifiants de commerce ne sont jamais fournis par le navigateur comme preuve d'autorisation. Chaque RPC résout le commerce depuis l'adhésion active. La migration ne doit être exécutée qu'une fois, après la migration 23.
+
+
+### 25. Familles, versions et transition des programmes
+
+**Fichier :** `20261206130000_loyalty_program_lifecycle_versions.sql`
+
+- Ajoute l'identifiant de famille, le numéro de version, l'état de cycle de vie, l'acceptation des nouvelles adhésions et la date de fin de transition.
+- Les programmes existants deviennent chacun la version 1 de leur propre famille.
+- Le quota de programmes compte désormais les familles distinctes ; créer une nouvelle version ne consomme pas un emplacement supplémentaire.
+- `merchant_create_loyalty_program_version(...)` verrouille l'ancienne version, la place en transition, crée la suivante et copie les récompenses uniquement si le mode points/tampons reste identique. Un changement de mode exige de redéfinir les récompenses.
+- `merchant_start_loyalty_program_closure(...)` lance une transition de 1 à 90 jours (30 par défaut).
+- Une tâche pg_cron clôture les transitions échues toutes les cinq minutes. Un trigger sur les transactions refuse aussi les opérations après la date limite, même si le job est retardé.
+- Un trigger interdit de modifier en place les règles principales d'une version qui possède des cartes ou récompenses ; il faut créer une nouvelle version.
+
+### 26. Inscription sur la version courante
+
+**Fichier :** `20261206140000_current_program_version_enrollment.sql`
+
+- Les inscriptions publiques et les ajouts manuels choisissent uniquement une version active qui accepte les nouvelles adhésions, en privilégiant la plus récente.
+- La création de récompense cible la version courante.
+- La consultation de carte expose le numéro de version, l'état et la date de transition.
+- La désactivation/réactivation manuelle est synchronisée avec l'état de cycle de vie et interdit de réactiver une ancienne version lorsqu'une autre version de la même famille est active.
+
+**Ordre :** migration 26 après migration 25, elle-même après les migrations 21 à 24. Ne pas appliquer avant d'avoir confirmé l'état réel de ces migrations dans Supabase.
+
+### 27. Adhésions multiples et QR client unique
+
+**Fichier :** `20261206150000_multi_program_customer_memberships.sql`
+
+- Ajoute un `qr_token` et un `public_token` au profil client : un seul QR et un seul lien privé par client et commerce.
+- Conserve les anciens jetons des cartes pour reconnaître les QR et liens déjà distribués.
+- Autorise plusieurs cartes indépendantes pour un même client, une par programme/version ; les soldes, récompenses et historiques restent séparés.
+- Supprime la contrainte historique « un programme par commerce » si elle est encore présente.
+- L'inscription publique expose le catalogue des programmes actifs acceptant de nouveaux membres et exige la sélection d'au moins un programme. Si aucun programme n'est ouvert, la page affiche un message explicite et bloque la création.
+- L'ajout manuel utilise la même sélection multi-programmes et réutilise un profil existant du commerce pour ajouter uniquement les adhésions manquantes.
+- Le QR du client retrouve son profil et toutes ses cartes ; le scanner doit sélectionner une carte avant toute opération.
+- La page carte publique affiche les cartes du client sous un même lien et un QR partagé.
+- Les règles de points/tampons restent modifiables tant qu'aucune carte client n'a été créée ; le catalogue de récompenses seul ne verrouille plus les règles.
+
+**Correction SQL :** les deux fonctions PL/pgSQL de cette migration utilisent maintenant les délimiteurs `$` correctement ouverts et fermés. Cette correction règle l'erreur de syntaxe `syntax error at or near "$"` signalée à la ligne 71.
+
+**Ordre :** migration 27 après les migrations 21 à 26. Elle remplace les signatures RPC de création client et de lecture QR ; vérifier les migrations précédentes avant exécution. Le SQL présent dans Git n'est pas la preuve qu'il a été appliqué dans Supabase.
+
+
+### 28. Web Push et campagnes marketing
+
+**Fichier :** `20261206160000_web_push_campaigns.sql`
+
+- Stocke les abonnements navigateur des clients par commerce, avec clés Web Push, date de consentement et révocation.
+- Ajoute les campagnes avec titre, message, URL HTTPS, filtre d'audience, date programmée et statut.
+- Conserve un journal de livraison par campagne et abonnement, avec état, réponse fournisseur et erreur.
+- Ajoute les RPC publiques d'inscription/révocation d'un abonnement à partir du jeton privé client.
+- Ajoute les RPC commerçant de création/modification et d'annulation, limitées aux rôles owner/manager et au droit `marketing_campaigns`.
+- Les tables ne sont pas directement accessibles depuis le navigateur ; les opérations passent par les RPC et le service d'envoi de confiance.
+
+**Important :** cette migration fournit le schéma et les RPC de base. L'envoi effectif nécessite encore le service Web Push, les clés VAPID, le Service Worker, l'interface client de consentement, l'interface de campagne et le worker de planification.
+
+**Ordre :** migration 28 après migration 27. Elle utilise `customers.public_token` créé par la migration 27.
+
+
+**Distribution Web Push :** la migration crée les données et RPC, mais le service d'envoi est l'Edge Function `supabase/functions/send-push-campaign/index.ts`. Voir `docs/web-push-campaigns.md` pour les clés VAPID, le déploiement et l'ordonnanceur des campagnes programmées.
+
+**Correctif SQL :** les commandes `GRANT` et `REVOKE` de cette migration sont séparées par de vrais retours à la ligne. Si une ancienne copie contient les caractères littéraux `\n`, reprendre le fichier corrigé de la branche avant exécution. La correction ne change pas les droits accordés ; elle rétablit uniquement la syntaxe SQL.
+
+
+## Dépannage — création manuelle d'un client
+
+L'action commerçant `merchant_create_customer` utilise la signature multi-programmes de la migration 27 :
+
+```sql
+public.merchant_create_customer(text, text, date, text, uuid[])
+```
+
+La migration 27 doit donc être appliquée après les migrations 21 à 26 avant de déployer l'interface qui envoie la date de naissance, l'e-mail et la liste des programmes sélectionnés. Si l'application retourne une erreur PostgREST `PGRST202` ou indique que la fonction est introuvable, vérifier dans Supabase que la migration 27 a bien été exécutée et que le cache de schéma PostgREST est actualisé. Ne pas remplacer cette RPC par l'ancienne signature à deux paramètres : cela supprimerait la sélection multi-programmes.
+
+L'action serveur valide le nom, le téléphone tunisien, la date de naissance, l'e-mail et les identifiants des programmes. Les erreurs connues (numéro déjà inscrit, quota atteint, absence de programme ouvert, droits de l'offre, migration manquante) sont maintenant traduites en messages explicites. Les détails SQL restent dans les journaux serveur et ne sont pas exposés au navigateur.
+
+**Test fonctionnel à effectuer après application de la migration 27 :** créer un nouveau client avec un numéro tunisien inédit, une date valide et un programme actif sélectionné ; vérifier qu'une ligne `customers` et une carte par programme sélectionné sont créées. Refaire le test avec le même numéro et vérifier que l'application propose de retrouver le client existant plutôt que de créer un doublon. Tester enfin un programme qui n'accepte plus les nouvelles adhésions et vérifier le refus explicite.
+
+
+
+### 32. Correctif de validation de l'e-mail lors de l'ajout manuel d'un client
+
+**Fichier :** `20261206200000_fix_merchant_customer_email_validation.sql`
+
+Corrige l'expression régulière PostgreSQL de la RPC `merchant_create_customer(text,text,date,text,uuid[])`. La version précédente échappait deux fois le point du domaine e-mail, ce qui pouvait rejeter une adresse pourtant valide et faire échouer toute la création du client lorsque le champ e-mail était renseigné. La migration redéfinit la même RPC et conserve ses contrôles d'accès, de quota, de programmes actifs et d'adhésions multiples.
+
+**Ordre :** appliquer après la migration 27. Sur un environnement neuf, utiliser directement la version corrigée de la migration 27 puis appliquer aussi la migration 32 pour garantir le même état que les environnements déjà migrés.
+
+### Migration 33 — `20261206210000_public_marketing_notification_page.sql`
+
+À appliquer après les migrations précédentes de la branche. Ajoute la RPC publique `public_get_marketing_campaign_notification(uuid)`, qui retourne uniquement le titre, le message et l'identité du commerce pour une campagne envoyée ou partiellement envoyée. Elle ne retourne jamais les filtres d'audience, les abonnés ou les données de livraison. La page `/fr/notification/[campaignId]` l'utilise pour afficher le contenu d'une notification sans authentification.
+
+
+## Migration 34 — Archivage des campagnes marketing
+
+`20261206220000_archive_marketing_campaigns.sql` ajoute `archived_at` aux campagnes, expose l’état d’archivage dans la RPC de liste et ajoute deux RPC commerçant sécurisées pour archiver/restaurer les campagnes terminées. À appliquer après la migration 33 (page publique de notification marketing). L’archivage ne supprime pas les campagnes ni leurs journaux de livraison.

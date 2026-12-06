@@ -26,6 +26,8 @@ Ne pas utiliser le mot « terminé » si seul le code existe.
 | Clients | Ajout manuel, inscription publique, carte digitale | Vérifier migrations et parcours mobile |
 | Personnalisation | Logo, couleurs, textes, carte, inscription et textes PWA | Tester upload Storage, aperçu et rendu FR/RTL |
 | Super Admin — offres | Offres standards/personnalisées, prix, remises, fonctionnalités | Vérifier affectations et droits réels |
+| Synchronisation des offres | Migration 30 : propagation des fonctionnalités modifiées aux abonnements concernés (tous les abonnés d'une offre standard, un seul commerce pour une offre personnalisée), avec historique | Appliquer la migration 30 puis tester activation/désactivation d'une fonctionnalité sur les deux types d'offres |
+| Marketing Web Push | Consentement client, Service Worker, tableau paginé, modale de création, ciblage par client/programme/inactivité/points/anniversaire, segments réutilisables (migration 31) et Edge Function d'envoi présents dans la branche | Appliquer les migrations 28 à 31 selon l'état réel de la base, configurer les clés VAPID, déployer l'Edge Function, créer le Cron sécurisé et tester sur appareils réels |
 | Super Admin — facturation | Facture initiale automatique à l'affectation, génération récurrente mensuelle/annuelle par Supabase Cron, échéance à J+15, paiements partiels/complets, synthèse et alertes de retard | Appliquer la migration 18, vérifier le job pg_cron, tester idempotence, rattrapage, échéances et paiements |
 | Accès par offre | Vérification serveur des fonctionnalités ; date de début et gate dans la migration 17 de la branche PR19 | Migration 17 non intégrée à main à la date de cette branche ; tests d'accès à réaliser |
 | UX commerciale | Refonte liste commerces / fiche commerce, catalogue d'offres et affectation centralisée | Relecture métier, build, lint et tests manuels requis |
@@ -61,7 +63,7 @@ Ne pas utiliser le mot « terminé » si seul le code existe.
 ### Produit et fidélité
 - Parcours opérationnels des réseaux de fidélité collectifs.
 - Intégrations caisse / POS.
-- Parrainage et campagnes marketing.
+- Parrainage et campagnes marketing avancées (segmentation comportementale, automatisations et A/B tests).
 - Statistiques avancées et segmentation.
 - Apple Wallet et Google Wallet.
 - Application native, si une étude d'usage le justifie.

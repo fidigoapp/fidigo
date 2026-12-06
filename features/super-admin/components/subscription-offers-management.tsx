@@ -22,6 +22,8 @@ type AdminOffer = {
   annual_price: number;
   monthly_discount_percent: number;
   annual_discount_percent: number;
+  max_programs: number | null;
+  max_customers: number | null;
   offer_type: "standard" | "custom";
   tenant_id: string | null;
   tenant_name: string | null;
@@ -41,6 +43,10 @@ type Draft = {
   annualPrice: string;
   monthlyDiscount: string;
   annualDiscount: string;
+  maxPrograms: string;
+  maxCustomers: string;
+  maxProgramsUnlimited: boolean;
+  maxCustomersUnlimited: boolean;
   offerType: "standard" | "custom";
   tenantId: string;
   billingInterval: "monthly" | "annual";
@@ -57,6 +63,10 @@ const emptyDraft: Draft = {
   annualPrice: "0",
   monthlyDiscount: "0",
   annualDiscount: "0",
+  maxPrograms: "1",
+  maxCustomers: "100",
+  maxProgramsUnlimited: false,
+  maxCustomersUnlimited: false,
   offerType: "standard",
   tenantId: "",
   billingInterval: "monthly",
@@ -102,6 +112,11 @@ export function SubscriptionOffersManagement({
     monthly: "شهري",
     annual: "سنوي",
     features: "الخصائص",
+    limits: "حدود الاستعمال",
+    maxPrograms: "أقصى عدد برامج الوفاء",
+    maxCustomers: "أقصى عدد حرفاء مسجلين",
+    unlimited: "غير محدود",
+    unlimitedHint: "فعّل الاختيار هذا باش ما يكونش فما سقف.",
     noFeatures: "ما فماش خصائص مضافة.",
     createTitle: "إنشاء عرض",
     editTitle: "تعديل العرض",
@@ -160,6 +175,11 @@ export function SubscriptionOffersManagement({
     monthly: "Mensuel",
     annual: "Annuel",
     features: "Fonctionnalités",
+    limits: "Limites d'utilisation",
+    maxPrograms: "Nombre maximum de programmes de fidélité",
+    maxCustomers: "Nombre maximum de clients inscrits",
+    unlimited: "Illimité",
+    unlimitedHint: "Cochez cette option pour ne fixer aucune limite.",
     noFeatures: "Aucune fonctionnalité renseignée.",
     createTitle: "Créer une offre",
     editTitle: "Modifier l'offre",
@@ -243,6 +263,10 @@ export function SubscriptionOffersManagement({
       annualPrice: String(offer.annual_price),
       monthlyDiscount: String(offer.monthly_discount_percent ?? 0),
       annualDiscount: String(offer.annual_discount_percent ?? 0),
+      maxPrograms: offer.max_programs == null ? "" : String(offer.max_programs),
+      maxCustomers: offer.max_customers == null ? "" : String(offer.max_customers),
+      maxProgramsUnlimited: offer.max_programs == null,
+      maxCustomersUnlimited: offer.max_customers == null,
       offerType: offer.offer_type,
       tenantId: offer.tenant_id ?? "",
       billingInterval: assignments.find((item) => item.offer_id === offer.id)?.billing_interval ?? "monthly",
@@ -412,6 +436,10 @@ export function SubscriptionOffersManagement({
                     <PriceBox label={t.monthly} price={Number(offer.monthly_price)} discount={Number(offer.monthly_discount_percent)} finalPrice={monthlyFinal} money={money} />
                     <PriceBox label={t.annual} price={Number(offer.annual_price)} discount={Number(offer.annual_discount_percent)} finalPrice={annualFinal} money={money} />
                   </div>
+                  <div className="mt-4 grid gap-2 rounded-lg border border-slate-100 bg-slate-50 p-3 sm:grid-cols-2 text-sm">
+                    <p><span className="font-medium text-slate-600">{t.maxPrograms} :</span> <span className="font-semibold text-slate-900">{offer.max_programs == null ? t.unlimited : offer.max_programs.toLocaleString(isArabic ? "ar-TN" : "fr-FR")}</span></p>
+                    <p><span className="font-medium text-slate-600">{t.maxCustomers} :</span> <span className="font-semibold text-slate-900">{offer.max_customers == null ? t.unlimited : offer.max_customers.toLocaleString(isArabic ? "ar-TN" : "fr-FR")}</span></p>
+                  </div>
                   <div className="mt-4">
                     <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{t.features}</p>
                     {offer.features?.length ? (
@@ -552,6 +580,31 @@ export function SubscriptionOffersManagement({
                   </div>
                 </fieldset>
               </div>
+
+              <fieldset className="rounded-xl border border-slate-200 p-4">
+                <legend className={labelClass + " px-1"}>{t.limits}</legend>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className={labelClass}>{t.maxPrograms}
+                      <input name="maxPrograms" type="number" min="1" max="1000000" step="1" value={draft.maxPrograms} disabled={draft.maxProgramsUnlimited} onChange={(event) => setDraft((current) => ({ ...current, maxPrograms: event.target.value }))} className={inputClass} />
+                    </label>
+                    <label className="mt-3 flex items-center gap-2 text-sm text-slate-600">
+                      <input name="maxProgramsUnlimited" type="checkbox" value="true" checked={draft.maxProgramsUnlimited} onChange={(event) => setDraft((current) => ({ ...current, maxProgramsUnlimited: event.target.checked }))} className="size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+                      {t.unlimited}
+                    </label>
+                  </div>
+                  <div>
+                    <label className={labelClass}>{t.maxCustomers}
+                      <input name="maxCustomers" type="number" min="1" max="100000000" step="1" value={draft.maxCustomers} disabled={draft.maxCustomersUnlimited} onChange={(event) => setDraft((current) => ({ ...current, maxCustomers: event.target.value }))} className={inputClass} />
+                    </label>
+                    <label className="mt-3 flex items-center gap-2 text-sm text-slate-600">
+                      <input name="maxCustomersUnlimited" type="checkbox" value="true" checked={draft.maxCustomersUnlimited} onChange={(event) => setDraft((current) => ({ ...current, maxCustomersUnlimited: event.target.checked }))} className="size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+                      {t.unlimited}
+                    </label>
+                  </div>
+                </div>
+                <p className="mt-3 text-xs text-slate-500">{t.unlimitedHint}</p>
+              </fieldset>
 
               <div className="rounded-xl border border-slate-200 p-4">
                 <div className="mb-4 flex items-center gap-2 text-sm font-semibold text-slate-800"><CircleDollarSign className="size-4 text-blue-600" /> {t.monthly} / {t.annual}</div>

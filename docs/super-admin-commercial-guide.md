@@ -243,3 +243,22 @@ Ces scénarios doivent être exécutés sur un projet Supabase de test après ap
 ## 17. Désactiver une offre sans couper les contrats existants
 
 Désactiver une offre signifie qu'elle n'est plus disponible pour les nouvelles affectations. Les commerces déjà abonnés conservent leurs droits et leur facturation selon le contrat enregistré. La désactivation du catalogue ne suspend donc pas les abonnements existants. Pour arrêter ou remplacer un abonnement, utiliser une opération explicite d'affectation/changement de contrat ; l'historique conserve les valeurs précédentes et nouvelles.
+
+
+## Limites d'utilisation par offre
+
+Chaque offre commerciale comporte deux limites configurables :
+
+- **Programmes de fidélité** : nombre total de programmes qu'un commerce peut créer. Les programmes désactivés continuent de compter.
+- **Clients inscrits** : nombre de clients distincts enregistrés dans le commerce, tous programmes confondus. Un même client inscrit à plusieurs programmes ne compte qu'une fois.
+
+Pour chaque limite, renseignez un entier positif ou cochez **Illimité**. La valeur illimitée est enregistrée en base sous forme de `NULL`. Les valeurs sont copiées dans le contrat au moment de l'affectation de l'offre ; une modification ultérieure du catalogue n'altère pas les limites d'un abonnement déjà en cours.
+
+Les dépassements sont bloqués par PostgreSQL lors de la création d'un client ou d'un programme, et non uniquement par un contrôle visuel dans le navigateur.
+
+
+## Création d'un commerce avec son abonnement
+
+Le formulaire de création demande maintenant l'offre standard ou permet de définir une offre personnalisée dans le même formulaire, puis la périodicité mensuelle/annuelle et la date de début. La validation crée le compte et le commerce, affecte l'offre et déclenche la génération de la première facture. Si l'affectation échoue, le commerce et le compte Auth sont nettoyés ; si le nettoyage échoue, un contrôle manuel est nécessaire.
+
+Le programme initial est créé avec des valeurs par défaut techniques. Le commerçant le configure ensuite dans son espace, rubrique **Programme**. Le Super Admin ne définit plus les règles de fidélité du commerce lors de sa création.

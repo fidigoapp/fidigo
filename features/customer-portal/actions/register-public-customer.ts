@@ -12,6 +12,7 @@ export async function registerPublicCustomerAction(input: {
   phone: string;
   email?: string;
   birthDate?: string;
+  programIds: string[];
 }): Promise<PublicEnrollmentResult> {
   const slug = input.slug.trim().toLowerCase();
   const fullName = input.fullName.trim();
@@ -52,9 +53,13 @@ export async function registerPublicCustomerAction(input: {
     p_phone: phone,
     p_email: email,
     p_birth_date: birthDate,
+    p_program_ids: input.programIds,
   });
 
   if (error || !data || typeof data !== "object" || typeof (data as { publicToken?: unknown }).publicToken !== "string") {
+    if (error?.message.toLowerCase().includes("customer quota reached") || error?.details?.includes("FIDIGO_CUSTOMER_QUOTA_REACHED")) {
+      return { success: false, message: "Ce commerce a atteint la limite de clients prévue par son offre. Il ne peut pas accepter de nouvelle inscription pour le moment." };
+    }
     if (error?.code === "23505" || error?.message.includes("already registered")) {
       return { success: false, message: "Ce numéro est déjà inscrit dans ce commerce. Retrouvez votre carte avec votre lien personnel." };
     }
