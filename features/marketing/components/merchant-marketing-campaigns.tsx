@@ -178,6 +178,7 @@ export function MerchantMarketingCampaigns({ locale, campaigns, programs, custom
         <section role="dialog" aria-modal="true" aria-labelledby="campaign-modal-title" className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl">
           <header className="flex items-start justify-between border-b border-border p-5"><div><h2 id="campaign-modal-title" className="text-lg font-semibold">{fr ? "Créer une campagne" : "إنشاء حملة"}</h2><p className="mt-1 text-sm text-secondary-text">{fr ? "Définissez le message, la cible et la date d'envoi." : "حدّد الرسالة والفئة ووقت الإرسال."}</p></div><Button type="button" variant="ghost" size="icon" onClick={() => setOpen(false)} aria-label={fr ? "Fermer" : "إغلاق"}><X className="size-4" /></Button></header>
           <form onSubmit={handleCreateCampaign} className="min-h-0 space-y-5 overflow-y-auto p-5">
+            {actionError ? <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">{actionError}</div> : null}
             <input type="hidden" name="campaign_id" value={campaignRequestId} />
             <input type="hidden" name="timezone_offset" value={timezoneOffset} />
             {selectedCustomerIds.map((id) => <input key={id} type="hidden" name="customer_ids" value={id} />)}
