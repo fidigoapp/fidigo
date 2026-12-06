@@ -198,14 +198,19 @@ export function MerchantShell({ children, locale, merchantName, accountName, fea
         </nav>
 
         <div className="border-t border-border p-4">
-          <a
-            className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-secondary-text transition-colors hover:bg-muted hover:text-foreground"
-            href="#help"
+          <Link
+            aria-current={pathname === basePath + "/help" || pathname.startsWith(basePath + "/help/") ? "page" : undefined}
+            className={cn(
+              "flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-secondary-text transition-colors hover:bg-muted hover:text-foreground",
+              pathname === basePath + "/help" || pathname.startsWith(basePath + "/help/") ? "bg-primary text-primary-foreground shadow-sm" : "hover:bg-muted hover:text-foreground",
+            )}
+            href={basePath + "/help"}
             onClick={closeNavigation}
+            prefetch
           >
             <CircleHelp aria-hidden="true" className="size-[18px]" />
             {t.help}
-          </a>
+          </Link>
           <div className="mt-4 flex items-center gap-3 rounded-lg bg-muted p-3">
             <span className="grid size-9 place-items-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">{accountInitial}</span>
             <span className="min-w-0 flex-1">

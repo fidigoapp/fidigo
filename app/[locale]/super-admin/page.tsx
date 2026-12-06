@@ -107,7 +107,7 @@ async function SuperAdminContent({ params }: SuperAdminPageProps) {
             <div className="rounded-lg px-4 py-3 text-sm text-slate-300">{t.usersNav}</div>
             <div className="rounded-lg px-4 py-3 text-sm text-slate-300">{t.activityNav}</div>
             <div className="rounded-lg px-4 py-3 text-sm text-slate-300">{t.statisticsNav}</div>
-            <div className="rounded-lg px-4 py-3 text-sm text-slate-300">{t.supportNav}</div>
+            <Link href={`/${locale}/super-admin/help-center`} className="block rounded-lg px-4 py-3 text-sm text-slate-300 transition hover:bg-white/10">{locale === "ar-TN" ? "مركز المساعدة" : "Centre d’aide"}</Link>
             <div className="rounded-lg px-4 py-3 text-sm text-slate-300">{t.settingsNav}</div>
           </nav>
           <div className="border-t border-white/10 p-4">

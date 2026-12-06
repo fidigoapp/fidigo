@@ -1,8 +1,8 @@
 # Centre d'aide Fidigo — contenu initial
 
-> Version de travail destinée aux commerçants connectés. Les articles décrivent les fonctions présentes dans la branche `feat/commercial-offer-usage-limits-and-onboarding`. L'affichage d'une fonction dépend des droits de l'offre du commerce et de la configuration de son compte.
+> Corpus initial utilisé pour alimenter le Centre d’aide intégré. Les articles décrivent les parcours documentés dans le dépôt Fidigo ; l’affichage et l’accès à une fonction dépendent des droits de l’offre et de la configuration du commerce.
 >
-> **Règle éditoriale :** un article = une tâche ou une question ; titre formulé comme une action ; résumé court ; étapes numérotées ; résultat attendu ; limites clairement signalées. Les captures d'écran seront ajoutées après validation de l'interface déployée.
+> **Règle éditoriale :** un article = une tâche ou une question ; titre formulé comme une action ; résumé court ; étapes numérotées ; résultat attendu ; limites clairement signalées. Le corpus français est inséré par la migration `20261207090000_help_center.sql`. Les champs de contenu arabe des articles restent à traduire et à faire relire avant publication dans cette langue.
 
 ## Catalogue proposé
 
@@ -337,6 +337,10 @@ Non. Ce sont des notifications Web Push envoyées aux clients qui les ont autori
 La carte Fidigo actuelle est une carte digitale web avec un raccourci possible sur l'écran d'accueil. L'intégration Apple Wallet et Google Wallet n'est pas incluse dans le fonctionnement décrit ici.
 
 ---
+
+## Notes de validation et de maintenance
+
+Le Centre d’aide intégré est accessible aux commerçants connectés via `/[locale]/help`. Le Super Admin gère les catégories et les articles via `/[locale]/super-admin/help-center`. Ce document reste la source éditoriale du corpus initial ; les contenus réellement affichés sont stockés dans les tables `help_categories` et `help_articles` après application de la migration 35.
 
 ## Notes de validation avant publication
 

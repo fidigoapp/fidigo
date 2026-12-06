@@ -323,6 +323,12 @@ Lorsque le droit commercial `scanner` est actif, un raccourci « Scanner » appa
 Le top bar de l'espace commerçant affiche un raccourci « QR inscription » uniquement lorsque toutes les conditions de disponibilité sont réunies : droit `qr_enrollment` accordé par l'offre Super Admin, inscription publique activée par le commerçant, commerce actif et au moins un programme actif qui accepte les nouveaux membres avec son droit de programme correspondant. Le raccourci ouvre directement une fenêtre modale dans la top bar avec le QR code d’inscription en grand, le nom du commerce, le lien public, une action de copie du lien et une action d’impression. Il ne redirige pas vers une autre rubrique. Si une condition cesse d'être remplie, le raccourci n'est plus affiché.
 
 
-## Centre d'aide commerçant — contenu préparatoire
+## Centre d’aide commerçant
 
-Un premier corpus éditorial de 20 articles et une FAQ est disponible dans `docs/help-center-content.md`. Il couvre la prise en main, les programmes, les clients, les cartes, le QR code, le scanner, les récompenses, la personnalisation, les campagnes, l'historique et les quotas. Ce fichier est un contenu préparatoire : il ne constitue pas encore une interface de centre d'aide, un moteur de recherche dans l'application ni un outil de gestion éditoriale Super Admin. Les articles doivent être vérifiés sur l'environnement déployé et traduits/revus en arabe tunisien avant publication dans cette langue.
+Le dépôt contient une interface de Centre d’aide réservée aux utilisateurs authentifiés de l’espace commerçant, avec une page de recherche, un filtre par catégorie, une page par article et une FAQ intégrée au catalogue. Le menu commerçant ouvre `/[locale]/help`.
+
+Le Super Admin dispose d’une interface `/[locale]/super-admin/help-center` pour créer, modifier, classer, publier, dépublier et supprimer les articles et catégories. Les brouillons ne sont pas visibles des commerçants. Les opérations d’écriture sont réservées aux comptes actifs de `platform_admins` et contrôlées par RLS.
+
+La migration `20261207090000_help_center.sql` crée les tables `help_categories` et `help_articles` et insère le corpus initial : 20 guides et 7 FAQ. Les textes français sont renseignés. Les champs arabes des articles restent vides au départ ; l’interface affiche alors le français comme solution de repli. Les catégories disposent de libellés arabes. La traduction complète et la relecture en arabe tunisien restent à réaliser avant de considérer le Centre d’aide comme entièrement bilingue.
+
+La présence du code et de la migration ne prouve pas que le SQL a été appliqué ni que l’interface a été testée sur un environnement réel. Consulter `docs/help-center-guide.md` pour les procédures et les limites.

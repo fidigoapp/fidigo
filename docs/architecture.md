@@ -161,6 +161,7 @@ Une feature ne doit pas importer les fichiers internes d'une autre feature. Elle
 8. Scanner QR, récompenses et historique.
 9. Personnalisation de la marque, de la carte et de l'inscription.
 10. Carte client web et expérience PWA.
+11. Centre d’aide commerçant et CMS éditorial Super Admin.
 
 Les limites et fonctions non disponibles sont détaillées dans [la documentation fonctionnelle](product-functional-spec.md).
 
@@ -173,6 +174,12 @@ Les limites et fonctions non disponibles sont détaillées dans [la documentatio
 - Les soldes sont modifiés uniquement par des opérations serveur atomiques.
 - Les QR codes contiennent un jeton aléatoire, jamais des données personnelles.
 - Toute mutation de points, tampons ou récompenses écrit une transaction d'historique dans la même opération atomique.
+
+## Centre d’aide et gestion éditoriale
+
+Le domaine `features/help-center` contient les types, les composants de consultation commerçant et l’éditeur Super Admin. Les routes `/[locale]/help` et `/[locale]/help/[slug]` sont placées dans le groupe protégé `(merchant)`. La route `/[locale]/super-admin/help-center` vérifie `isPlatformAdmin()`.
+
+Les tables `help_categories` et `help_articles` stockent les contenus FR et ar-TN, les catégories, les mots-clés, l’ordre et le statut brouillon/publié. RLS autorise la lecture des articles publiés aux membres commerçants authentifiés et réserve les mutations aux administrateurs actifs de `platform_admins`. La recherche du Centre d’aide est effectuée côté interface sur le corpus publié chargé pour le commerçant. Les champs arabes d’article peuvent être complétés depuis l’éditeur ; à défaut, le français est affiché.
 
 ## 7. État de la fondation
 

@@ -11,6 +11,7 @@ Fidigo est une plateforme SaaS de fidélité digitale pour les commerces en Tuni
 - Scanner QR, attribution de points/tampons et utilisation de récompenses.
 - Historique des opérations.
 - Personnalisation de la marque, de la carte et du parcours d'inscription.
+- Centre d’aide privé avec recherche, catégories et articles pour les commerçants connectés.
 - Accès aux fonctionnalités selon l'offre attribuée.
 
 ### Espace client
@@ -25,6 +26,7 @@ Fidigo est une plateforme SaaS de fidélité digitale pour les commerces en Tuni
 - Affectation d'une offre avec périodicité et date de début.
 - Factures internes et suivi des paiements manuels (espèces et virement).
 - Journalisation des opérations administratives sensibles.
+- Gestion du Centre d’aide : catégories, articles, brouillons et publication.
 
 ## Stack technique
 
@@ -68,6 +70,8 @@ Consulter :
 
 - [Index de la documentation](docs/README.md)
 - [Documentation fonctionnelle et état réel des fonctionnalités](docs/product-functional-spec.md)
+- [Guide du Centre d’aide](docs/help-center-guide.md)
+- [Corpus initial des articles d’aide](docs/help-center-content.md)
 - [Guide Super Admin : offres, abonnements et paiements](docs/super-admin-commercial-guide.md)
 - [Prompt Stitch : refonte UX Super Admin](docs/stitch-super-admin-ux-prompt.md)
 - [État d'avancement et roadmap](docs/roadmap.md)
