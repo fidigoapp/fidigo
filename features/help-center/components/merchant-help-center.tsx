@@ -88,14 +88,14 @@ export function MerchantHelpCenter({ locale, categories, articles }: {
                 type="button"
                 onClick={() => setActiveCategory(selected ? "all" : category.id)}
                 aria-pressed={selected}
-                className={`rounded-xl border p-4 text-start transition hover:border-primary/40 hover:bg-accent/40 ${selected ? "border-primary bg-primary-container ring-1 ring-primary/20" : "border-border bg-card"}`}
+                className={`rounded-xl border p-4 text-start transition hover:border-primary/40 hover:bg-accent/40 ${selected ? "border-primary bg-primary text-primary-foreground ring-1 ring-primary/20" : "border-border bg-card"}`}
               >
                 <span className="flex items-center justify-between gap-3">
                   <span className="font-semibold">{helpText(category.title_fr, category.title_ar, locale)}</span>
-                  <BookOpen className="size-4 shrink-0 text-primary" aria-hidden="true" />
+                  <BookOpen className={`size-4 shrink-0 ${selected ? "text-primary-foreground" : "text-primary"}`} aria-hidden="true" />
                 </span>
-                <span className="mt-2 block text-sm text-secondary-text">{helpText(category.description_fr, category.description_ar, locale)}</span>
-                <span className="mt-3 block text-xs text-secondary-text">{count} {text.articles}</span>
+                <span className={`mt-2 block text-sm ${selected ? "text-primary-foreground/80" : "text-secondary-text"}`}>{helpText(category.description_fr, category.description_ar, locale)}</span>
+                <span className={`mt-3 block text-xs ${selected ? "text-primary-foreground/80" : "text-secondary-text"}`}>{count} {text.articles}</span>
               </button>
             );
           })}
