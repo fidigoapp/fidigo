@@ -332,3 +332,12 @@ Le Super Admin dispose d’une interface `/[locale]/super-admin/help-center` pou
 La migration `20261207090000_help_center.sql` crée les tables `help_categories` et `help_articles` et insère le corpus initial : 20 guides et 7 FAQ. Les textes français sont renseignés. Les champs arabes des articles restent vides au départ ; l’interface affiche alors le français comme solution de repli. Les catégories disposent de libellés arabes. La traduction complète et la relecture en arabe tunisien restent à réaliser avant de considérer le Centre d’aide comme entièrement bilingue.
 
 La présence du code et de la migration ne prouve pas que le SQL a été appliqué ni que l’interface a été testée sur un environnement réel. Consulter `docs/help-center-guide.md` pour les procédures et les limites.
+
+
+## Réorganisation du suivi des abonnements et paiements Super Admin
+
+La page « Abonnements et paiements » place désormais le titre, le raccourci de gestion des offres, les quatre indicateurs (commerces, abonnements actifs, factures à régler et factures en retard), puis le tableau des commerces avec recherche, filtres et action « Gérer » en priorité. Les métriques financières secondaires et le bloc d’alertes empilées ne précèdent plus ce tableau.
+
+La surveillance de la facturation automatique est condensée dans un bandeau horizontal indiquant le dernier état d’exécution, les commerces vérifiés, les factures créées, les commerces en erreur et l’horodatage. Le compteur d’incidents du journal est calculé à partir des événements ko et system_error chargés dans la vue (100 événements maximum).
+
+Deux onglets séparent « Commerces & factures » (par défaut) et « Journal des opérations ». Le journal présente les événements dans un tableau à cinq colonnes (statut, opération, commerce, horodatage, détails) et propose les filtres Tout, Erreurs KO et Succès OK. Les identifiants techniques restent consultables sous forme compacte. Les règles de facturation, les données des factures et les actions d’enregistrement/annulation des paiements ne changent pas.
