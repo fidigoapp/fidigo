@@ -23,7 +23,7 @@ as $$
     join public.tenants tenant on tenant.id = campaign.tenant_id
     left join public.merchant_branding_settings branding on branding.tenant_id = campaign.tenant_id
    where campaign.id = p_campaign_id
-     and campaign.status in ('sent', 'partially_sent')
+     and campaign.status in ('sending', 'sent', 'partially_sent')
    limit 1;
 $$;
 
