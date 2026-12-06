@@ -135,13 +135,7 @@ values
  ('campagnes', 'Campagnes et notifications', 'الحملات والإشعارات', 'Préparer des campagnes Web Push et réutiliser des segments.', 'إعداد حملات الإشعارات وإعادة استعمال الشرائح.', 70),
  ('historique-offre', 'Historique et abonnement', 'السجل والاشتراك', 'Consulter les opérations et comprendre les limites de votre offre.', 'متابعة العمليات وفهم حدود الاشتراك.', 80),
  ('faq', 'Questions fréquentes', 'أسئلة متكرّرة', 'Les réponses rapides aux questions les plus courantes.', 'إجابات سريعة على أكثر الأسئلة تكراراً.', 90)
-on conflict (slug) do update set
- title_fr = excluded.title_fr,
- title_ar = excluded.title_ar,
- description_fr = excluded.description_fr,
- description_ar = excluded.description_ar,
- position = excluded.position,
- updated_at = now();
+on conflict (slug) do nothing;
 
 with category_map as (
   select id, slug from public.help_categories
@@ -181,18 +175,6 @@ insert into public.help_articles (
 select category_map.id, seed.slug, seed.title_fr, null::text, seed.summary_fr, null::text, seed.content_fr, null::text, seed.tags, 'published', seed.position, now()
 from seed
 join category_map on category_map.slug = seed.category_slug
-on conflict (slug) do update set
- category_id = excluded.category_id,
- title_fr = excluded.title_fr,
- title_ar = null,
- summary_fr = excluded.summary_fr,
- summary_ar = null,
- content_fr = excluded.content_fr,
- content_ar = null,
- tags = excluded.tags,
- status = 'published',
- position = excluded.position,
- published_at = coalesce(public.help_articles.published_at, now()),
- updated_at = now();
+on conflict (slug) do nothing;
 
 commit;
