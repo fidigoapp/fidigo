@@ -9,6 +9,7 @@ Ce guide décrit la configuration du module de notifications navigateur. Le cons
 - Migration 28 : abonnements, campagnes, journal de livraison, RPC publiques de consentement/révocation et RPC commerçant.
 - Carte client : bouton d'activation/révocation des notifications, affiché uniquement si l'offre du commerce inclut `marketing_campaigns`.
 - Service Worker `public/sw.js` : affichage des notifications et ouverture du lien interne à Fidigo.
+- Manifest PWA global `public/manifest.webmanifest`, lié dans les métadonnées Next.js.
 - Espace commerçant `/campaigns` : tableau de campagnes avec recherche, filtre par statut et pagination (10 lignes par page), ouverture d’une modale de création, programmation, envoi immédiat des brouillons et annulation.
 - Ciblage avancé : tous les abonnés, programmes, clients sélectionnés individuellement, inactivité depuis un nombre de jours, solde total de points minimum/maximum et anniversaires aujourd’hui ou dans les 7/15/30 prochains jours. Les critères choisis se cumulent (ET).
 - Migration 31 : enregistrement de segments nommés réutilisables par commerce. La création d'une campagne peut enregistrer le ciblage courant ou réutiliser un segment existant.
@@ -57,6 +58,17 @@ La fonction accepte deux formes d'appel interne :
 - `{"dispatch_due":true}` : recherche et distribution des campagnes programmées arrivées à échéance (maximum 25 par exécution).
 
 L'appel doit être authentifié avec le jeton service_role dans l'en-tête Authorization. Programmer l'appel `dispatch_due` chaque minute avec Supabase Cron ou un ordonnanceur sécurisé. Stocker le jeton dans un coffre de secrets ; ne jamais l'inscrire en clair dans un dépôt Git ou un script public.
+
+## iPhone : installation et activation des notifications
+
+- Utiliser Safari pour ouvrir le lien de la carte Fidigo.
+- Toucher le bouton de partage de Safari, choisir **Sur l'écran d'accueil**, puis confirmer avec **Ajouter**.
+- Fermer l'onglet Safari et ouvrir la carte depuis la nouvelle icône Fidigo sur l'écran d'accueil.
+- Sur iOS/iPadOS 16.4 ou plus récent, revenir à la carte et toucher **Activer les notifications**, puis accepter la demande iOS.
+- Si l'autorisation a déjà été refusée, l'utilisateur doit la réactiver dans les réglages de notifications de l'app web installée.
+- Chrome sur iPhone peut afficher le site, mais pour le parcours d'installation et l'activation Web Push, utiliser Safari puis ouvrir l'icône installée.
+
+Le bouton d'installation affiche désormais automatiquement les instructions iPhone lorsque la carte est ouverte dans un onglet et que l'app n'est pas encore installée. Le bloc notifications explique aussi comment procéder lorsque l'API Push n'est pas disponible dans le mode d'ouverture actuel.
 
 ## Limites de la première version
 
