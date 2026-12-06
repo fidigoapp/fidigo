@@ -31,10 +31,11 @@ Ne pas utiliser le mot « terminé » si seul le code existe.
 | Super Admin — facturation | Facture initiale automatique à l'affectation, génération récurrente mensuelle/annuelle par Supabase Cron, échéance à J+15, paiements partiels/complets, synthèse et alertes de retard | Appliquer la migration 18, vérifier le job pg_cron, tester idempotence, rattrapage, échéances et paiements |
 | Accès par offre | Vérification serveur des fonctionnalités ; date de début et gate dans la migration 17 de la branche PR19 | Migration 17 non intégrée à main à la date de cette branche ; tests d'accès à réaliser |
 | UX commerciale | Refonte liste commerces / fiche commerce, catalogue d'offres et affectation centralisée | Relecture métier, build, lint et tests manuels requis |
+| Centre d’aide | Page commerçant protégée avec recherche, catégories, lecture d’articles et FAQ ; CMS Super Admin pour catégories et articles ; corpus initial 20 guides + 7 FAQ ; migration 35 | Appliquer la migration 35, tester RLS et les parcours FR/RTL, compléter/revoir les traductions arabes, exécuter build/lint et déployer |
 
 ## 3. Points à vérifier avant lancement
 
-- Confirmer l'ordre et l'exécution effective de chaque migration sur le projet Supabase cible.
+- Confirmer l'ordre et l'exécution effective de chaque migration sur le projet Supabase cible, notamment la migration 35 du Centre d’aide.
 - Confirmer que le fournisseur SMS est configuré si la connexion commerçant doit utiliser un OTP par SMS.
 - Tester l'isolation RLS avec au moins deux commerces distincts.
 - Tester les actions de fidélité, les cartes bloquées et les récompenses.
@@ -43,7 +44,7 @@ Ne pas utiliser le mot « terminé » si seul le code existe.
 - Tester une facture, un paiement partiel, le paiement du solde et l'annulation d'un règlement.
 - Vérifier les journaux d'audit.
 - Exécuter npm run build et npm run lint.
-- Tester les écrans sur ordinateur, tablette et téléphone, en français et en arabe RTL.
+- Tester les écrans sur ordinateur, tablette et téléphone, en français et en arabe RTL, y compris la recherche et la lecture du Centre d’aide.
 - Effectuer un pilote avec des commerces réels avant commercialisation.
 
 ## 4. Fonctionnalités à développer ou à décider
