@@ -87,6 +87,7 @@ async function MerchantLayoutContent({ children, params }: Props) {
     <MerchantShell
       locale={locale}
       merchantName={merchant?.tenantName}
+      tenantSlug={merchant?.tenantSlug}
       accountName={merchant?.accountName}
       features={features}
       enrollmentEnabled={enrollmentEnabled}
