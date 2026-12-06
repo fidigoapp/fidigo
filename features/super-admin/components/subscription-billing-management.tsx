@@ -3,7 +3,7 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Banknote, CalendarDays, CheckCircle2, ChevronDown, CircleDollarSign, Search, Store, Wallet, XCircle } from "lucide-react";
+import { Banknote, CalendarDays, CheckCircle2, ChevronDown, CircleDollarSign, Search, Store, Wallet, XCircle } from "lucide-react";
 import type { Locale } from "@/lib/i18n/config";
 import { updateMerchantPhoneAction } from "@/features/super-admin/actions/manage-merchant-contact";
 import {
@@ -176,10 +176,6 @@ export function SubscriptionBillingManagement({
   const unpaidCount = merchants.reduce((count, merchant) => count + merchant.invoices.filter((invoice) => ["pending", "partial"].includes(invoice.status)).length, 0);
   const overdueInvoices = merchants.flatMap((merchant) => merchant.invoices.filter((invoice) => invoiceStatus(invoice) === "overdue").map((invoice) => ({ merchant, invoice, remaining: remainingAmount(invoice), days: daysLate(invoice) }))).sort((a, b) => b.days - a.days);
   const overdueCount = overdueInvoices.length;
-  const overdueTotal = overdueInvoices.reduce((sum, item) => sum + item.remaining, 0);
-  const outstandingTotal = merchants.reduce((sum, merchant) => sum + merchant.invoices.filter((invoice) => invoice.status !== "cancelled").reduce((subtotal, invoice) => subtotal + remainingAmount(invoice), 0), 0);
-  const upcomingTotal = merchants.reduce((sum, merchant) => sum + merchant.invoices.filter((invoice) => invoice.status !== "cancelled" && remainingAmount(invoice) > 0 && invoice.due_date >= today && invoice.due_date <= addDays(today, 7)).reduce((subtotal, invoice) => subtotal + remainingAmount(invoice), 0), 0);
-  const receivedTotal = merchants.reduce((sum, merchant) => sum + merchant.invoices.reduce((subtotal, invoice) => subtotal + paidAmount(invoice), 0), 0);
 
   async function submitAction(event: FormEvent<HTMLFormElement>, action: (data: FormData) => Promise<{ success: boolean; message: string }>, invoiceId?: string) {
     event.preventDefault();
@@ -329,7 +325,7 @@ export function SubscriptionBillingManagement({
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-                <tr><th className="px-4 py-3 font-semibold">Commerce</th><th className="px-4 py-3 font-semibold">Offre</th><th className="px-4 py-3 font-semibold">Abonnement</th><th className="px-4 py-3 font-semibold">Factures à régler</th><th className="px-4 py-3 text-right font-semibold">Action</th></tr>
+                <tr><th className="px-4 py-3 font-semibold">{isArabic ? "المحل" : "Commerce"}</th><th className="px-4 py-3 font-semibold">{isArabic ? "العرض" : "Offre"}</th><th className="px-4 py-3 font-semibold">{isArabic ? "الاشتراك" : "Abonnement"}</th><th className="px-4 py-3 font-semibold">{isArabic ? "الفواتير المستحقة" : "Factures à régler"}</th><th className="px-4 py-3 text-right font-semibold">{isArabic ? "الإجراء" : "Action"}</th></tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filteredMerchants.length === 0 ? <tr><td colSpan={5} className="p-8 text-center text-sm text-slate-500">{t.noMerchants}</td></tr> : filteredMerchants.map((merchant) => {
@@ -340,8 +336,8 @@ export function SubscriptionBillingManagement({
                     <td className="px-4 py-3"><p className="font-semibold text-slate-900">{merchant.name}</p><p className="mt-0.5 text-xs text-slate-400" dir="ltr">{merchant.phone ?? "—"}</p></td>
                     <td className="px-4 py-3 text-slate-600">{merchant.offer_name ?? t.noOffer}</td>
                     <td className="px-4 py-3"><span className={"rounded-full px-2 py-1 text-[10px] font-semibold " + (merchant.subscription_status === "active" ? "bg-emerald-50 text-emerald-700" : merchant.offer_name ? "bg-slate-100 text-slate-600" : "bg-amber-50 text-amber-700")}>{merchant.subscription_status === "active" ? t.activeStatus : merchant.offer_name ? t.suspended : t.noOffer}</span></td>
-                    <td className="px-4 py-3"><span className="font-semibold tabular-nums text-slate-800">{due}</span>{overdue > 0 ? <span className="ms-2 rounded-full bg-rose-50 px-2 py-1 text-[10px] font-semibold text-rose-700">{overdue} en retard</span> : null}</td>
-                    <td className="px-4 py-3 text-right"><button type="button" onClick={() => { setSelectedMerchantId(merchant.id); setOpenPaymentFor(null); setFeedback(""); }} className="inline-flex h-8 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:border-blue-300 hover:bg-blue-50">{selected ? "Sélectionné" : "Gérer"}</button></td>
+                    <td className="px-4 py-3"><span className="font-semibold tabular-nums text-slate-800">{due}</span>{overdue > 0 ? <span className="ms-2 rounded-full bg-rose-50 px-2 py-1 text-[10px] font-semibold text-rose-700">{overdue} {isArabic ? "متأخرة" : "en retard"}</span> : null}</td>
+                    <td className="px-4 py-3 text-right"><button type="button" onClick={() => { setSelectedMerchantId(merchant.id); setOpenPaymentFor(null); setFeedback(""); }} className="inline-flex h-8 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:border-blue-300 hover:bg-blue-50">{selected ? (isArabic ? "محدد" : "Sélectionné") : (isArabic ? "إدارة" : "Gérer")}</button></td>
                   </tr>;
                 })}
               </tbody>
