@@ -28,6 +28,8 @@ import { getDictionary } from "@/lib/i18n/dictionaries";
 import type { Locale } from "@/lib/i18n/config";
 import type { MerchantFeatureKey } from "@/features/subscriptions/types/merchant-features";
 import QRCode from "qrcode";
+import { ScanLine } from "lucide-react";
+import { MerchantQrScanner } from "@/features/transactions/components/merchant-qr-scanner";
 import { cn } from "cn";
 
 type MerchantShellProps = {
@@ -46,6 +48,7 @@ export function MerchantShell({ children, locale, merchantName, accountName, fea
   const [workspaceBusy, startWorkspaceTransition] = useTransition();
   const [workspaceFeedback, setWorkspaceFeedback] = useState("");
   const [qrDialogOpen, setQrDialogOpen] = useState(false);
+  const [scannerDialogOpen, setScannerDialogOpen] = useState(false);
   const [enrollmentQr, setEnrollmentQr] = useState("");
   const [enrollmentUrl, setEnrollmentUrl] = useState("");
   const [qrCopied, setQrCopied] = useState(false);
@@ -244,6 +247,12 @@ export function MerchantShell({ children, locale, merchantName, accountName, fea
                 <span className="hidden sm:inline">{locale === "fr" ? "QR inscription" : "QR التسجيل"}</span>
               </Button>
             ) : null}
+            {features.includes("scanner") ? (
+              <Button type="button" onClick={() => setScannerDialogOpen(true)} title={locale === "fr" ? "Ouvrir le scanner caméra" : "فتح ماسح الكاميرا"} className="inline-flex h-9 items-center gap-2 border border-emerald-600/25 bg-emerald-600/5 px-3 text-sm font-semibold text-emerald-700 shadow-none transition-colors hover:bg-emerald-600/10 hover:text-emerald-700 focus-visible:ring-2 focus-visible:ring-emerald-600">
+                <ScanLine aria-hidden="true" className="size-4" />
+                <span className="hidden sm:inline">{locale === "fr" ? "Scanner" : "مسح"}</span>
+              </Button>
+            ) : null}
             <LanguageSwitcher locale={locale} />
             <Button aria-label={t.notifications} className="relative" size="icon" variant="ghost">
               <Bell aria-hidden="true" />
@@ -255,6 +264,22 @@ export function MerchantShell({ children, locale, merchantName, accountName, fea
             <span className="grid size-8 place-items-center rounded-full bg-primary-container text-xs font-semibold text-primary sm:hidden">{accountInitial}</span>
           </div>
         </header>
+        {scannerDialogOpen ? (
+          <div role="dialog" aria-modal="true" aria-labelledby="merchant-quick-scanner-title" className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-3 sm:p-5" onClick={() => setScannerDialogOpen(false)}>
+            <section className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl bg-background shadow-2xl" onClick={(event) => event.stopPropagation()}>
+              <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3">
+                <div>
+                  <h2 id="merchant-quick-scanner-title" className="text-lg font-bold">{locale === "fr" ? "Scanner un client" : "مسح حريف"}</h2>
+                  <p className="text-xs text-secondary-text">{merchantLabel}</p>
+                </div>
+                <Button type="button" size="icon" variant="ghost" aria-label={locale === "fr" ? "Fermer le scanner" : "إغلاق الماسح"} onClick={() => setScannerDialogOpen(false)}><X aria-hidden="true" /></Button>
+              </div>
+              <div className="overflow-y-auto p-4 sm:p-5">
+                <MerchantQrScanner locale={locale} autoStartCamera compact />
+              </div>
+            </section>
+          </div>
+        ) : null}
         {qrDialogOpen ? (
           <div role="dialog" aria-modal="true" aria-labelledby="merchant-enrollment-qr-title" className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4" onClick={() => setQrDialogOpen(false)}>
             <section className="w-full max-w-md rounded-3xl bg-background p-6 text-center shadow-2xl" onClick={(event) => event.stopPropagation()}>
