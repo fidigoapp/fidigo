@@ -44,16 +44,7 @@ self.addEventListener("notificationclick", (event) => {
   }
   if (destination.protocol !== "https:") return;
 
-  event.waitUntil((async () => {
-    if (destination.origin === self.location.origin) {
-      const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-      for (const client of windows) {
-        if (client.url.startsWith(self.location.origin) && "focus" in client) {
-          await client.navigate(destination.href);
-          return client.focus();
-        }
-      }
-    }
-    return self.clients.openWindow(destination.href);
-  })());
+  // Always open the public notification detail in a separate window.
+  // Never reuse/navigate an existing merchant dashboard tab from the notification click.
+  event.waitUntil(self.clients.openWindow(destination.href));
 });
