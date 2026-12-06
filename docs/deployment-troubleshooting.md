@@ -17,3 +17,11 @@ Correctifs appliqués sur la branche `feat/commercial-offer-usage-limits-and-onb
 - Aucun build local, test automatisé ou déploiement Vercel n'a été exécuté depuis cet environnement.
 - Après publication de la branche, consulter le déploiement Preview Vercel et vérifier le nouveau journal de build.
 - Ne pas promouvoir en production ni fusionner dans `main` avant que le build et les tests fonctionnels soient validés.
+
+## Edge Functions Supabase et TypeScript Next.js
+
+Les fichiers de `supabase/functions/**` s'exécutent dans le runtime Deno de Supabase Edge Functions. Ils utilisent les imports `npm:` et l'objet global `Deno`, qui ne font pas partie de l'environnement TypeScript du build Next.js sur Vercel.
+
+Le `tsconfig.json` exclut donc `supabase/functions` du contrôle TypeScript Next.js. Cela ne désactive pas le contrôle des fichiers de l'application. Les Edge Functions doivent être contrôlées séparément avec Deno (par exemple `deno check supabase/functions/send-push-campaign/index.ts`) et déployées avec la CLI Supabase.
+
+Les résultats de RPC et les tableaux issus de branches de requêtes conditionnelles sont explicitement typés dans `get-merchant-dashboard-data.ts` afin d'éviter les types `{}` et `never[]` lors du build.
