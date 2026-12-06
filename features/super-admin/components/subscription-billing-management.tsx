@@ -58,11 +58,6 @@ type Merchant = {
 const inputClass = "h-10 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
 const labelClass = "flex min-w-0 flex-col gap-1.5 text-xs font-semibold text-slate-600";
 
-function addDays(value: string, days: number) {
-  const date = new Date(value + "T12:00:00Z");
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
-}
 function todayTunis() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Tunis", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 }
@@ -399,9 +394,6 @@ export function SubscriptionBillingManagement({
 
 function Metric({ label, value, icon }: { label: string; value: number; icon: ReactNode }) {
   return <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4"><div className="grid size-9 place-items-center rounded-lg bg-slate-50 text-slate-500">{icon}</div><div><p className="text-xs text-slate-500">{label}</p><p className="mt-0.5 text-xl font-bold tabular-nums text-slate-950">{value}</p></div></div>;
-}
-function MoneyMetric({ label, value, danger = false }: { label: string; value: string; danger?: boolean }) {
-  return <div className={"rounded-xl border p-4 " + (danger ? "border-rose-200 bg-rose-50" : "border-slate-200 bg-white")}><p className={"text-xs " + (danger ? "text-rose-700" : "text-slate-500")}>{label}</p><p className={"mt-1 text-xl font-bold tabular-nums " + (danger ? "text-rose-700" : "text-slate-950")}>{value}</p></div>;
 }
 function Info({ label, value }: { label: string; value: string }) {
   return <div className="min-w-0"><p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{label}</p><p className="mt-1 break-words text-sm font-semibold text-slate-800">{value}</p></div>;
