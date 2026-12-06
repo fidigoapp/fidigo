@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { BookOpen, Check, Edit3, FilePlus2, FolderPlus, Plus, Search, Trash2 } from "lucide-react";
+import { BookOpen, Check, Edit3, FolderPlus, Plus, Search, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
