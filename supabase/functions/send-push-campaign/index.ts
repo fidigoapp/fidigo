@@ -207,7 +207,8 @@ async function sendCampaign(campaignId: string) {
           title: merchantName,
           body: typedCampaign.title + " — " + typedCampaign.message,
           icon: merchantIcon,
-          // Always open the minimal public message page, never a merchant dashboard or arbitrary destination.\n          url: "/fr/notification/" + campaignId,
+          // Always open the minimal public message page, never a merchant dashboard or arbitrary destination.
+          url: "/fr/notification/" + campaignId,
           tag: "fidigo-campaign-" + campaignId,
         }),
         { TTL: 60 * 60 * 24 },
