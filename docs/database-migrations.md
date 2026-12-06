@@ -598,3 +598,13 @@ L'action serveur valide le nom, le téléphone tunisien, la date de naissance, l
 
 **Test fonctionnel à effectuer après application de la migration 27 :** créer un nouveau client avec un numéro tunisien inédit, une date valide et un programme actif sélectionné ; vérifier qu'une ligne `customers` et une carte par programme sélectionné sont créées. Refaire le test avec le même numéro et vérifier que l'application propose de retrouver le client existant plutôt que de créer un doublon. Tester enfin un programme qui n'accepte plus les nouvelles adhésions et vérifier le refus explicite.
 
+
+
+### 32. Correctif de validation de l'e-mail lors de l'ajout manuel d'un client
+
+**Fichier :** `20261206200000_fix_merchant_customer_email_validation.sql`
+
+Corrige l'expression régulière PostgreSQL de la RPC `merchant_create_customer(text,text,date,text,uuid[])`. La version précédente échappait deux fois le point du domaine e-mail, ce qui pouvait rejeter une adresse pourtant valide et faire échouer toute la création du client lorsque le champ e-mail était renseigné. La migration redéfinit la même RPC et conserve ses contrôles d'accès, de quota, de programmes actifs et d'adhésions multiples.
+
+**Ordre :** appliquer après la migration 27. Sur un environnement neuf, utiliser directement la version corrigée de la migration 27 puis appliquer aussi la migration 32 pour garantir le même état que les environnements déjà migrés.
+
