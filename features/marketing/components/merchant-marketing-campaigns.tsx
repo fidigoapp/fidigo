@@ -2,7 +2,7 @@
 
 import { type FormEvent, useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { BellRing, CalendarClock, Megaphone, Plus, Search, Send, Users, X } from "lucide-react";
+import { BellRing, CalendarClock, Loader2, Megaphone, Plus, Search, Send, Users, X } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import type { Locale } from "@/lib/i18n/config";
@@ -159,8 +159,8 @@ export function MerchantMarketingCampaigns({ locale, campaigns, programs, custom
                     <td className="px-3 py-4"><span className="inline-flex rounded-full bg-muted px-2.5 py-1 text-xs">{statusLabels[campaign.status] ?? campaign.status}</span></td>
                     <td className="px-3 py-4 whitespace-nowrap text-secondary-text">{campaign.total_recipients > 0 ? <>{campaign.delivered_count} {fr ? "envoyées" : "وصلوا"}<br />{campaign.failed_count} {fr ? "échecs" : "فشل"}</> : "—"}</td>
                     <td className="px-3 py-4"><div className="flex justify-end gap-2">
-                      {campaign.status === "draft" ? <Button type="button" size="sm" disabled={busyCampaignId !== null || isPending} onClick={() => handleCampaignAction(campaign.id, "send")}><Send className="me-1 size-3" />{busyCampaignId === campaign.id && isPending ? (fr ? "Envoi…" : "جاري الإرسال…") : (fr ? "Envoyer" : "ابعث")}</Button> : null}
-                      {campaign.status === "draft" || campaign.status === "scheduled" ? <Button type="button" size="sm" variant="outline" disabled={busyCampaignId !== null || isPending} onClick={() => handleCampaignAction(campaign.id, "cancel")}>{busyCampaignId === campaign.id && isPending ? (fr ? "Annulation…" : "جاري الإلغاء…") : (fr ? "Annuler" : "إلغاء")}</Button> : null}
+                      {campaign.status === "draft" ? <Button type="button" size="sm" disabled={busyCampaignId !== null || isPending} onClick={() => handleCampaignAction(campaign.id, "send")}>{busyCampaignId === campaign.id && isPending ? <Loader2 className="me-1 size-3 animate-spin" /> : <Send className="me-1 size-3" />}{busyCampaignId === campaign.id && isPending ? (fr ? "Envoi…" : "جاري الإرسال…") : (fr ? "Envoyer" : "ابعث")}</Button> : null}
+                      {campaign.status === "draft" || campaign.status === "scheduled" ? <Button type="button" size="sm" variant="outline" disabled={busyCampaignId !== null || isPending} onClick={() => handleCampaignAction(campaign.id, "cancel")}>{busyCampaignId === campaign.id && isPending ? <Loader2 className="me-1 size-3 animate-spin" /> : null}{busyCampaignId === campaign.id && isPending ? (fr ? "Annulation…" : "جاري الإلغاء…") : (fr ? "Annuler" : "إلغاء")}</Button> : null}
                     </div></td>
                   </tr>;
                 })}</tbody>
@@ -208,7 +208,7 @@ export function MerchantMarketingCampaigns({ locale, campaigns, programs, custom
             </section>
 
             <label className="grid gap-1.5 text-sm font-medium"><span className="flex items-center gap-2"><CalendarClock className="size-4" />{fr ? "Programmer l'envoi (facultatif)" : "برمجة الإرسال (اختياري)"}</span><input name="scheduled_at" type="datetime-local" min={minimumSchedule} className="h-10 rounded-lg border border-border bg-background px-3 font-normal" /></label>
-            <footer className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end"><Button type="button" variant="outline" onClick={() => setOpen(false)}>{fr ? "Fermer" : "إغلاق"}</Button><Button type="submit" disabled={creating || isPending} className="gap-2"><Send className="size-4" />{creating || isPending ? (fr ? "Création en cours…" : "جاري الإنشاء…") : (fr ? "Enregistrer la campagne" : "حفظ الحملة")}</Button></footer>
+            <footer className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end"><Button type="button" variant="outline" onClick={() => setOpen(false)}>{fr ? "Fermer" : "إغلاق"}</Button><Button type="submit" disabled={creating || isPending} className="gap-2">{creating || isPending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}{creating || isPending ? (fr ? "Création en cours…" : "جاري الإنشاء…") : (fr ? "Enregistrer la campagne" : "حفظ الحملة")}</Button></footer>
           </form>
         </section>
       </div> : null}
