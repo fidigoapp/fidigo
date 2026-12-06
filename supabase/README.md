@@ -59,6 +59,8 @@ flowchart TB
 | `platform_admins` | Administrateurs de la plateforme | compte autorisé, actif/inactif |
 | `platform_admin_audit_logs` | Journal des actions Super Admin | auteur, action, cible et métadonnées |
 | `subscription_offers` | Catalogue des offres standards et personnalisées | prix mensuel/annuel, remises distinctes, fonctionnalités, statut et commerce cible pour une offre personnalisée |
+| `help_categories` | Rubriques du Centre d’aide | slug, titres/descriptions FR et ar-TN, ordre, statut actif |
+| `help_articles` | Articles et FAQ du Centre d’aide | catégorie, slug, contenu FR/ar-TN, mots-clés, statut brouillon/publié, auteur et dates |
 
 ### Fidélité individuelle
 
