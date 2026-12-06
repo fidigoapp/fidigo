@@ -220,3 +220,10 @@ Les migrations 25 et 26 introduisent le modèle famille/version, les transitions
 `customers` reste le profil unique du client dans un commerce. Les lignes `loyalty_cards` représentent les adhésions : une ligne par couple client/programme-version, avec un solde indépendant. Les jetons `customers.qr_token` et `customers.public_token` portent l'identité partagée. Les anciens jetons `loyalty_cards.qr_token/public_token` sont conservés pour compatibilité historique.
 
 Les RPC publiques ne reçoivent jamais un tenant_id. Elles résolvent le commerce depuis le slug, vérifient que chaque programme sélectionné est actif et accepte les nouveaux membres, puis créent le profil et toutes les cartes dans une seule transaction. Les RPC commerçant résolvent le tenant depuis l'appartenance authentifiée et appliquent les mêmes règles. Le scanner retourne les cartes rattachées au profil et l'opération de fidélité continue à cibler l'identifiant de carte sélectionné.
+
+
+## Espace de facturation Super Admin
+
+La route /[locale]/super-admin/subscriptions charge les commerces, abonnements, factures, paiements, événements du journal commercial et exécutions de génération. Le composant BillingWorkspace orchestre les deux vues par onglets et le bandeau compact de surveillance. La vue « Commerces & factures » est affichée par défaut ; SubscriptionBillingManagement présente la recherche, les filtres, le tableau et les détails de règlement. CommercialOperationLog est un composant client avec filtres Tout/KO/OK et tableau dense à cinq colonnes. Le compteur KO agrège les résultats ko et system_error parmi les 100 événements récupérés.
+
+Cette réorganisation est purement interface : elle ne modifie ni les politiques RLS, ni les RPC de facturation, ni les règles de création des factures. Le compteur du journal représente les incidents présents dans la fenêtre chargée, pas un total historique exhaustif.
