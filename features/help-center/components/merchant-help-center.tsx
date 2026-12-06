@@ -54,18 +54,18 @@ export function MerchantHelpCenter({ locale, categories, articles }: {
 
   return (
     <main className="mx-auto max-w-[1180px] space-y-8 px-4 py-8 sm:px-6 lg:px-8" lang={locale} dir={isArabic ? "rtl" : "ltr"}>
-      <section className="overflow-hidden rounded-2xl bg-[#14213d] px-6 py-10 text-white sm:px-10">
-        <p className="text-xs font-semibold tracking-[0.18em] text-blue-200">{text.eyebrow}</p>
+      <section className="overflow-hidden rounded-2xl bg-primary px-6 py-10 text-primary-foreground sm:px-10">
+        <p className="text-xs font-semibold tracking-[0.18em] text-primary-foreground/70">{text.eyebrow}</p>
         <h1 className="mt-3 max-w-3xl text-3xl font-semibold tracking-tight sm:text-4xl">{text.title}</h1>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-200">{text.description}</p>
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-primary-foreground/80">{text.description}</p>
         <div className="relative mt-7 max-w-2xl">
-          <Search aria-hidden="true" className={`absolute top-1/2 size-5 -translate-y-1/2 text-slate-500 ${isArabic ? "right-4" : "left-4"}`} />
+          <Search aria-hidden="true" className={`absolute top-1/2 size-5 -translate-y-1/2 text-muted-foreground ${isArabic ? "right-4" : "left-4"}`} />
           <Input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={text.search}
             aria-label={text.search}
-            className={`h-12 border-0 bg-white text-slate-900 placeholder:text-slate-500 focus-visible:ring-2 focus-visible:ring-blue-300 ${isArabic ? "pr-12" : "pl-12"}`}
+            className={`h-12 border border-input bg-card text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-primary ${isArabic ? "pr-12" : "pl-12"}`}
           />
         </div>
       </section>
@@ -88,7 +88,7 @@ export function MerchantHelpCenter({ locale, categories, articles }: {
                 type="button"
                 onClick={() => setActiveCategory(selected ? "all" : category.id)}
                 aria-pressed={selected}
-                className={`rounded-xl border p-4 text-start transition hover:border-primary/40 hover:bg-accent/40 ${selected ? "border-primary bg-accent/50 ring-1 ring-primary/20" : "border-border bg-card"}`}
+                className={`rounded-xl border p-4 text-start transition hover:border-primary/40 hover:bg-accent/40 ${selected ? "border-primary bg-primary-container ring-1 ring-primary/20" : "border-border bg-card"}`}
               >
                 <span className="flex items-center justify-between gap-3">
                   <span className="font-semibold">{helpText(category.title_fr, category.title_ar, locale)}</span>
@@ -106,9 +106,9 @@ export function MerchantHelpCenter({ locale, categories, articles }: {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-xl font-semibold">{isArabic ? "المقالات والإجابات" : "Articles et réponses"}</h2>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => setActiveCategory("all")} aria-pressed={activeCategory === "all"} className={`rounded-full px-3 py-1.5 text-xs font-medium ${activeCategory === "all" ? "bg-primary text-primary-foreground" : "bg-muted text-secondary-text"}`}>{text.all}</button>
+            <button type="button" onClick={() => setActiveCategory("all")} aria-pressed={activeCategory === "all"} className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${activeCategory === "all" ? "border-primary bg-primary text-primary-foreground" : "border-border bg-muted text-secondary-text hover:border-primary/40"}`}>{text.all}</button>
             {categories.map((category) => (
-              <button key={category.id} type="button" onClick={() => setActiveCategory(category.id)} aria-pressed={activeCategory === category.id} className={`rounded-full px-3 py-1.5 text-xs font-medium ${activeCategory === category.id ? "bg-primary text-primary-foreground" : "bg-muted text-secondary-text"}`}>
+              <button key={category.id} type="button" onClick={() => setActiveCategory(category.id)} aria-pressed={activeCategory === category.id} className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${activeCategory === category.id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-muted text-secondary-text hover:border-primary/40"}`}>
                 {helpText(category.title_fr, category.title_ar, locale)}
               </button>
             ))}
@@ -119,7 +119,7 @@ export function MerchantHelpCenter({ locale, categories, articles }: {
             {filtered.map((article) => (
               <Link key={article.id} href={`/${locale}/help/${article.slug}`} className="group rounded-xl border border-border bg-card p-5 transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-sm">
                 <div className="flex items-start gap-3">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-accent text-primary"><CircleHelp className="size-5" /></span>
+                  <span className="grid size-10 shrink-0 place-items-center text-primary"><CircleHelp className="size-5" /></span>
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold leading-6">{helpText(article.title_fr, article.title_ar, locale)}</span>
                     <span className="mt-1 block text-sm leading-6 text-secondary-text">{helpText(article.summary_fr, article.summary_ar, locale)}</span>
