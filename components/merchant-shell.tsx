@@ -202,7 +202,7 @@ export function MerchantShell({ children, locale, merchantName, accountName, fea
             aria-current={pathname === basePath + "/help" || pathname.startsWith(basePath + "/help/") ? "page" : undefined}
             className={cn(
               "flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-secondary-text transition-colors hover:bg-muted hover:text-foreground",
-              pathname === basePath + "/help" || pathname.startsWith(basePath + "/help/") ? "bg-accent text-primary" : "",
+              pathname === basePath + "/help" || pathname.startsWith(basePath + "/help/") ? "bg-primary text-primary-foreground shadow-sm" : "hover:bg-muted hover:text-foreground",
             )}
             href={basePath + "/help"}
             onClick={closeNavigation}
