@@ -165,17 +165,19 @@ with category_map as (
  ('faq-wallet','faq','Puis-je utiliser Apple Wallet ou Google Wallet ?','نجم نستعمل Apple Wallet ولا Google Wallet؟','La carte actuelle est une carte web avec un raccourci possible sur l’écran d’accueil.','La carte Fidigo actuelle est une carte digitale web avec un raccourci possible sur l’écran d’accueil. L’intégration Apple Wallet et Google Wallet n’est pas incluse dans le fonctionnement décrit ici.',array['FAQ','Apple Wallet','Google Wallet'],70)
 )
 insert into public.help_articles (
- category_id, slug, title_fr, title_ar, summary_fr, content_fr, tags, status, position, published_at
+ category_id, slug, title_fr, title_ar, summary_fr, summary_ar, content_fr, content_ar, tags, status, position, published_at
 )
-select category_map.id, seed.slug, seed.title_fr, seed.title_ar, seed.summary_fr, seed.content_fr, seed.tags, 'published', seed.position, now()
+select category_map.id, seed.slug, seed.title_fr, null::text, seed.summary_fr, null::text, seed.content_fr, null::text, seed.tags, 'published', seed.position, now()
 from seed
 join category_map on category_map.slug = seed.category_slug
 on conflict (slug) do update set
  category_id = excluded.category_id,
  title_fr = excluded.title_fr,
- title_ar = excluded.title_ar,
+ title_ar = null,
  summary_fr = excluded.summary_fr,
+ summary_ar = null,
  content_fr = excluded.content_fr,
+ content_ar = null,
  tags = excluded.tags,
  status = 'published',
  position = excluded.position,
