@@ -174,6 +174,12 @@ Les limites et fonctions non disponibles sont détaillées dans [la documentatio
 - Les QR codes contiennent un jeton aléatoire, jamais des données personnelles.
 - Toute mutation de points, tampons ou récompenses écrit une transaction d'historique dans la même opération atomique.
 
+## Centre d’aide et gestion éditoriale
+
+Le domaine `features/help-center` contient les types, les composants de consultation commerçant et l’éditeur Super Admin. Les routes `/[locale]/help` et `/[locale]/help/[slug]` sont placées dans le groupe protégé `(merchant)`. La route `/[locale]/super-admin/help-center` vérifie `isPlatformAdmin()`.
+
+Les tables `help_categories` et `help_articles` stockent les contenus FR et ar-TN, les catégories, les mots-clés, l’ordre et le statut brouillon/publié. RLS autorise la lecture des articles publiés aux membres commerçants authentifiés et réserve les mutations aux administrateurs actifs de `platform_admins`. La recherche du Centre d’aide est effectuée côté interface sur le corpus publié chargé pour le commerçant. Les champs arabes d’article peuvent être complétés depuis l’éditeur ; à défaut, le français est affiché.
+
 ## 7. État de la fondation
 
 Le dépôt contient les routes localisées, les espaces commerçant et Super Admin, les domaines de fidélité, le portail client, les offres et le suivi manuel des paiements. Les migrations SQL correspondantes sont versionnées dans `supabase/migrations/`.
