@@ -58,6 +58,7 @@ Les migrations utilisent des tables, fonctions, contraintes et politiques RLS qu
 | 29 | `20261206170000_allow_marketing_campaign_offer_feature.sql` | Autorise `marketing_campaigns` dans la liste blanche des fonctionnalités d’offres Super Admin |
 | 30 | `20261206180000_sync_offer_feature_entitlements.sql` | Synchronise immédiatement les droits des abonnements lorsque les fonctionnalités d’une offre sont modifiées |
 | 31 | `20261206190000_marketing_audience_segments.sql` | Enregistre des segments marketing réutilisables par commerce et expose les RPC sécurisées de création/liste |
+| 32 | `20261206200000_fix_merchant_customer_email_validation.sql` | Corrige la validation de l'adresse e-mail dans le RPC de création client multi-programmes |
 
 ---
 
