@@ -13,6 +13,8 @@ Cette documentation sépare les besoins, le produit livré, les procédures d'ex
 | [Architecture](architecture.md) | Organisation du code, langues et sécurité |
 | [Migrations Supabase](database-migrations.md) | Ordre, rôle et procédure d'exécution des migrations |
 | [Accès Super Admin](super-admin-access.md) | Authentification, autorisation et support |
+| [Guide du Centre d’aide](help-center-guide.md) | Utilisation du Centre d’aide commerçant et gestion éditoriale Super Admin |
+| [Corpus des articles](help-center-content.md) | Articles et FAQ initiaux Fidigo |
 | [Guide Supabase](../supabase/README.md) | Tables, relations, RPC, RLS et flux métier |
 
 ## Règle de gouvernance documentaire
