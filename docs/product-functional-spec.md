@@ -314,6 +314,10 @@ Une campagne contient un titre, un message court, une URL HTTPS facultative, un 
 
 Le droit commercial `marketing_campaigns` contrôle l'accès au module. Dans la branche de développement, la migration 28, le consentement/révocation sur la carte client, le Service Worker, l'écran commerçant, le ciblage par programme et l'Edge Function de distribution sont présents. La configuration des clés VAPID, le déploiement de la fonction, l'ordonnanceur des campagnes programmées et les tests sur appareils réels restent nécessaires avant activation en production.
 
+### Accès rapide au scanner client
+
+Lorsque le droit commercial `scanner` est actif, un raccourci « Scanner » apparaît dans la barre supérieure de l'espace commerçant. Il ouvre une fenêtre modale sans navigation, qui monte directement le lecteur QR et demande l'accès à la caméra arrière. Le composant de scan existant est réutilisé : après lecture, il retrouve le profil client, permet de choisir le programme/carte, puis d'ajouter des points ou un tampon selon les règles du programme. La fermeture de la fenêtre démonte le lecteur afin d'arrêter la caméra. Une saisie manuelle reste disponible en secours dans la fenêtre.
+
 ### Accès rapide au QR code d'inscription
 
 Le top bar de l'espace commerçant affiche un raccourci « QR inscription » uniquement lorsque toutes les conditions de disponibilité sont réunies : droit `qr_enrollment` accordé par l'offre Super Admin, inscription publique activée par le commerçant, commerce actif et au moins un programme actif qui accepte les nouveaux membres avec son droit de programme correspondant. Le raccourci ouvre directement une fenêtre modale dans la top bar avec le QR code d’inscription en grand, le nom du commerce, le lien public, une action de copie du lien et une action d’impression. Il ne redirige pas vers une autre rubrique. Si une condition cesse d'être remplie, le raccourci n'est plus affiché.
