@@ -33,3 +33,13 @@ Le résultat de `merchant_get_marketing_stats` peut être inféré comme `{}` pa
 ## Prérendu de la page « abonnement requis »
 
 Next.js peut refuser le prérendu de `/[locale]/abonnement-requis` lorsque la page asynchrone lit `params` sans frontière Suspense. La page conserve son contenu, mais le composant qui attend les paramètres de langue est maintenant rendu à l'intérieur d'un `<Suspense>` avec un fallback léger. Cela permet à Next.js de traiter cet accès dynamique dans la frontière prévue.
+
+## Correction générale du prérendu dynamique des routes localisées
+
+Audit effectué sur toutes les pages `app/**/page.tsx` et les layouts du segment `app/[locale]` de la branche. Les pages localisées sont désormais enveloppées dans une frontière `<Suspense>` commune au niveau de `app/[locale]/layout.tsx`. Cette frontière couvre les accès dynamiques effectués par les pages descendantes, notamment `params`, `searchParams`, `connection()` et les lectures serveur qui suspendent le rendu.
+
+Les routes qui possédaient déjà leur propre frontière Suspense la conservent : elles gardent ainsi leurs fallbacks spécifiques. Le fallback global sert de filet de sécurité cohérent pour les autres pages localisées, au lieu de corriger uniquement la première URL signalée par le build.
+
+L'audit des pages localisées a notamment identifié `/espace-client` et `/inscription/[slug]` comme pages sans frontière Suspense locale ; elles sont maintenant couvertes par la frontière commune. La page racine `app/page.tsx` n'est pas dans le segment `[locale]` et reste indépendante.
+
+Cette correction a été enregistrée sur la branche de fonctionnalité. Le build Vercel doit confirmer que la stratégie satisfait le prérendu Next.js dans l'environnement de production.
