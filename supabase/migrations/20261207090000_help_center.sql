@@ -102,6 +102,11 @@ create policy "help_articles_read_published_for_merchants"
            and membership.status = 'active'
       )
     )
+    and exists (
+      select 1 from public.help_categories category
+       where category.id = help_articles.category_id
+         and category.is_active = true
+    )
   );
 
 drop policy if exists "help_articles_admin_manage" on public.help_articles;
