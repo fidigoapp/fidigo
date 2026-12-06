@@ -111,6 +111,28 @@ export async function cancelMarketingCampaignAction(formData: FormData) {
 }
 
 
+export async function archiveMarketingCampaignAction(formData: FormData) {
+  const campaignId = String(formData.get("campaign_id") ?? "");
+  if (!/^[0-9a-f-]{36}$/i.test(campaignId)) throw new Error("Campagne invalide.");
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("merchant_archive_marketing_campaign", { p_campaign_id: campaignId });
+  if (error || data !== true) throw new Error(error?.message ?? "Cette campagne ne peut pas être archivée.");
+  revalidatePath("/fr/campaigns");
+  revalidatePath("/ar-TN/campaigns");
+  return { success: true };
+}
+
+export async function restoreMarketingCampaignAction(formData: FormData) {
+  const campaignId = String(formData.get("campaign_id") ?? "");
+  if (!/^[0-9a-f-]{36}$/i.test(campaignId)) throw new Error("Campagne invalide.");
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("merchant_restore_marketing_campaign", { p_campaign_id: campaignId });
+  if (error || data !== true) throw new Error(error?.message ?? "Cette campagne ne peut pas être restaurée.");
+  revalidatePath("/fr/campaigns");
+  revalidatePath("/ar-TN/campaigns");
+  return { success: true };
+}
+
 export async function sendMarketingCampaignAction(formData: FormData) {
   const campaignId = String(formData.get("campaign_id") ?? "");
   if (!/^[0-9a-f-]{36}$/i.test(campaignId)) throw new Error("Campagne invalide.");
