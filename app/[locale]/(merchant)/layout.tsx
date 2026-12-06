@@ -63,6 +63,22 @@ async function MerchantLayoutContent({ children, params }: Props) {
   const merchant = result.status === "ready" ? result.data : null;
   const features = await getMerchantFeatureAccess();
   if (!platformAdmin && !features.includes("dashboard")) redirect(`/${locale}/abonnement-requis`);
+  const enrollmentSetup = features.includes("qr_enrollment") && merchant
+    ? await Promise.all([
+        supabase.from("merchant_branding_settings").select("settings").eq("tenant_id", merchant.tenantId).maybeSingle(),
+        supabase.from("tenants").select("status").eq("id", merchant.tenantId).maybeSingle(),
+      ])
+    : null;
+  const enrollmentEnabled = Boolean(
+    enrollmentSetup
+    && enrollmentSetup[0].data?.settings
+    && (enrollmentSetup[0].data.settings as { enrollmentEnabled?: unknown }).enrollmentEnabled === true
+    && enrollmentSetup[1].data?.status === "active"
+    && merchant?.programs.some((program) => {
+      const typeFeature = program.programType === "points" ? "program_points" : "program_stamps";
+      return program.isActive && program.lifecycleStatus === "active" && program.acceptsNewMembers && features.includes(typeFeature);
+    }),
+  );
   const adminMerchantsResult = platformAdmin
     ? await supabase.from("tenants").select("id,name").eq("status", "active").order("name", { ascending: true })
     : null;
@@ -73,6 +89,7 @@ async function MerchantLayoutContent({ children, params }: Props) {
       merchantName={merchant?.tenantName}
       accountName={merchant?.accountName}
       features={features}
+      enrollmentEnabled={enrollmentEnabled}
       adminWorkspace={adminWorkspace ? {
         activeTenantId: adminWorkspace.tenantId,
         merchants: adminMerchantsResult?.data ?? [{ id: adminWorkspace.tenantId, name: adminWorkspace.tenantName }],
