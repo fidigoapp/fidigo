@@ -1,5 +1,7 @@
 # Fidigo — Web Push et campagnes marketing
 
+> **Checklist de configuration à conserver :** [Runbook de configuration et de test des campagnes](./runbook-configuration-campagnes.md). Il détaille les étapes VAPID, Vercel, secrets Supabase, déploiement Edge Function, ordonnanceur et tests de bout en bout.
+
 Ce guide décrit la configuration du module de notifications navigateur. Le consentement du client est obligatoire. Une campagne n'est envoyée qu'aux abonnements actifs du commerce et uniquement aux clients correspondant aux critères d'audience enregistrés.
 
 ## Éléments codés dans la branche
