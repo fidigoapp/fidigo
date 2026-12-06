@@ -20,9 +20,9 @@ self.addEventListener("push", (event) => {
   const title = typeof payload.title === "string" ? payload.title : "Fidigo";
   const options = {
     body: typeof payload.body === "string" ? payload.body : "",
-    icon: "/logo.svg",
-    badge: "/logo.svg",
-    data: { url: typeof payload.url === "string" ? payload.url : "/" },
+    icon: typeof payload.icon === "string" ? payload.icon : "/logo-symbole-only.svg",
+    badge: "/logo-symbole-only.svg",
+    data: { url: typeof payload.url === "string" && payload.url.trim() ? payload.url : null },
     tag: typeof payload.tag === "string" ? payload.tag : "fidigo-campaign",
     renotify: false,
   };
@@ -32,11 +32,17 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const destination = new URL(
-    event.notification.data && event.notification.data.url ? event.notification.data.url : "/",
-    self.location.origin,
-  );
-  if (destination.protocol !== "https:" && destination.origin !== self.location.origin) return;
+  const targetUrl = event.notification.data?.url;
+  // A notification without an explicit destination is informational only.
+  if (typeof targetUrl !== "string" || !targetUrl.trim()) return;
+
+  let destination;
+  try {
+    destination = new URL(targetUrl, self.location.origin);
+  } catch {
+    return;
+  }
+  if (destination.protocol !== "https:") return;
 
   event.waitUntil((async () => {
     if (destination.origin === self.location.origin) {
