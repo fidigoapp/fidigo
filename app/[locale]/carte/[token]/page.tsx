@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import QRCode from "qrcode";
@@ -9,6 +10,41 @@ import { InstallCardPwa } from "@/features/customer-portal/components/install-ca
 import { PushNotificationsConsent } from "@/features/customer-portal/components/push-notifications-consent";
 
 type Props = { params: Promise<{ locale: string; token: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale, token } = await params;
+  if (!isLocale(locale) || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(token)) {
+    return { title: "Carte de fidélité" };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("public_get_loyalty_card", { p_public_token: token });
+  if (error || !data || typeof data !== "object") return { title: "Carte de fidélité" };
+
+  const profile = data as { tenantName?: unknown; logoUrl?: unknown };
+  const merchantName = typeof profile.tenantName === "string" && profile.tenantName.trim()
+    ? profile.tenantName.trim()
+    : "Commerce";
+  const logoUrl = typeof profile.logoUrl === "string" && /^https:\/\//i.test(profile.logoUrl)
+    ? profile.logoUrl
+    : "/logo-symbole-only.svg";
+  const cardUrl = `/${locale}/carte/${token}`;
+
+  return {
+    title: `${merchantName} – Carte de fidélité`,
+    description: `Retrouvez votre carte de fidélité chez ${merchantName}.`,
+    applicationName: merchantName,
+    manifest: `/${locale}/carte/${token}/manifest.webmanifest`,
+    appleWebApp: { capable: true, title: merchantName.slice(0, 30), statusBarStyle: "default" },
+    icons: {
+      icon: [{ url: logoUrl }],
+      shortcut: [{ url: logoUrl }],
+      apple: [{ url: logoUrl, sizes: "180x180" }],
+    },
+    alternates: { canonical: cardUrl },
+  };
+}
+
 type CustomerProgramCard = {
   cardId: string;
   programId: string;
