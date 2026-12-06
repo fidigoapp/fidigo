@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { SignOutButton } from "@/features/auth/components/sign-out-button";
 import { SubscriptionBillingManagement } from "@/features/super-admin/components/subscription-billing-management";
 import { CommercialOperationLog } from "@/features/super-admin/components/commercial-operation-log";
-import { InvoiceGenerationHealth } from "@/features/super-admin/components/invoice-generation-health";
+import { BillingWorkspace } from "@/features/super-admin/components/billing-workspace";
 
 type PageProps = { params: Promise<{ locale: string }> };
 
@@ -149,7 +149,7 @@ async function SubscriptionBillingContent({ params }: PageProps) {
                 {locale === "ar-TN" ? "تعذّر تحميل الاشتراكات. تأكد من تطبيق ترحيل المدفوعات." : "Impossible de charger les abonnements et paiements. Vérifiez que la migration de facturation est appliquée dans Supabase."}
               </div>
             ) : (
-              <><InvoiceGenerationHealth runs={generationRuns} locale={locale} /><CommercialOperationLog logs={operationLogs} locale={locale} /><SubscriptionBillingManagement merchants={merchants} locale={locale} /></>
+              <BillingWorkspace runs={generationRuns} incidentCount={operationLogs.filter((log) => log.outcome === "ko" || log.outcome === "system_error").length} locale={locale} merchantsContent={<SubscriptionBillingManagement merchants={merchants} locale={locale} />} logContent={<CommercialOperationLog logs={operationLogs} locale={locale} />} />
             )}
           </div>
         </section>
