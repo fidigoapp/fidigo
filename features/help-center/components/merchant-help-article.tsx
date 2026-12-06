@@ -53,6 +53,7 @@ export function MerchantHelpArticle({ locale, article, category, related }: {
       <article className="rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-9">
         <div className="flex flex-wrap items-center gap-2">
           {category ? <Badge variant="outline">{helpText(category.title_fr, category.title_ar, locale)}</Badge> : null}
+          {isArabic && !article.content_ar?.trim() ? <Badge variant="warning">المحتوى متوفر بالفرنسية</Badge> : null}
           <span className="inline-flex items-center gap-1 text-xs text-secondary-text"><Clock3 className="size-3.5" />{isArabic ? "دليل Fidigo" : "Guide Fidigo"}</span>
         </div>
         <h1 className="mt-4 text-3xl font-semibold tracking-tight">{title}</h1>
