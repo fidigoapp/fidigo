@@ -581,3 +581,16 @@ Les triggers journalisent les insertions/mises à jour de factures et paiements.
 
 
 **Règle importante — désactivation d'une offre :** la migration 20 distingue désormais la disponibilité d'une offre dans le catalogue et la validité d'un contrat existant. Une offre désactivée ne peut plus être attribuée à un nouveau commerce, mais les commerces déjà abonnés conservent leurs droits et leur facturation contractuelle. La désactivation du catalogue ne constitue donc pas une suspension d'abonnement.
+
+## Centre d’aide
+
+La migration `20261207090000_help_center.sql` crée `help_categories` et `help_articles`.
+
+- Les commerçants authentifiés avec une appartenance active lisent uniquement les articles publiés appartenant à une catégorie active.
+- Les comptes Super Admin actifs de `platform_admins` peuvent lire les brouillons et gérer catégories et articles.
+- La fonction `is_fidigo_platform_admin()` est utilisée par les politiques RLS ; elle ne confère pas à elle seule un accès aux autres données métier.
+- Les articles sont stockés avec des champs français et arabe tunisien séparés. Le corpus initial contient le texte français ; les champs arabes des articles sont à compléter.
+- Les écritures passent par les actions serveur de `features/help-center/actions` et restent contrôlées par RLS.
+
+Voir [le guide du Centre d’aide](../docs/help-center-guide.md) pour les parcours d’administration et les tests à effectuer.
+
