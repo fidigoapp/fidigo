@@ -161,6 +161,7 @@ Une feature ne doit pas importer les fichiers internes d'une autre feature. Elle
 8. Scanner QR, récompenses et historique.
 9. Personnalisation de la marque, de la carte et de l'inscription.
 10. Carte client web et expérience PWA.
+11. Centre d’aide commerçant et CMS éditorial Super Admin.
 
 Les limites et fonctions non disponibles sont détaillées dans [la documentation fonctionnelle](product-functional-spec.md).
 
