@@ -26,6 +26,7 @@ Fidigo est une plateforme SaaS de fidélité digitale pour les commerces en Tuni
 - Affectation d'une offre avec périodicité et date de début.
 - Factures internes et suivi des paiements manuels (espèces et virement).
 - Journalisation des opérations administratives sensibles.
+- Gestion du Centre d’aide : catégories, articles, brouillons et publication.
 
 ## Stack technique
 
