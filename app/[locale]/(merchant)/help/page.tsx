@@ -1,4 +1,3 @@
-import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { MerchantHelpCenter } from "@/features/help-center/components/merchant-help-center";
 import type { HelpArticle, HelpCategory } from "@/features/help-center/types";
@@ -8,7 +7,6 @@ import { createClient } from "@/lib/supabase/server";
 export default async function MerchantHelpPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  await connection();
   const supabase = await createClient();
   const [{ data: categoryRows, error: categoryError }, { data: articleRows, error: articleError }] = await Promise.all([
     supabase.from("help_categories").select("id,slug,title_fr,title_ar,description_fr,description_ar,position").eq("is_active", true).order("position"),
