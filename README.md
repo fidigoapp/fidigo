@@ -69,6 +69,8 @@ Consulter :
 
 - [Index de la documentation](docs/README.md)
 - [Documentation fonctionnelle et état réel des fonctionnalités](docs/product-functional-spec.md)
+- [Guide du Centre d’aide](docs/help-center-guide.md)
+- [Corpus initial des articles d’aide](docs/help-center-content.md)
 - [Guide Super Admin : offres, abonnements et paiements](docs/super-admin-commercial-guide.md)
 - [Prompt Stitch : refonte UX Super Admin](docs/stitch-super-admin-ux-prompt.md)
 - [État d'avancement et roadmap](docs/roadmap.md)
