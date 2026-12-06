@@ -609,3 +609,6 @@ Corrige l'expression régulière PostgreSQL de la RPC `merchant_create_customer(
 
 **Ordre :** appliquer après la migration 27. Sur un environnement neuf, utiliser directement la version corrigée de la migration 27 puis appliquer aussi la migration 32 pour garantir le même état que les environnements déjà migrés.
 
+### Migration 33 — `20261206210000_public_marketing_notification_page.sql`
+
+À appliquer après les migrations précédentes de la branche. Ajoute la RPC publique `public_get_marketing_campaign_notification(uuid)`, qui retourne uniquement le titre, le message et l'identité du commerce pour une campagne envoyée ou partiellement envoyée. Elle ne retourne jamais les filtres d'audience, les abonnés ou les données de livraison. La page `/fr/notification/[campaignId]` l'utilise pour afficher le contenu d'une notification sans authentification.
