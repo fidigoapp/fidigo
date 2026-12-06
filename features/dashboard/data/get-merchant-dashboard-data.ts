@@ -186,6 +186,7 @@ export async function getMerchantDashboardData(
     return { status: "unavailable" };
   }
 
+  const usageLimits = subscriptionResult.data as { max_programs?: number | null; max_customers?: number | null } | null;
   const transactions = (transactionsResult.data ?? []) as TransactionRow[];
   const cardIds = [...new Set(transactions.map((item) => item.loyalty_card_id))];
   const rewardIds = [...new Set(transactions.flatMap((item) => item.reward_id ? [item.reward_id] : []))];
@@ -272,9 +273,9 @@ export async function getMerchantDashboardData(
         })),
       usage: {
         programs: new Set((programsCountResult.data ?? []).map((program) => program.program_family_id)).size,
-        maxPrograms: subscriptionResult.data?.max_programs ?? null,
+        maxPrograms: usageLimits?.max_programs ?? null,
         customers: customersResult.count ?? 0,
-        maxCustomers: subscriptionResult.data?.max_customers ?? null,
+        maxCustomers: usageLimits?.max_customers ?? null,
       },
       stats: {
         customers: customersResult.count ?? 0,
@@ -433,8 +434,10 @@ export async function getMerchantCustomersPage(
   if (programsResult.error || rewardsResult.error) return { items: [], total: count ?? 0, page, pageSize };
 
   const programById = new Map((programsResult.data ?? []).map((program) => [program.id, program]));
-  const rewardsByProgram = new Map<string, NonNullable<typeof rewardsResult.data>>();
-  for (const reward of rewardsResult.data ?? []) {
+  type CustomerRewardRow = { id: string; name: string; description: string | null; points_cost: number | null; stamps_cost: number | null; loyalty_program_id: string };
+  const rewardRows = (rewardsResult.data ?? []) as CustomerRewardRow[];
+  const rewardsByProgram = new Map<string, CustomerRewardRow[]>();
+  for (const reward of rewardRows) {
     const current = rewardsByProgram.get(reward.loyalty_program_id) ?? [];
     current.push(reward);
     rewardsByProgram.set(reward.loyalty_program_id, current);
