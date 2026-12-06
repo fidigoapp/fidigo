@@ -131,13 +131,19 @@ export function MerchantMarketingCampaigns({ locale, campaigns, programs, custom
       </div>
 
       <Card>
-        <CardHeader>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div><CardTitle className="flex items-center gap-2"><BellRing className="size-5 text-primary" />{fr ? "Historique des campagnes" : "سجل الحملات"}</CardTitle><CardDescription>{fr ? "Consultez, filtrez et gérez vos campagnes." : "شوف وصفّي وتصرّف في حملاتك."}</CardDescription></div>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <div className="relative"><Search className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder={fr ? "Rechercher..." : "بحث..."} className="h-10 w-full rounded-lg border border-border bg-background ps-9 pe-3 text-sm sm:w-56" /></div>
-              <Button type="button" size="sm" variant={showArchived ? "default" : "outline"} onClick={() => { setShowArchived((value) => !value); setPage(1); }} className="gap-2"><Archive className="size-4" />{showArchived ? (fr ? "Voir les actives" : "الحملات النشيطة") : (fr ? "Archives" : "الأرشيف")}</Button>
-              <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+        <CardHeader className="gap-4">
+          <div className="flex flex-col gap-4">
+            <div>
+              <CardTitle className="flex items-center gap-2"><BellRing className="size-5 shrink-0 text-primary" />{fr ? "Historique des campagnes" : "سجل الحملات"}</CardTitle>
+              <CardDescription>{fr ? "Consultez, filtrez et gérez vos campagnes." : "شوف وصفّي وتصرّف في حملاتك."}</CardDescription>
+            </div>
+            <div className="grid w-full grid-cols-1 items-center gap-2 sm:grid-cols-[minmax(220px,1fr)_auto_minmax(180px,200px)]">
+              <div className="relative min-w-0">
+                <Search className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder={fr ? "Rechercher..." : "بحث..."} className="h-10 w-full rounded-lg border border-border bg-background ps-9 pe-3 text-sm" />
+              </div>
+              <Button type="button" size="sm" variant={showArchived ? "default" : "outline"} onClick={() => { setShowArchived((value) => !value); setPage(1); }} className="h-10 w-full justify-center gap-2 whitespace-nowrap sm:w-auto"><Archive className="size-4" />{showArchived ? (fr ? "Voir les actives" : "الحملات النشيطة") : (fr ? "Archives" : "الأرشيف")}</Button>
+              <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className="h-10 w-full min-w-0 rounded-lg border border-border bg-background px-3 text-sm">
                 <option value="all">{fr ? "Tous les statuts" : "كل الحالات"}</option>
                 {Object.entries(statusLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
               </select>
