@@ -8,7 +8,7 @@ Ce guide décrit la configuration du module de notifications navigateur. Le cons
 
 - Migration 28 : abonnements, campagnes, journal de livraison, RPC publiques de consentement/révocation et RPC commerçant.
 - Carte client : bouton d'activation/révocation des notifications, affiché uniquement si l'offre du commerce inclut `marketing_campaigns`.
-- Service Worker `public/sw.js` : affichage des notifications et ouverture du lien interne à Fidigo.
+- Service Worker `public/sw.js` : affichage des notifications avec le nom du commerce et son logo (si configuré), et ouverture uniquement d'une destination explicitement renseignée.
 - Manifest PWA global `public/manifest.webmanifest`, lié dans les métadonnées Next.js.
 - Espace commerçant `/campaigns` : tableau de campagnes avec recherche, filtre par statut et pagination (10 lignes par page), ouverture d’une modale de création, programmation, envoi immédiat des brouillons et annulation.
 - Ciblage avancé : tous les abonnés, programmes, clients sélectionnés individuellement, inactivité depuis un nombre de jours, solde total de points minimum/maximum et anniversaires aujourd’hui ou dans les 7/15/30 prochains jours. Les critères choisis se cumulent (ET).
@@ -78,6 +78,8 @@ Le bouton d'installation affiche désormais automatiquement les instructions iPh
 - Le filtre anniversaire repose sur `customers.birth_date` et compare les anniversaires à venir en UTC. Les clients sans date de naissance ne sont pas inclus.
 - Le sélecteur individuel charge au maximum les 500 premiers clients du commerce ; une recherche s’effectue dans cette liste chargée.
 - Les segments enregistrés sont propres au commerce et réutilisables ; la première version ne propose pas encore de modification ni de suppression d'un segment. La liste des campagnes récupérée par la RPC est limitée à 100 entrées, avec pagination locale de 10 lignes.
+- Les notifications affichent le nom du commerce comme titre, le titre de campagne et son message dans le texte, et le logo du commerce comme icône lorsque son URL publique est disponible. Sans URL de destination, un appui ferme la notification sans ouvrir de page. Avec une URL, cette destination est ouverte. Le système Web Push ne permet pas de désactiver physiquement le geste d'appui sur toutes les plateformes.
+- Le nom et l'icône de l'application installée sur l'écran d'accueil restent ceux du manifeste Fidigo partagé par tous les commerces. Une application web unique sur un même domaine ne peut pas avoir un nom et une icône d'installation différents par commerce ; seul le contenu et l'icône de la notification peuvent être personnalisés.
 - Les statistiques sont les résultats techniques de livraison renvoyés par le fournisseur push ; elles ne prouvent pas qu'une notification a été lue ou cliquée.
 - Les navigateurs et appareils doivent prendre en charge les notifications Web Push. Sur iOS, les conditions d'installation et de permission dépendent de la version d'iOS et du navigateur.
 - Les campagnes programmées ne partent pas tant que l'ordonnanceur n'appelle pas la fonction.
