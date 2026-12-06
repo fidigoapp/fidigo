@@ -12,6 +12,7 @@ import { PushNotificationsConsent } from "@/features/customer-portal/components/
 type Props = { params: Promise<{ locale: string; token: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  await connection();
   const { locale, token } = await params;
   if (!isLocale(locale) || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(token)) {
     return { title: "Carte de fidélité" };
