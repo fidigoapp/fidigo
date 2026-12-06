@@ -219,33 +219,7 @@ export function SubscriptionBillingManagement({
         <Metric label={t.overdue} value={overdueCount} icon={<CalendarDays className="size-4" />} />
       </section>
 
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <MoneyMetric label="Total restant à récupérer" value={money(outstandingTotal) + " TND"} />
-        <MoneyMetric label="Total encaissé" value={money(receivedTotal) + " TND"} />
-        <MoneyMetric label="À échéance sous 7 jours" value={money(upcomingTotal) + " TND"} />
-        <MoneyMetric label="En retard" value={money(overdueTotal) + " TND"} danger={overdueCount > 0} />
-      </section>
 
-      {overdueCount > 0 ? (
-        <section className="overflow-hidden rounded-xl border border-rose-200 bg-white">
-          <div className="flex flex-col justify-between gap-3 border-b border-rose-100 bg-rose-50 p-4 sm:flex-row sm:items-center">
-            <div className="flex items-start gap-3">
-              <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg bg-rose-100 text-rose-700"><AlertTriangle className="size-5" /></span>
-              <div><h2 className="font-bold text-rose-900">Alertes — factures en retard</h2><p className="mt-1 text-sm text-rose-800">{overdueCount} facture(s) dépassée(s) · {money(overdueTotal)} TND restant(s) à récupérer</p></div>
-            </div>
-            <span className="w-fit rounded-full bg-rose-100 px-3 py-1 text-xs font-bold text-rose-800">{overdueCount > 0 ? "Action requise" : "Aucun retard"}</span>
-          </div>
-          {overdueInvoices.length === 0 ? <p className="p-5 text-sm text-slate-500">Aucune facture impayée au-delà de sa date limite.</p> : <div className="divide-y divide-rose-100">
-            {overdueInvoices.map(({ merchant, invoice, remaining, days }) => <article key={invoice.id} className="grid gap-3 p-4 lg:grid-cols-[minmax(0,1.3fr)_repeat(3,minmax(0,0.7fr))_auto] lg:items-center">
-              <div className="min-w-0"><p className="font-semibold text-slate-900">{merchant.name}</p><p className="text-xs text-slate-500">Facture {date(invoice.period_start)} – {date(invoice.period_end)} · {invoice.offer_name}</p></div>
-              <div><p className="text-[10px] text-slate-400">Montant facture</p><p className="text-sm font-semibold">{money(invoice.total_amount)} TND</p></div>
-              <div><p className="text-[10px] text-slate-400">Déjà payé</p><p className="text-sm font-semibold">{money(paidAmount(invoice))} TND</p></div>
-              <div><p className="text-[10px] text-slate-400">Reste · échéance</p><p className="text-sm font-bold text-rose-700">{money(remaining)} TND</p><p className="text-xs text-slate-500">{date(invoice.due_date)} · {days} j de retard</p></div>
-              <button type="button" onClick={() => { setSelectedMerchantId(merchant.id); setSelectedOverdueInvoiceId(invoice.id); setOpenPaymentFor(invoice.id); setFeedback(""); setPhoneDraft(merchant.phone ?? ""); setPaymentRequestKey(crypto.randomUUID()); setShowOverdueModal(true); }} className="inline-flex h-9 items-center justify-center rounded-lg border border-rose-200 px-3 text-xs font-semibold text-rose-700 hover:bg-rose-50">Voir le détail</button>
-            </article>)}
-          </div>}
-        </section>
-      ) : null}
 
       {showOverdueModal && selectedMerchant && selectedOverdueInvoice ? (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowOverdueModal(false); }}>
@@ -338,8 +312,8 @@ export function SubscriptionBillingManagement({
 
       {feedback ? <p role="status" className="rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-800">{feedback}</p> : null}
 
-      <section className="grid min-h-[620px] gap-4 xl:grid-cols-[minmax(300px,0.82fr)_minmax(0,1.55fr)]">
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+      <section className="grid gap-4">
+        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
           <div className="space-y-3 border-b border-slate-100 p-4">
             <div className="flex items-center justify-between"><h2 className="font-semibold text-slate-900">{t.merchants}</h2><span className="text-xs text-slate-500">{filteredMerchants.length} / {merchants.length}</span></div>
             <label className="flex h-10 items-center gap-2 rounded-lg border border-slate-200 px-3"><Search className="size-4 text-slate-400" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t.search} className="min-w-0 flex-1 text-sm outline-none" /></label>
@@ -352,17 +326,28 @@ export function SubscriptionBillingManagement({
               </select>
             </div>
           </div>
-          <div className="max-h-[720px] overflow-y-auto divide-y divide-slate-100">
-            {filteredMerchants.length === 0 ? <p className="p-8 text-center text-sm text-slate-500">{t.noMerchants}</p> : filteredMerchants.map((merchant) => {
-              const due = merchant.invoices.filter((invoice) => ["pending", "partial"].includes(invoice.status)).length;
-              const selected = selectedMerchant?.id === merchant.id;
-              return <button key={merchant.id} type="button" onClick={() => { setSelectedMerchantId(merchant.id); setOpenPaymentFor(null); setFeedback(""); }} className={"w-full p-4 text-start transition hover:bg-slate-50 " + (selected ? "bg-blue-50/70 ring-1 ring-inset ring-blue-200" : "bg-white")}>
-                <div className="flex items-start justify-between gap-3"><span className="min-w-0 truncate text-sm font-semibold text-slate-900">{merchant.name}</span><span className={"shrink-0 rounded-full px-2 py-1 text-[10px] font-semibold " + (merchant.subscription_status === "active" ? "bg-emerald-50 text-emerald-700" : merchant.offer_name ? "bg-slate-100 text-slate-600" : "bg-amber-50 text-amber-700")}>{merchant.subscription_status === "active" ? t.activeStatus : merchant.offer_name ? t.suspended : t.noOffer}</span></div>
-                <div className="mt-1 flex items-center justify-between gap-2 text-xs text-slate-500"><span className="truncate">{merchant.offer_name ?? t.noOffer}</span><span>{due > 0 ? `${due} · ${t.unpaidStatus}` : ""}</span></div>
-              </button>;
-            })}
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[760px] text-left text-sm">
+              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                <tr><th className="px-4 py-3 font-semibold">Commerce</th><th className="px-4 py-3 font-semibold">Offre</th><th className="px-4 py-3 font-semibold">Abonnement</th><th className="px-4 py-3 font-semibold">Factures à régler</th><th className="px-4 py-3 text-right font-semibold">Action</th></tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {filteredMerchants.length === 0 ? <tr><td colSpan={5} className="p-8 text-center text-sm text-slate-500">{t.noMerchants}</td></tr> : filteredMerchants.map((merchant) => {
+                  const due = merchant.invoices.filter((invoice) => ["pending", "partial"].includes(invoice.status) && invoice.status !== "cancelled").length;
+                  const overdue = merchant.invoices.filter((invoice) => invoiceStatus(invoice) === "overdue").length;
+                  const selected = selectedMerchant?.id === merchant.id;
+                  return <tr key={merchant.id} className={selected ? "bg-blue-50/60" : "hover:bg-slate-50"}>
+                    <td className="px-4 py-3"><p className="font-semibold text-slate-900">{merchant.name}</p><p className="mt-0.5 text-xs text-slate-400" dir="ltr">{merchant.phone ?? "—"}</p></td>
+                    <td className="px-4 py-3 text-slate-600">{merchant.offer_name ?? t.noOffer}</td>
+                    <td className="px-4 py-3"><span className={"rounded-full px-2 py-1 text-[10px] font-semibold " + (merchant.subscription_status === "active" ? "bg-emerald-50 text-emerald-700" : merchant.offer_name ? "bg-slate-100 text-slate-600" : "bg-amber-50 text-amber-700")}>{merchant.subscription_status === "active" ? t.activeStatus : merchant.offer_name ? t.suspended : t.noOffer}</span></td>
+                    <td className="px-4 py-3"><span className="font-semibold tabular-nums text-slate-800">{due}</span>{overdue > 0 ? <span className="ms-2 rounded-full bg-rose-50 px-2 py-1 text-[10px] font-semibold text-rose-700">{overdue} en retard</span> : null}</td>
+                    <td className="px-4 py-3 text-right"><button type="button" onClick={() => { setSelectedMerchantId(merchant.id); setOpenPaymentFor(null); setFeedback(""); }} className="inline-flex h-8 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:border-blue-300 hover:bg-blue-50">{selected ? "Sélectionné" : "Gérer"}</button></td>
+                  </tr>;
+                })}
+              </tbody>
+            </table>
           </div>
-        </div>
+        </section>
 
         <div className="min-w-0">
           {!selectedMerchant ? (
