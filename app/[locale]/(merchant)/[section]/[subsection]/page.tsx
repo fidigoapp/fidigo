@@ -50,7 +50,7 @@ async function SettingsDetailContent({ params }: Props) {
     .select("settings, logo_url")
     .eq("tenant_id", merchant.tenantId)
     .maybeSingle();
-  const initialBrandingSettings = features.includes("branding") && brandingRow?.settings
+  const initialBrandingSettings = (features.includes("branding") || features.includes("qr_enrollment")) && brandingRow?.settings
     ? normalizeMerchantBranding(brandingRow.settings)
     : DEFAULT_MERCHANT_BRANDING;
   const initialLogoUrl = features.includes("branding") ? brandingRow?.logo_url ?? null : null;
