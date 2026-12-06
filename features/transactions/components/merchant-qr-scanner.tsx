@@ -172,7 +172,7 @@ export function MerchantQrScanner({ locale }: { locale: "fr" | "ar-TN" }) {
             </label>
             <div className="flex items-center justify-between gap-2 rounded-lg border p-3">
               <div><p className="font-semibold">{selectedCard.programName}</p><p className="text-xs text-muted-foreground">{selectedCard.programType === "points" ? (fr ? "Programme à points" : "برنامج نقاط") : (fr ? "Programme à tampons" : "برنامج طوابع")}</p></div>
-              <Badge variant={selectedCard.cardStatus === "active" ? "success" : "destructive"}>{selectedCard.cardStatus === "active" ? (fr ? "Carte active" : "بطاقة نشيطة") : (fr ? "Carte bloquée" : "بطاقة محظورة")}</Badge>
+              <Badge variant={selectedCard.cardStatus === "active" ? "success" : "error"}>{selectedCard.cardStatus === "active" ? (fr ? "Carte active" : "بطاقة نشيطة") : (fr ? "Carte bloquée" : "بطاقة محظورة")}</Badge>
             </div>
             <div className="grid grid-cols-2 gap-3 rounded-xl bg-muted p-4">
               <div><p className="text-xs text-muted-foreground">{fr ? "Points" : "النقاط"}</p><p className="text-2xl font-semibold">{selectedCard.pointsBalance}</p></div>
