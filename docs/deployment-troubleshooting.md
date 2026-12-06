@@ -29,3 +29,7 @@ Les résultats de RPC et les tableaux issus de branches de requêtes conditionne
 ## Statistiques des campagnes : résultat RPC
 
 Le résultat de `merchant_get_marketing_stats` peut être inféré comme `{}` par les types Supabase si la fonction RPC n'est pas présente dans les types générés. La route merchant convertit donc explicitement le résultat non nul vers le contrat attendu : `active_subscriptions`, `total_campaigns` et `total_delivered`. Le rendu continue à accepter `null` lorsque les statistiques ne sont pas disponibles.
+
+## Prérendu de la page « abonnement requis »
+
+Next.js peut refuser le prérendu de `/[locale]/abonnement-requis` lorsque la page asynchrone lit `params` sans frontière Suspense. La page conserve son contenu, mais le composant qui attend les paramètres de langue est maintenant rendu à l'intérieur d'un `<Suspense>` avec un fallback léger. Cela permet à Next.js de traiter cet accès dynamique dans la frontière prévue.
