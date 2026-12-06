@@ -10,10 +10,10 @@ import { Input } from "@/components/ui/input";
 import { lookupScannedCardAction, type ScannedLoyaltyCard } from "@/features/transactions/actions/lookup-scanned-card";
 import { addPointsAction, addStampAction } from "@/features/transactions/actions/loyalty-operations";
 
-export function MerchantQrScanner({ locale }: { locale: "fr" | "ar-TN" }) {
+export function MerchantQrScanner({ locale, autoStartCamera = false, compact = false }: { locale: "fr" | "ar-TN"; autoStartCamera?: boolean; compact?: boolean }) {
   const fr = locale === "fr";
   const processingRef = useRef(false);
-  const [cameraActive, setCameraActive] = useState(false);
+  const [cameraActive, setCameraActive] = useState(autoStartCamera);
   const [manualValue, setManualValue] = useState("");
   const [lookupValue, setLookupValue] = useState("");
   const [card, setCard] = useState<ScannedLoyaltyCard | null>(null);
@@ -116,11 +116,13 @@ export function MerchantQrScanner({ locale }: { locale: "fr" | "ar-TN" }) {
 
   return (
     <section className="mx-auto w-full max-w-3xl space-y-5">
-      <div>
-        <p className="text-sm font-medium text-primary">{fr ? "Espace commerçant" : "فضاء التاجر"}</p>
-        <h1 className="mt-1 text-2xl font-semibold">{fr ? "Scanner QR" : "مسح QR"}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{fr ? "Scannez le QR code unique du client pour retrouver toutes ses cartes de fidélité." : "امسح رمز QR الموحّد متاع الحريف باش تلقى كل بطاقاتو."}</p>
-      </div>
+      {!compact ? (
+        <div>
+          <p className="text-sm font-medium text-primary">{fr ? "Espace commerçant" : "فضاء التاجر"}</p>
+          <h1 className="mt-1 text-2xl font-semibold">{fr ? "Scanner QR" : "مسح QR"}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{fr ? "Scannez le QR code unique du client pour retrouver toutes ses cartes de fidélité." : "امسح رمز QR الموحّد متاع الحريف باش تلقى كل بطاقاتو."}</p>
+        </div>
+      ) : null}
 
       <Card>
         <CardHeader>
