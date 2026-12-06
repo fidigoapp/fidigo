@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { type FormEvent, useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { BellRing, CalendarClock, Megaphone, Plus, Search, Send, Users, X } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -44,7 +44,7 @@ export function MerchantMarketingCampaigns({ locale, campaigns, programs, custom
     setOpen(true);
   };
 
-  const handleCreateCampaign = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleCreateCampaign = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (creating || !campaignRequestId) return;
     setCreating(true);
@@ -183,7 +183,7 @@ export function MerchantMarketingCampaigns({ locale, campaigns, programs, custom
             {selectedCustomerIds.map((id) => <input key={id} type="hidden" name="customer_ids" value={id} />)}
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="grid gap-1.5 text-sm font-medium">{fr ? "Titre" : "العنوان"}<input name="title" required minLength={2} maxLength={80} placeholder={fr ? "Ex. Offre spéciale ce week-end" : "عرض خاص آخر الأسبوع"} className="h-10 rounded-lg border border-border bg-background px-3 font-normal" /></label>
-              <label className="grid gap-1.5 text-sm font-medium">{fr ? "Lien HTTPS (facultatif)" : "رابط HTTPS (اختياري)"}<input name="target_url" type="url" placeholder="https://…" className="h-10 rounded-lg border border-border bg-background px-3 font-normal" /></label>
+
             </div>
             <label className="grid gap-1.5 text-sm font-medium">{fr ? "Message (240 caractères maximum)" : "الرسالة (240 حرف كحد أقصى)"}<textarea name="message" required minLength={2} maxLength={240} rows={3} className="rounded-lg border border-border bg-background px-3 py-2 font-normal" placeholder={fr ? "Votre message..." : "اكتب رسالتك..."} /></label>
 
