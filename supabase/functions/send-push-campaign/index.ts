@@ -48,6 +48,16 @@ async function sendCampaign(campaignId: string) {
 
   if (campaignError || !campaign) throw new Error("CAMPAIGN_NOT_FOUND");
   const typedCampaign = campaign as Campaign;
+  const [{ data: merchant }, { data: branding }] = await Promise.all([
+    supabase.from("tenants").select("name").eq("id", typedCampaign.tenant_id).maybeSingle(),
+    supabase.from("merchant_branding_settings").select("logo_url").eq("tenant_id", typedCampaign.tenant_id).maybeSingle(),
+  ]);
+  const merchantName = typeof merchant?.name === "string" && merchant.name.trim()
+    ? merchant.name.trim()
+    : "Fidigo";
+  const merchantIcon = typeof branding?.logo_url === "string" && branding.logo_url.startsWith("https://")
+    ? branding.logo_url
+    : "/logo-symbole-only.svg";
   if (!["draft", "scheduled"].includes(typedCampaign.status)) {
     return { campaign_id: campaignId, skipped: true, reason: "INVALID_STATUS" };
   }
@@ -194,9 +204,10 @@ async function sendCampaign(campaignId: string) {
       await webpush.sendNotification(
         { endpoint: subscription.endpoint, keys: { p256dh: subscription.p256dh_key, auth: subscription.auth_key } },
         JSON.stringify({
-          title: typedCampaign.title,
-          body: typedCampaign.message,
-          url: typedCampaign.target_url ?? "/",
+          title: merchantName,
+          body: typedCampaign.title + " — " + typedCampaign.message,
+          icon: merchantIcon,
+          url: typedCampaign.target_url,
           tag: "fidigo-campaign-" + campaignId,
         }),
         { TTL: 60 * 60 * 24 },
