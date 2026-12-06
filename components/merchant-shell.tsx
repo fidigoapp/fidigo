@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, type ReactNode } from "react";
+import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -18,6 +18,7 @@ import {
   History,
   QrCode,
   Megaphone,
+  Copy,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LanguageSwitcher } from "@/components/language-switcher";
@@ -26,6 +27,7 @@ import { endAdminMerchantWorkspaceAction, switchAdminMerchantWorkspaceAction } f
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import type { Locale } from "@/lib/i18n/config";
 import type { MerchantFeatureKey } from "@/features/subscriptions/types/merchant-features";
+import QRCode from "qrcode";
 import { cn } from "cn";
 
 type MerchantShellProps = {
@@ -35,13 +37,18 @@ type MerchantShellProps = {
   accountName?: string | null;
   features: MerchantFeatureKey[];
   enrollmentEnabled: boolean;
+  tenantSlug?: string | null;
   adminWorkspace?: { activeTenantId: string; merchants: { id: string; name: string }[] } | null;
 };
 
-export function MerchantShell({ children, locale, merchantName, accountName, features, enrollmentEnabled, adminWorkspace }: MerchantShellProps) {
+export function MerchantShell({ children, locale, merchantName, accountName, features, enrollmentEnabled, tenantSlug, adminWorkspace }: MerchantShellProps) {
   const [isNavigationOpen, setIsNavigationOpen] = useState(false);
   const [workspaceBusy, startWorkspaceTransition] = useTransition();
   const [workspaceFeedback, setWorkspaceFeedback] = useState("");
+  const [qrDialogOpen, setQrDialogOpen] = useState(false);
+  const [enrollmentQr, setEnrollmentQr] = useState("");
+  const [enrollmentUrl, setEnrollmentUrl] = useState("");
+  const [qrCopied, setQrCopied] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
   const basePath = "/" + locale;
@@ -50,6 +57,17 @@ export function MerchantShell({ children, locale, merchantName, accountName, fea
   const accountLabel = accountName?.trim() || t.merchantAccount;
   const merchantInitial = merchantName?.trim().slice(0, 1) || "F";
   const accountInitial = accountName?.trim().slice(0, 1) || "F";
+
+  useEffect(() => {
+    if (!tenantSlug) return;
+    const url = window.location.origin + "/" + locale + "/inscription/" + tenantSlug;
+    setEnrollmentUrl(url);
+    let alive = true;
+    QRCode.toDataURL(url, { width: 420, margin: 2, color: { dark: "#111827", light: "#FFFFFF" } })
+      .then((value) => { if (alive) setEnrollmentQr(value); })
+      .catch(() => { if (alive) setEnrollmentQr(""); });
+    return () => { alive = false; };
+  }, [locale, tenantSlug]);
   const navigation = [
     { label: t.overview, href: basePath, icon: LayoutDashboard, feature: "dashboard" },
     { label: t.customers, href: basePath + "/customers", icon: UsersRound, feature: "customers" },
@@ -221,14 +239,10 @@ export function MerchantShell({ children, locale, merchantName, accountName, fea
           </div>
           <div className="flex items-center gap-2">
             {enrollmentEnabled ? (
-              <Link
-                href={basePath + "/settings/customer-enrollment#qr-code"}
-                title={locale === "fr" ? "Accéder au QR code d'inscription" : "الوصول إلى QR code التسجيل"}
-                className="inline-flex h-9 items-center gap-2 rounded-lg border border-primary/25 bg-primary/5 px-3 text-sm font-semibold text-primary transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              >
+              <Button type="button" onClick={() => setQrDialogOpen(true)} title={locale === "fr" ? "Afficher le QR code d'inscription" : "عرض QR code التسجيل"} className="inline-flex h-9 items-center gap-2 border border-primary/25 bg-primary/5 px-3 text-sm font-semibold text-primary shadow-none transition-colors hover:bg-primary/10 hover:text-primary focus-visible:ring-2 focus-visible:ring-primary">
                 <QrCode aria-hidden="true" className="size-4" />
                 <span className="hidden sm:inline">{locale === "fr" ? "QR inscription" : "QR التسجيل"}</span>
-              </Link>
+              </Button>
             ) : null}
             <LanguageSwitcher locale={locale} />
             <Button aria-label={t.notifications} className="relative" size="icon" variant="ghost">
@@ -241,6 +255,32 @@ export function MerchantShell({ children, locale, merchantName, accountName, fea
             <span className="grid size-8 place-items-center rounded-full bg-primary-container text-xs font-semibold text-primary sm:hidden">{accountInitial}</span>
           </div>
         </header>
+        {qrDialogOpen ? (
+          <div role="dialog" aria-modal="true" aria-labelledby="merchant-enrollment-qr-title" className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4" onClick={() => setQrDialogOpen(false)}>
+            <section className="w-full max-w-md rounded-3xl bg-background p-6 text-center shadow-2xl" onClick={(event) => event.stopPropagation()}>
+              <div className="flex items-center justify-between gap-3 text-start">
+                <div>
+                  <h2 id="merchant-enrollment-qr-title" className="text-lg font-bold">{locale === "fr" ? "QR code d'inscription" : "QR code التسجيل"}</h2>
+                  <p className="mt-1 text-sm text-secondary-text">{merchantLabel}</p>
+                </div>
+                <Button type="button" size="icon" variant="ghost" aria-label={locale === "fr" ? "Fermer" : "إغلاق"} onClick={() => setQrDialogOpen(false)}><X aria-hidden="true" /></Button>
+              </div>
+              <div className="mx-auto mt-5 flex aspect-square w-full max-w-[300px] items-center justify-center rounded-2xl border border-border bg-white p-3">
+                {enrollmentQr ? <img src={enrollmentQr} alt={locale === "fr" ? "QR code pour inscrire un nouveau client" : "QR code لتسجيل حريف جديد"} className="size-full object-contain" /> : <span className="text-sm text-slate-500">{locale === "fr" ? "Chargement du QR code…" : "جاري تحميل QR code…"}</span>}
+              </div>
+              <p className="mt-4 text-sm text-secondary-text">{locale === "fr" ? "Faites scanner ce code à vos clients pour qu'ils s'inscrivent à votre programme de fidélité." : "خلّي حرفاءك يمسحوا الكود باش يسجلوا في برنامج الوفاء."}</p>
+              <p className="mt-3 break-all rounded-lg bg-muted px-3 py-2 text-xs text-secondary-text">{enrollmentUrl}</p>
+              <div className="mt-4 flex flex-wrap justify-center gap-2">
+                <Button type="button" variant="outline" disabled={!enrollmentUrl} onClick={async () => { try { await navigator.clipboard.writeText(enrollmentUrl); setQrCopied(true); window.setTimeout(() => setQrCopied(false), 1600); } catch { setQrCopied(false); } }}>
+                  <Copy aria-hidden="true" className="me-2 size-4" />{qrCopied ? (locale === "fr" ? "Lien copié" : "تم نسخ الرابط") : (locale === "fr" ? "Copier le lien" : "نسخ الرابط")}
+                </Button>
+                <Button type="button" onClick={() => { if (!enrollmentQr) return; const popup = window.open("", "_blank", "width=640,height=760"); if (!popup) return; const title = popup.document.createElement("h1"); title.textContent = merchantLabel; const image = popup.document.createElement("img"); image.src = enrollmentQr; image.alt = "QR code"; image.style.width = "360px"; image.style.height = "360px"; const link = popup.document.createElement("p"); link.textContent = enrollmentUrl; popup.document.body.style.cssText = "font-family:Arial,sans-serif;text-align:center;padding:36px"; popup.document.body.append(title, image, link); popup.document.title = "QR code - " + merchantLabel; popup.focus(); popup.print(); }} disabled={!enrollmentQr}>
+                  <QrCode aria-hidden="true" className="me-2 size-4" />{locale === "fr" ? "Imprimer" : "طباعة"}
+                </Button>
+              </div>
+            </section>
+          </div>
+        ) : null}
         <main className="me-auto ms-auto w-full max-w-[1280px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
           {children}
         </main>
