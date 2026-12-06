@@ -10,7 +10,9 @@ create index if not exists marketing_campaigns_archived_idx
   on public.marketing_campaigns (tenant_id, archived_at desc)
   where archived_at is not null;
 
-create or replace function public.merchant_list_marketing_campaigns()
+drop function if exists public.merchant_list_marketing_campaigns();
+
+create function public.merchant_list_marketing_campaigns()
 returns table (
   id uuid,
   title text,
