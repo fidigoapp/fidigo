@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isLocale } from "@/lib/i18n/config";
+import { normalizeMerchantBranding } from "@/features/settings/types/merchant-branding";
 
 type RouteProps = { params: Promise<{ locale: string; token: string }> };
 
@@ -23,21 +24,23 @@ export async function GET(_request: NextRequest, { params }: RouteProps) {
   const logoUrl = typeof profile.logoUrl === "string" && /^https:\/\//i.test(profile.logoUrl)
     ? profile.logoUrl
     : "/logo-symbole-only.svg";
-  const origin = new URL(_request.url).origin;
   const cardPath = `/${locale}/carte/${token}`;
+  const settings = normalizeMerchantBranding(profile.settings);
+  const extension = (() => { try { return new URL(logoUrl).pathname.toLowerCase().split(".").pop() ?? ""; } catch { return "svg"; } })();
+  const iconType = extension === "svg" ? "image/svg+xml" : extension === "webp" ? "image/webp" : extension === "jpg" || extension === "jpeg" ? "image/jpeg" : "image/png";
   const manifest = {
     id: cardPath,
-    name: `${merchantName} – Carte de fidélité`,
+    name: merchantName,
     short_name: merchantName.slice(0, 12),
-    description: `Votre carte de fidélité chez ${merchantName}.`,
+    description: `Carte de fidélité de ${merchantName}.`,
     start_url: `${cardPath}?source=homescreen`,
     scope: `/${locale}/carte/`,
     display: "standalone",
     background_color: "#ffffff",
-    theme_color: "#172554",
+    theme_color: settings.brandColor,
     orientation: "portrait",
     icons: [
-      { src: logoUrl, sizes: "192x192", type: logoUrl.endsWith(".svg") ? "image/svg+xml" : "image/png", purpose: "any" },
+      { src: logoUrl, sizes: "192x192", type: iconType, purpose: "any" },
       { src: logoUrl, sizes: "512x512", type: logoUrl.endsWith(".svg") ? "image/svg+xml" : "image/png", purpose: "any" },
     ],
   };
@@ -46,7 +49,6 @@ export async function GET(_request: NextRequest, { params }: RouteProps) {
     headers: {
       "Content-Type": "application/manifest+json; charset=utf-8",
       "Cache-Control": "no-store, max-age=0",
-      "Access-Control-Allow-Origin": origin,
     },
   });
 }
