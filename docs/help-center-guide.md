@@ -98,3 +98,8 @@ La migration de création est `supabase/migrations/20261207090000_help_center.sq
 - Compléter et faire relire les traductions arabes avant d’annoncer un support éditorial complet en arabe.
 
 **État du développement :** le code et la migration sont présents dans la branche `feat/help-center-and-documentation`. Cela ne prouve ni l’exécution de la migration, ni le passage du build/lint, ni les tests RLS, ni le déploiement.
+
+## 9. Thème visuel
+
+Le Centre d’aide doit utiliser les variables du thème global Fidigo : `bg-primary`, `text-primary-foreground`, `bg-primary-container`, `bg-muted`, `text-secondary-text`, `border-border` et les états de focus basés sur `ring-primary`. Les catégories sélectionnées, les filtres et l’entrée active du menu doivent partager le même langage visuel. Éviter les couleurs bleues codées en dur et les fonds d’icônes décoratifs qui ne sont pas utilisés ailleurs dans l’application.
+
