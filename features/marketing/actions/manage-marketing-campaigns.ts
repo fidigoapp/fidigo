@@ -82,17 +82,21 @@ export async function createMarketingCampaignAction(formData: FormData) {
     if (saveSegmentError) throw new Error(saveSegmentError.message);
   }
 
+  const campaignId = String(formData.get("campaign_id") ?? "");
+  if (!/^[0-9a-f-]{36}$/i.test(campaignId)) throw new Error("Identifiant de création invalide.");
+
   const { error } = await supabase.rpc("merchant_create_marketing_campaign", {
     p_title: title,
     p_message: message,
     p_target_url: targetUrl || null,
     p_audience_filter: audienceFilter,
     p_scheduled_at: scheduledAt?.toISOString() ?? null,
-    p_campaign_id: null,
+    p_campaign_id: campaignId,
   });
   if (error) throw new Error(error.message);
   revalidatePath("/fr/campaigns");
   revalidatePath("/ar-TN/campaigns");
+  return { success: true, campaign_id: campaignId };
 }
 
 export async function cancelMarketingCampaignAction(formData: FormData) {
@@ -103,6 +107,7 @@ export async function cancelMarketingCampaignAction(formData: FormData) {
   if (error || data !== true) throw new Error(error?.message ?? "Cette campagne ne peut plus être annulée.");
   revalidatePath("/fr/campaigns");
   revalidatePath("/ar-TN/campaigns");
+  return { success: true };
 }
 
 
@@ -141,4 +146,5 @@ export async function sendMarketingCampaignAction(formData: FormData) {
 
   revalidatePath("/fr/campaigns");
   revalidatePath("/ar-TN/campaigns");
+  return { success: true };
 }
