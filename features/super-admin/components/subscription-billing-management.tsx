@@ -3,7 +3,7 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Banknote, CalendarDays, CheckCircle2, ChevronDown, CircleDollarSign, Search, Store, Wallet, XCircle } from "lucide-react";
+import { AlertTriangle, Banknote, CalendarDays, CheckCircle2, ChevronDown, CircleDollarSign, Search, Store, Wallet, XCircle } from "lucide-react";
 import type { Locale } from "@/lib/i18n/config";
 import { updateMerchantPhoneAction } from "@/features/super-admin/actions/manage-merchant-contact";
 import {
@@ -171,6 +171,7 @@ export function SubscriptionBillingManagement({
   const unpaidCount = merchants.reduce((count, merchant) => count + merchant.invoices.filter((invoice) => ["pending", "partial"].includes(invoice.status)).length, 0);
   const overdueInvoices = merchants.flatMap((merchant) => merchant.invoices.filter((invoice) => invoiceStatus(invoice) === "overdue").map((invoice) => ({ merchant, invoice, remaining: remainingAmount(invoice), days: daysLate(invoice) }))).sort((a, b) => b.days - a.days);
   const overdueCount = overdueInvoices.length;
+  const overdueTotal = overdueInvoices.reduce((sum, item) => sum + item.remaining, 0);
 
   async function submitAction(event: FormEvent<HTMLFormElement>, action: (data: FormData) => Promise<{ success: boolean; message: string }>, invoiceId?: string) {
     event.preventDefault();
@@ -339,6 +340,27 @@ export function SubscriptionBillingManagement({
             </table>
           </div>
         </section>
+
+      {overdueCount > 0 ? (
+        <section className="overflow-hidden rounded-xl border border-rose-200 bg-white">
+          <div className="flex flex-col justify-between gap-3 border-b border-rose-100 bg-rose-50 p-4 sm:flex-row sm:items-center">
+            <div className="flex items-start gap-3">
+              <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg bg-rose-100 text-rose-700"><AlertTriangle className="size-5" /></span>
+              <div><h2 className="font-bold text-rose-900">Alertes — factures en retard</h2><p className="mt-1 text-sm text-rose-800">{overdueCount} facture(s) dépassée(s) · {money(overdueTotal)} TND restant(s) à récupérer</p></div>
+            </div>
+            <span className="w-fit rounded-full bg-rose-100 px-3 py-1 text-xs font-bold text-rose-800">{overdueCount > 0 ? "Action requise" : "Aucun retard"}</span>
+          </div>
+          {overdueInvoices.length === 0 ? <p className="p-5 text-sm text-slate-500">Aucune facture impayée au-delà de sa date limite.</p> : <div className="divide-y divide-rose-100">
+            {overdueInvoices.map(({ merchant, invoice, remaining, days }) => <article key={invoice.id} className="grid gap-3 p-4 lg:grid-cols-[minmax(0,1.3fr)_repeat(3,minmax(0,0.7fr))_auto] lg:items-center">
+              <div className="min-w-0"><p className="font-semibold text-slate-900">{merchant.name}</p><p className="text-xs text-slate-500">Facture {date(invoice.period_start)} – {date(invoice.period_end)} · {invoice.offer_name}</p></div>
+              <div><p className="text-[10px] text-slate-400">Montant facture</p><p className="text-sm font-semibold">{money(invoice.total_amount)} TND</p></div>
+              <div><p className="text-[10px] text-slate-400">Déjà payé</p><p className="text-sm font-semibold">{money(paidAmount(invoice))} TND</p></div>
+              <div><p className="text-[10px] text-slate-400">Reste · échéance</p><p className="text-sm font-bold text-rose-700">{money(remaining)} TND</p><p className="text-xs text-slate-500">{date(invoice.due_date)} · {days} j de retard</p></div>
+              <button type="button" onClick={() => { setSelectedMerchantId(merchant.id); setSelectedOverdueInvoiceId(invoice.id); setOpenPaymentFor(invoice.id); setFeedback(""); setPhoneDraft(merchant.phone ?? ""); setPaymentRequestKey(crypto.randomUUID()); setShowOverdueModal(true); }} className="inline-flex h-9 items-center justify-center rounded-lg border border-rose-200 px-3 text-xs font-semibold text-rose-700 hover:bg-rose-50">Voir le détail</button>
+            </article>)}
+          </div>}
+        </section>
+      ) : null}
 
         <div className="min-w-0">
           {!selectedMerchant ? (
