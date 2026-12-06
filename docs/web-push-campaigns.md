@@ -89,3 +89,8 @@ Le bouton d'installation affiche désormais automatiquement les instructions iPh
 ## Archivage des campagnes
 
 Les campagnes envoyées, partiellement envoyées, en échec ou annulées peuvent être archivées depuis l’historique. Elles sont alors masquées de la vue principale et accessibles dans la vue **Archives**, où elles peuvent être restaurées. L’archivage est réversible : il ne supprime ni la campagne ni ses lignes de livraison. Les campagnes en brouillon, programmées ou en cours d’envoi ne peuvent pas être archivées.
+
+
+### Présentation des filtres de campagnes
+
+La barre de recherche, le bouton d’archives et le filtre de statut sont présentés dans une grille responsive : empilés sur petit écran et alignés avec des hauteurs cohérentes sur écran large. Le titre et la description restent sur leur propre ligne afin de préserver la lisibilité.
