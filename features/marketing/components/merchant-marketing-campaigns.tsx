@@ -2,16 +2,16 @@
 
 import { type FormEvent, useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { BellRing, CalendarClock, Loader2, Megaphone, Plus, Search, Send, Users, X } from "lucide-react";
+import { Archive, ArchiveRestore, BellRing, CalendarClock, Loader2, Megaphone, Plus, Search, Send, Users, X } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import type { Locale } from "@/lib/i18n/config";
-import { cancelMarketingCampaignAction, createMarketingCampaignAction, sendMarketingCampaignAction } from "../actions/manage-marketing-campaigns";
+import { archiveMarketingCampaignAction, cancelMarketingCampaignAction, createMarketingCampaignAction, restoreMarketingCampaignAction, sendMarketingCampaignAction } from "../actions/manage-marketing-campaigns";
 
 type Campaign = {
   id: string; title: string; message: string; target_url: string | null;
   audience_filter: { program_ids?: string[]; customer_ids?: string[]; inactive_days?: number; min_points?: number; max_points?: number; birthday_within_days?: number };
-  status: string; scheduled_at: string | null; sent_at: string | null;
+  status: string; archived_at: string | null; scheduled_at: string | null; sent_at: string | null;
   total_recipients: number; delivered_count: number; failed_count: number; created_at: string; active_subscriptions: number;
 };
 type Program = { id: string; name: string; programType: "points" | "stamps" };
@@ -29,6 +29,7 @@ export function MerchantMarketingCampaigns({ locale, campaigns, programs, custom
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
+  const [showArchived, setShowArchived] = useState(false);
   const [customerSearch, setCustomerSearch] = useState("");
   const [selectedCustomerIds, setSelectedCustomerIds] = useState<string[]>([]);
   const [campaignRequestId, setCampaignRequestId] = useState("");
@@ -65,7 +66,7 @@ export function MerchantMarketingCampaigns({ locale, campaigns, programs, custom
     });
   };
 
-  const handleCampaignAction = (campaignId: string, action: "cancel" | "send") => {
+  const handleCampaignAction = (campaignId: string, action: "cancel" | "send" | "archive" | "restore") => {
     if (busyCampaignId) return;
     setBusyCampaignId(campaignId);
     setActionError("");
@@ -74,7 +75,9 @@ export function MerchantMarketingCampaigns({ locale, campaigns, programs, custom
     startTransition(async () => {
       try {
         if (action === "cancel") await cancelMarketingCampaignAction(formData);
-        else await sendMarketingCampaignAction(formData);
+        else if (action === "send") await sendMarketingCampaignAction(formData);
+        else if (action === "archive") await archiveMarketingCampaignAction(formData);
+        else await restoreMarketingCampaignAction(formData);
         router.refresh();
       } catch (error) {
         setActionError(error instanceof Error ? error.message : (fr ? "L'opération a échoué." : "فشلت العملية."));
@@ -97,9 +100,10 @@ export function MerchantMarketingCampaigns({ locale, campaigns, programs, custom
     partially_sent: "تبعثت جزئياً", failed: "فشل", cancelled: "تلغات",
   };
   const filtered = useMemo(() => campaigns.filter((campaign) =>
+    Boolean(campaign.archived_at) === showArchived &&
     (status === "all" || campaign.status === status) &&
     (campaign.title.toLowerCase().includes(search.toLowerCase()) || campaign.message.toLowerCase().includes(search.toLowerCase()))
-  ), [campaigns, search, status]);
+  ), [campaigns, search, status, showArchived]);
   const pageSize = 10;
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
   const visible = filtered.slice((page - 1) * pageSize, page * pageSize);
@@ -132,6 +136,7 @@ export function MerchantMarketingCampaigns({ locale, campaigns, programs, custom
             <div><CardTitle className="flex items-center gap-2"><BellRing className="size-5 text-primary" />{fr ? "Historique des campagnes" : "سجل الحملات"}</CardTitle><CardDescription>{fr ? "Consultez, filtrez et gérez vos campagnes." : "شوف وصفّي وتصرّف في حملاتك."}</CardDescription></div>
             <div className="flex flex-col gap-2 sm:flex-row">
               <div className="relative"><Search className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder={fr ? "Rechercher..." : "بحث..."} className="h-10 w-full rounded-lg border border-border bg-background ps-9 pe-3 text-sm sm:w-56" /></div>
+              <Button type="button" size="sm" variant={showArchived ? "default" : "outline"} onClick={() => { setShowArchived((value) => !value); setPage(1); }} className="gap-2"><Archive className="size-4" />{showArchived ? (fr ? "Voir les actives" : "الحملات النشيطة") : (fr ? "Archives" : "الأرشيف")}</Button>
               <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
                 <option value="all">{fr ? "Tous les statuts" : "كل الحالات"}</option>
                 {Object.entries(statusLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
@@ -140,7 +145,7 @@ export function MerchantMarketingCampaigns({ locale, campaigns, programs, custom
           </div>
         </CardHeader>
         <CardContent>
-          {visible.length === 0 ? <div className="rounded-xl border border-dashed border-border px-6 py-12 text-center"><Megaphone className="mx-auto mb-3 size-8 text-muted-foreground" /><p className="font-medium">{fr ? "Aucune campagne trouvée" : "ما لقيناش حملات"}</p><p className="mt-1 text-sm text-secondary-text">{fr ? "Créez votre première campagne avec le bouton en haut." : "أنشئ أول حملة من الزر اللي فوق."}</p></div> : (
+          {visible.length === 0 ? <div className="rounded-xl border border-dashed border-border px-6 py-12 text-center"><Megaphone className="mx-auto mb-3 size-8 text-muted-foreground" /><p className="font-medium">{fr ? (showArchived ? "Aucune campagne archivée" : "Aucune campagne trouvée") : (showArchived ? "ما فماش حملات في الأرشيف" : "ما لقيناش حملات")}</p><p className="mt-1 text-sm text-secondary-text">{fr ? (showArchived ? "Les campagnes archivées apparaîtront ici." : "Créez votre première campagne avec le bouton en haut.") : (showArchived ? "الحملات المؤرشفة تظهر هنا." : "أنشئ أول حملة من الزر اللي فوق.")}</p></div> : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[760px] text-sm">
                 <thead><tr className="border-b border-border text-start text-xs text-secondary-text"><th className="px-3 py-3 font-medium">{fr ? "Campagne" : "الحملة"}</th><th className="px-3 py-3 font-medium">{fr ? "Cible" : "الفئة"}</th><th className="px-3 py-3 font-medium">{fr ? "Date" : "التاريخ"}</th><th className="px-3 py-3 font-medium">{fr ? "Statut" : "الحالة"}</th><th className="px-3 py-3 font-medium">{fr ? "Résultats" : "النتائج"}</th><th className="px-3 py-3 text-end font-medium">{fr ? "Actions" : "إجراءات"}</th></tr></thead>
@@ -159,8 +164,10 @@ export function MerchantMarketingCampaigns({ locale, campaigns, programs, custom
                     <td className="px-3 py-4"><span className="inline-flex rounded-full bg-muted px-2.5 py-1 text-xs">{statusLabels[campaign.status] ?? campaign.status}</span></td>
                     <td className="px-3 py-4 whitespace-nowrap text-secondary-text">{campaign.total_recipients > 0 ? <>{campaign.delivered_count} {fr ? "envoyées" : "وصلوا"}<br />{campaign.failed_count} {fr ? "échecs" : "فشل"}</> : "—"}</td>
                     <td className="px-3 py-4"><div className="flex justify-end gap-2">
-                      {campaign.status === "draft" ? <Button type="button" size="sm" disabled={busyCampaignId !== null || isPending} onClick={() => handleCampaignAction(campaign.id, "send")}>{busyCampaignId === campaign.id && isPending ? <Loader2 className="me-1 size-3 animate-spin" /> : <Send className="me-1 size-3" />}{busyCampaignId === campaign.id && isPending ? (fr ? "Envoi…" : "جاري الإرسال…") : (fr ? "Envoyer" : "ابعث")}</Button> : null}
-                      {campaign.status === "draft" || campaign.status === "scheduled" ? <Button type="button" size="sm" variant="outline" disabled={busyCampaignId !== null || isPending} onClick={() => handleCampaignAction(campaign.id, "cancel")}>{busyCampaignId === campaign.id && isPending ? <Loader2 className="me-1 size-3 animate-spin" /> : null}{busyCampaignId === campaign.id && isPending ? (fr ? "Annulation…" : "جاري الإلغاء…") : (fr ? "Annuler" : "إلغاء")}</Button> : null}
+                      {!showArchived && campaign.status === "draft" ? <Button type="button" size="sm" disabled={busyCampaignId !== null || isPending} onClick={() => handleCampaignAction(campaign.id, "send")}>{busyCampaignId === campaign.id && isPending ? <Loader2 className="me-1 size-3 animate-spin" /> : <Send className="me-1 size-3" />}{busyCampaignId === campaign.id && isPending ? (fr ? "Envoi…" : "جاري الإرسال…") : (fr ? "Envoyer" : "ابعث")}</Button> : null}
+                      {!showArchived && (campaign.status === "draft" || campaign.status === "scheduled") ? <Button type="button" size="sm" variant="outline" disabled={busyCampaignId !== null || isPending} onClick={() => handleCampaignAction(campaign.id, "cancel")}>{busyCampaignId === campaign.id && isPending ? <Loader2 className="me-1 size-3 animate-spin" /> : null}{busyCampaignId === campaign.id && isPending ? (fr ? "Annulation…" : "جاري الإلغاء…") : (fr ? "Annuler" : "إلغاء")}</Button> : null}
+                      {showArchived ? <Button type="button" size="sm" variant="outline" disabled={busyCampaignId !== null || isPending} onClick={() => handleCampaignAction(campaign.id, "restore")}><ArchiveRestore className="me-1 size-3" />{fr ? "Restaurer" : "استرجاع"}</Button> : null}
+                      {!showArchived && ["sent", "partially_sent", "failed", "cancelled"].includes(campaign.status) ? <Button type="button" size="sm" variant="outline" disabled={busyCampaignId !== null || isPending} onClick={() => handleCampaignAction(campaign.id, "archive")}><Archive className="me-1 size-3" />{fr ? "Archiver" : "أرشف"}</Button> : null}
                     </div></td>
                   </tr>;
                 })}</tbody>
