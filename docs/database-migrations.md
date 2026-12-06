@@ -617,3 +617,10 @@ Corrige l'expression régulière PostgreSQL de la RPC `merchant_create_customer(
 ## Migration 34 — Archivage des campagnes marketing
 
 `20261206220000_archive_marketing_campaigns.sql` ajoute `archived_at` aux campagnes, expose l’état d’archivage dans la RPC de liste et ajoute deux RPC commerçant sécurisées pour archiver/restaurer les campagnes terminées. À appliquer après la migration 33 (page publique de notification marketing). L’archivage ne supprime pas les campagnes ni leurs journaux de livraison.
+
+## Migration 35 — Centre d’aide commerçant et CMS Super Admin
+
+`20261207090000_help_center.sql` crée les tables `help_categories` et `help_articles`, leurs index de recherche, les politiques RLS et la fonction `is_fidigo_platform_admin()`. Elle insère 9 catégories, 20 guides et 7 FAQ initiaux. Les articles sont publiés en français ; les champs de contenu arabe restent vides tant qu’une traduction relue n’a pas été fournie. L’interface affiche le français en repli pour les champs arabes absents.
+
+À appliquer après les migrations précédentes de `main`, une seule fois, dans le projet Supabase ciblé. Après exécution, vérifier la présence des deux tables, des politiques RLS et du contenu initial. La migration ne déploie pas l’interface Next.js et un merge GitHub ne l’exécute pas automatiquement.
+
