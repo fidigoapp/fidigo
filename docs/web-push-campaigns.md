@@ -59,6 +59,19 @@ La fonction accepte deux formes d'appel interne :
 
 L'appel doit être authentifié avec le jeton service_role dans l'en-tête Authorization. Programmer l'appel `dispatch_due` chaque minute avec Supabase Cron ou un ordonnanceur sécurisé. Stocker le jeton dans un coffre de secrets ; ne jamais l'inscrire en clair dans un dépôt Git ou un script public.
 
+## Android : installation et activation des notifications
+
+- Ouvrir le lien de la carte dans Chrome ou Samsung Internet, de préférence dans le navigateur complet plutôt que dans un navigateur intégré à une application.
+- Lors de la première visite sur un téléphone Android, Fidigo affiche automatiquement un guide adapté au navigateur détecté (Chrome, Samsung Internet, Edge ou Firefox).
+- Dans Chrome, ouvrir le menu ⋮ puis choisir **Installer l’application** ou **Ajouter à l’écran d’accueil** selon la version du navigateur. Dans Samsung Internet, ouvrir le menu ☰ puis **Ajouter page à > Écran d’accueil**. Dans Edge, utiliser **Ajouter au téléphone** ou **Installer** si proposé. Dans Firefox, l’option dépend de la version ; si elle n’est pas disponible, ouvrir le lien dans Chrome ou Samsung Internet.
+- Confirmer l’installation, puis ouvrir la carte depuis l’icône Fidigo si le navigateur le demande.
+- Revenir à la carte et toucher **Activer les notifications**, puis accepter la demande du navigateur/Android.
+- Si l’autorisation a été refusée, l’utilisateur doit l’autoriser dans les paramètres Android de l’application navigateur et dans les paramètres de notifications du site Fidigo.
+
+### Scan du QR code d’inscription sur Android
+
+Le QR code d’inscription encode déjà l’URL complète de la page publique d’inscription. Selon l’application Caméra et la version Android, le téléphone peut afficher une bannière ou simplement le lien détecté. L’utilisateur doit toucher cette bannière ou ce lien pour ouvrir la page dans le navigateur. Un site web ne peut pas forcer l’application Caméra native à ouvrir automatiquement un lien sans cette action, car ce comportement est contrôlé par Android et l’application de scan.
+
 ## iPhone : installation et activation des notifications
 
 - Utiliser Safari pour ouvrir le lien de la carte Fidigo.
@@ -78,7 +91,7 @@ Le bouton d'installation affiche désormais automatiquement les instructions iPh
 - Le filtre anniversaire repose sur `customers.birth_date` et compare les anniversaires à venir en UTC. Les clients sans date de naissance ne sont pas inclus.
 - Le sélecteur individuel charge au maximum les 500 premiers clients du commerce ; une recherche s’effectue dans cette liste chargée.
 - Les segments enregistrés sont propres au commerce et réutilisables ; la première version ne propose pas encore de modification ni de suppression d'un segment. La liste des campagnes récupérée par la RPC est limitée à 100 entrées, avec pagination locale de 10 lignes.
-- Les notifications affichent le nom du commerce comme titre, le titre de campagne et son message dans le texte, et le logo du commerce comme icône lorsque son URL publique est disponible. Sans URL de destination, un appui ferme la notification sans ouvrir de page. Avec une URL, cette destination est ouverte. Le système Web Push ne permet pas de désactiver physiquement le geste d'appui sur toutes les plateformes.
+- Les notifications affichent le nom du commerce comme titre, le titre de campagne et son message dans le texte, et le logo du commerce comme icône lorsque son URL publique est disponible. Sans URL de destination, un appui ferme la notification sans ouvrir de page. Avec une URL Fidigo HTTPS, le Service Worker tente de retrouver la page exacte déjà ouverte et de la mettre au premier plan ; sinon, il ouvre la destination dans une nouvelle fenêtre. Les destinations externes ou non HTTPS sont refusées. Le système Web Push ne permet pas de désactiver physiquement le geste d'appui sur toutes les plateformes.
 - Le manifeste est personnalisé pour chaque carte client : le nom proposé est celui du commerce, l'icône et le favicon utilisent son logo public, et l'ouverture depuis l'écran d'accueil revient directement sur cette carte. Sur iPhone, après déploiement, il faut supprimer l'ancienne icône Fidigo de l'écran d'accueil puis réinstaller la carte depuis Safari pour qu'iOS récupère le nouveau nom et le nouveau logo.
 - Les statistiques sont les résultats techniques de livraison renvoyés par le fournisseur push ; elles ne prouvent pas qu'une notification a été lue ou cliquée.
 - Les navigateurs et appareils doivent prendre en charge les notifications Web Push. Sur iOS, les conditions d'installation et de permission dépendent de la version d'iOS et du navigateur.
