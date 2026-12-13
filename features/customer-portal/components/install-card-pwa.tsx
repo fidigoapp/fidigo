@@ -19,6 +19,7 @@ export function InstallCardPwa({ locale, settings }: Props) {
   const [isIos, setIsIos] = useState(false);
   const [isAndroid, setIsAndroid] = useState(false);
   const [browser, setBrowser] = useState("other");
+  const [guideIsFrench, setGuideIsFrench] = useState(isFrench);
 
   useEffect(() => {
     const standalone = window.matchMedia("(display-mode: standalone)").matches
@@ -26,6 +27,8 @@ export function InstallCardPwa({ locale, settings }: Props) {
     const userAgent = window.navigator.userAgent;
     const ios = /iPad|iPhone|iPod/.test(userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     const android = /Android/i.test(userAgent);
+    const deviceLanguage = navigator.language.toLowerCase();
+    setGuideIsFrench(deviceLanguage.startsWith("ar") ? false : deviceLanguage.startsWith("fr") ? true : isFrench);
     const browserName = /SamsungBrowser/i.test(userAgent) ? "samsung"
       : /EdgA?\//i.test(userAgent) ? "edge"
         : /Firefox\//i.test(userAgent) ? "firefox"
@@ -91,7 +94,7 @@ export function InstallCardPwa({ locale, settings }: Props) {
     android: settings.installAndroidInstructionsAr,
   };
 
-  const browserInstructions = isFrench
+  const browserInstructions = guideIsFrench
     ? isIos
       ? "Sur iPhone/iPad : ouvrez cette page dans Safari, touchez Partager, choisissez « Sur l’écran d’accueil », puis « Ajouter ». Ouvrez ensuite Fidigo depuis l’icône créée."
       : browser === "samsung"
@@ -144,11 +147,11 @@ export function InstallCardPwa({ locale, settings }: Props) {
       {showHelp ? (
         <div className="rounded-xl p-3 text-xs leading-5" style={{ backgroundColor: settings.backgroundColor, color: settings.textColor }}>
           <div className="mb-2 flex items-center justify-between gap-2">
-            <p className="font-semibold">{isFrench ? "Ajouter Fidigo à l’écran d’accueil" : "زيد Fidigo للشاشة الرئيسية"}</p>
-            <button type="button" onClick={() => setShowHelp(false)} aria-label={isFrench ? "Fermer les instructions" : "سكر التعليمات"} className="rounded-md p-1 opacity-70 hover:opacity-100"><X className="size-4" /></button>
+            <p className="font-semibold">{guideIsFrench ? "Ajouter Fidigo à l’écran d’accueil" : "زيد Fidigo للشاشة الرئيسية"}</p>
+            <button type="button" onClick={() => setShowHelp(false)} aria-label={guideIsFrench ? "Fermer les instructions" : "سكر التعليمات"} className="rounded-md p-1 opacity-70 hover:opacity-100"><X className="size-4" /></button>
           </div>
           <p>{browserInstructions}</p>
-          {isAndroid && installPrompt ? <p className="mt-2 font-medium">{isFrench ? "Vous pouvez aussi utiliser le bouton ci-dessus pour lancer l’installation directement." : "تنجم زادة تضغط على الزر اللي فوق باش تبدأ التثبيت مباشرة."}</p> : null}
+          {isAndroid && installPrompt ? <p className="mt-2 font-medium">{guideIsFrench ? "Vous pouvez aussi utiliser le bouton ci-dessus pour lancer l’installation directement." : "تنجم زادة تضغط على الزر اللي فوق باش تبدأ التثبيت مباشرة."}</p> : null}
           {isIos && copy.ios && copy.ios.trim() !== (isFrench ? DEFAULT_MERCHANT_BRANDING.installIosInstructions : DEFAULT_MERCHANT_BRANDING.installIosInstructionsAr)
             ? <p className="mt-2 opacity-80">{copy.ios}</p> : null}
           {!isIos && copy.android && copy.android.trim() !== (isFrench ? DEFAULT_MERCHANT_BRANDING.installAndroidInstructions : DEFAULT_MERCHANT_BRANDING.installAndroidInstructionsAr)
