@@ -77,7 +77,7 @@ export function InstallCardPwa({ locale, settings }: Props) {
       window.removeEventListener("beforeinstallprompt", handleInstallPrompt);
       window.removeEventListener("appinstalled", handleInstalled);
     };
-  }, []);
+  }, [isFrench]);
 
   const buttonRadius = settings.cornerStyle === "square" ? "8px" : settings.cornerStyle === "soft" ? "18px" : "28px";
   const copy = isFrench ? {
