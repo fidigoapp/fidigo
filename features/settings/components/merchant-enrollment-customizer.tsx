@@ -271,7 +271,7 @@ export function MerchantEnrollmentCustomizer({
     pending: "التغييرات مازالت موش محفوظة",
     copy: "انسخ الرابط",
     copied: "تم النسخ",
-    linkNote: settings.enrollmentEnabled ? "في Android، امسح QR بالكاميرا واضغط على الإشعار أو الرابط اللي يظهر باش تفتح استمارة التسجيل في المتصفح." : "فعّل التسجيل العمومي من قسم التسجيل باش الرابط يخدم.",
+    linkNote: settings.enrollmentEnabled ? "في Android، امسح QR بالكاميرا واضغط على الرابط اللي يظهر باش تفتح استمارة التسجيل في المتصفح." : "فعّل التسجيل العمومي من قسم التسجيل باش الرابط يخدم.",
     program: "برنامج الوفاء",
     balance: programType === "points" ? "250 نقطة" : "6 / " + stampsTarget + " طوابع",
     reward: "المكافأة القادمة",
