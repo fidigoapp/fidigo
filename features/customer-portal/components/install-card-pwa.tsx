@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { X } from "lucide-react";
 import type { MerchantBrandingSettings } from "@/features/settings/types/merchant-branding";
 
 type InstallPromptEvent = Event & {
@@ -16,18 +17,39 @@ export function InstallCardPwa({ locale, settings }: Props) {
   const [isInstalled, setIsInstalled] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
   const [isIos, setIsIos] = useState(false);
+  const [isAndroid, setIsAndroid] = useState(false);
+  const [browser, setBrowser] = useState("other");
 
   useEffect(() => {
     const standalone = window.matchMedia("(display-mode: standalone)").matches
       || ("standalone" in navigator && Boolean((navigator as Navigator & { standalone?: boolean }).standalone));
     const userAgent = window.navigator.userAgent;
     const ios = /iPad|iPhone|iPod/.test(userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const android = /Android/i.test(userAgent);
+    const browserName = /SamsungBrowser/i.test(userAgent) ? "samsung"
+      : /EdgA?\//i.test(userAgent) ? "edge"
+        : /Firefox\//i.test(userAgent) ? "firefox"
+          : /CriOS|Chrome\//i.test(userAgent) ? "chrome"
+            : /Safari\//i.test(userAgent) ? "safari" : "other";
 
     setIsInstalled(standalone);
     setIsIos(ios);
-    // iOS does not expose beforeinstallprompt. Show the Safari steps immediately
-    // instead of making customers guess how to add the card to their Home Screen.
-    if (ios && !standalone) setShowHelp(true);
+    setIsAndroid(android);
+    setBrowser(browserName);
+
+    // Show the installation guide once on the first mobile visit. The user can
+    // reopen it later from the install button.
+    if (!standalone && (ios || android)) {
+      try {
+        const key = "fidigo-install-guide-seen-v1";
+        if (!window.localStorage.getItem(key)) {
+          setShowHelp(true);
+          window.localStorage.setItem(key, "1");
+        }
+      } catch {
+        setShowHelp(true);
+      }
+    }
 
     const handleInstallPrompt = (event: Event) => {
       event.preventDefault();
@@ -43,9 +65,9 @@ export function InstallCardPwa({ locale, settings }: Props) {
     window.addEventListener("appinstalled", handleInstalled);
 
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch((error) => {
-        console.error("Fidigo PWA service worker registration failed:", error);
-      });
+      navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" })
+        .then((registration) => registration.update())
+        .catch((error) => console.error("Fidigo PWA service worker registration failed:", error));
     }
 
     return () => {
@@ -68,7 +90,30 @@ export function InstallCardPwa({ locale, settings }: Props) {
     ios: settings.installIosInstructionsAr,
     android: settings.installAndroidInstructionsAr,
   };
-  const instructions = isIos ? copy.ios : copy.android;
+
+  const browserInstructions = isFrench
+    ? isIos
+      ? "Sur iPhone/iPad : ouvrez cette page dans Safari, touchez Partager, choisissez « Sur l’écran d’accueil », puis « Ajouter ». Ouvrez ensuite Fidigo depuis l’icône créée."
+      : browser === "samsung"
+        ? "Samsung Internet : ouvrez le menu ☰, choisissez « Ajouter page à », puis « Écran d’accueil »."
+        : browser === "edge"
+          ? "Microsoft Edge : ouvrez le menu ⋯, choisissez « Ajouter au téléphone » ou « Installer », puis confirmez."
+          : browser === "firefox"
+            ? "Firefox : ouvrez le menu ⋮ et cherchez « Installer » ou « Ajouter à l’écran d’accueil ». Si l’option n’apparaît pas, ouvrez ce lien dans Chrome."
+            : browser === "chrome"
+              ? "Chrome : touchez le menu ⋮, puis « Installer l’application » ou « Ajouter à l’écran d’accueil », et confirmez."
+              : "Ouvrez le menu de votre navigateur et choisissez « Installer l’application » ou « Ajouter à l’écran d’accueil ». Le nom exact dépend du navigateur."
+    : isIos
+      ? "في iPhone أو iPad: افتح الصفحة في Safari، اضغط على مشاركة، اختار «إضافة إلى الشاشة الرئيسية»، وبعد «إضافة». افتح Fidigo من الأيقونة الجديدة."
+      : browser === "samsung"
+        ? "Samsung Internet: افتح القائمة ☰، اختار «إضافة الصفحة إلى»، وبعد «الشاشة الرئيسية»."
+        : browser === "edge"
+          ? "Microsoft Edge: افتح القائمة ⋯، اختار «إضافة إلى الهاتف» أو «تثبيت»، وبعد أكّد."
+          : browser === "firefox"
+            ? "Firefox: افتح القائمة ⋮ وقلّب على «تثبيت» أو «إضافة إلى الشاشة الرئيسية». كان ما لقيتهاش، افتح الرابط في Chrome."
+            : browser === "chrome"
+              ? "Chrome: اضغط على القائمة ⋮، اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»، وبعد أكّد."
+              : "افتح قائمة المتصفح واختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». الاسم ينجم يختلف حسب المتصفح.";
 
   if (!settings.showInstallButton) return null;
 
@@ -80,7 +125,10 @@ export function InstallCardPwa({ locale, settings }: Props) {
     if (installPrompt) {
       await installPrompt.prompt();
       const choice = await installPrompt.userChoice;
-      if (choice.outcome === "accepted") setInstallPrompt(null);
+      if (choice.outcome === "accepted") {
+        setInstallPrompt(null);
+        setShowHelp(false);
+      }
       return;
     }
     setShowHelp((current) => !current);
@@ -93,7 +141,21 @@ export function InstallCardPwa({ locale, settings }: Props) {
         {copy.button}
       </button>
       {copy.help ? <p className="text-center text-[11px] leading-5" style={{ color: settings.textColor, opacity: 0.72 }}>{copy.help}</p> : null}
-      {showHelp ? <p className="rounded-xl p-3 text-xs leading-5" style={{ backgroundColor: settings.backgroundColor, color: settings.textColor }}>{instructions}</p> : null}
+      {showHelp ? (
+        <div className="rounded-xl p-3 text-xs leading-5" style={{ backgroundColor: settings.backgroundColor, color: settings.textColor }}>
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <p className="font-semibold">{isFrench ? "Ajouter Fidigo à l’écran d’accueil" : "زيد Fidigo للشاشة الرئيسية"}</p>
+            <button type="button" onClick={() => setShowHelp(false)} aria-label={isFrench ? "Fermer les instructions" : "سكر التعليمات"} className="rounded-md p-1 opacity-70 hover:opacity-100"><X className="size-4" /></button>
+          </div>
+          <p>{browserInstructions}</p>
+          {isAndroid && installPrompt ? <p className="mt-2 font-medium">{isFrench ? "Vous pouvez aussi utiliser le bouton ci-dessus pour lancer l’installation directement." : "تنجم زادة تضغط على الزر اللي فوق باش تبدأ التثبيت مباشرة."}</p> : null}
+          {!isFrench && isIos ? null : null}
+          {copy.android && !isIos && copy.android.trim() !== "Si l’installation n’est pas proposée, ouvrez le menu de votre navigateur et choisissez « Installer l’application » ou « Ajouter à l’écran d’accueil »."
+            ? <p className="mt-2 opacity-80">{copy.android}</p> : null}
+          {isIos && copy.ios && copy.ios.trim() !== "Sur Safari : touchez Partager, puis « Sur l’écran d’accueil » et enfin « Ajouter »."
+            ? <p className="mt-2 opacity-80">{copy.ios}</p> : null}
+        </div>
+      ) : null}
     </div>
   );
 }
