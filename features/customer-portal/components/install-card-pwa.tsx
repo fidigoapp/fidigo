@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
-import type { MerchantBrandingSettings } from "@/features/settings/types/merchant-branding";
+import { DEFAULT_MERCHANT_BRANDING, type MerchantBrandingSettings } from "@/features/settings/types/merchant-branding";
 
 type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -149,11 +149,10 @@ export function InstallCardPwa({ locale, settings }: Props) {
           </div>
           <p>{browserInstructions}</p>
           {isAndroid && installPrompt ? <p className="mt-2 font-medium">{isFrench ? "Vous pouvez aussi utiliser le bouton ci-dessus pour lancer l’installation directement." : "تنجم زادة تضغط على الزر اللي فوق باش تبدأ التثبيت مباشرة."}</p> : null}
-          {!isFrench && isIos ? null : null}
-          {copy.android && !isIos && copy.android.trim() !== "Si l’installation n’est pas proposée, ouvrez le menu de votre navigateur et choisissez « Installer l’application » ou « Ajouter à l’écran d’accueil »."
-            ? <p className="mt-2 opacity-80">{copy.android}</p> : null}
-          {isIos && copy.ios && copy.ios.trim() !== "Sur Safari : touchez Partager, puis « Sur l’écran d’accueil » et enfin « Ajouter »."
+          {isIos && copy.ios && copy.ios.trim() !== (isFrench ? DEFAULT_MERCHANT_BRANDING.installIosInstructions : DEFAULT_MERCHANT_BRANDING.installIosInstructionsAr)
             ? <p className="mt-2 opacity-80">{copy.ios}</p> : null}
+          {!isIos && copy.android && copy.android.trim() !== (isFrench ? DEFAULT_MERCHANT_BRANDING.installAndroidInstructions : DEFAULT_MERCHANT_BRANDING.installAndroidInstructionsAr)
+            ? <p className="mt-2 opacity-80">{copy.android}</p> : null}
         </div>
       ) : null}
     </div>
