@@ -81,7 +81,7 @@ Le QR code d’inscription encode déjà l’URL complète de la page publique d
 - Si l'autorisation a déjà été refusée, l'utilisateur doit la réactiver dans les réglages de notifications de l'app web installée.
 - Chrome sur iPhone peut afficher le site, mais pour le parcours d'installation et l'activation Web Push, utiliser Safari puis ouvrir l'icône installée.
 
-Le bouton d'installation affiche désormais automatiquement les instructions iPhone lorsque la carte est ouverte dans un onglet et que l'app n'est pas encore installée. Le bloc notifications explique aussi comment procéder lorsque l'API Push n'est pas disponible dans le mode d'ouverture actuel.
+Le bouton d’installation affiche automatiquement un guide lors de la première visite mobile, en français ou en arabe selon la langue de la carte, avec des étapes adaptées au système et au navigateur détectés. L’utilisateur peut rouvrir le guide depuis le bouton d’installation. Le bloc notifications explique aussi comment procéder lorsque l’API Push n’est pas disponible ou lorsque l’autorisation a été refusée. Le Service Worker est enregistré avec une vérification de mise à jour afin que les correctifs de clic sur notification soient récupérés plus rapidement.
 
 ## Limites de la première version
 
