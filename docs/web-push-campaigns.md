@@ -74,14 +74,23 @@ Le QR code d’inscription encode déjà l’URL complète de la page publique d
 
 ## iPhone : installation et activation des notifications
 
-- Utiliser Safari pour ouvrir le lien de la carte Fidigo.
-- Toucher le bouton de partage de Safari, choisir **Sur l'écran d'accueil**, puis confirmer avec **Ajouter**.
-- Fermer l'onglet Safari et ouvrir la carte depuis la nouvelle icône Fidigo sur l'écran d'accueil.
-- Sur iOS/iPadOS 16.4 ou plus récent, revenir à la carte et toucher **Activer les notifications**, puis accepter la demande iOS.
+- Sur iOS/iPadOS 16.4 ou plus récent, plusieurs navigateurs iPhone (Safari, Chrome, Edge et Firefox notamment) peuvent proposer l'ajout à l'écran d'accueil depuis leur menu de partage. Le libellé et l'emplacement exact varient selon le navigateur.
+- Ouvrir le menu **Partager**, choisir **Ajouter à l'écran d'accueil** ou **Sur l'écran d'accueil**, puis confirmer avec **Ajouter**. Si l'option n'est pas proposée, ouvrir le lien dans Safari et recommencer.
+- Ouvrir ensuite la carte depuis l'icône Fidigo créée sur l'écran d'accueil.
+- Pour les notifications Web Push, iOS/iPadOS 16.4 ou plus récent est nécessaire : depuis la carte ouverte comme application installée, toucher **Activer les notifications**, puis accepter la demande iOS.
 - Si l'autorisation a déjà été refusée, l'utilisateur doit la réactiver dans les réglages de notifications de l'app web installée.
-- Chrome sur iPhone peut afficher le site, mais pour le parcours d'installation et l'activation Web Push, utiliser Safari puis ouvrir l'icône installée.
 
-Le bouton d’installation affiche automatiquement un guide lors de la première visite mobile. Le guide est présenté en français ou en arabe selon la langue du téléphone lorsqu’elle est prise en charge ; sinon, il reprend la langue de la carte. Les étapes sont adaptées au système et au navigateur détectés. L’utilisateur peut rouvrir le guide depuis le bouton d’installation. Le bloc notifications explique aussi comment procéder lorsque l’API Push n’est pas disponible ou lorsque l’autorisation a été refusée. Le Service Worker est enregistré avec une vérification de mise à jour afin que les correctifs de clic sur notification soient récupérés plus rapidement.
+## Détection du navigateur et bouton d'installation
+
+Le composant d'installation reconnaît les principaux navigateurs mobiles : Safari, Chrome, Edge, Firefox, Samsung Internet, Opera, Brave, Vivaldi et DuckDuckGo, ainsi que plusieurs navigateurs intégrés aux applications sociales (par exemple Instagram, Facebook, TikTok et X/Twitter). La détection repose sur le User-Agent : certains navigateurs peuvent masquer leur identité ou utiliser une chaîne non reconnue ; dans ce cas, Fidigo affiche des instructions génériques plutôt que de bloquer l'accès.
+
+- Lorsque le navigateur déclenche `beforeinstallprompt`, le bouton Fidigo lance la boîte de dialogue native d'installation.
+- Lorsque cet événement n'existe pas (notamment Safari et Firefox), le bouton ouvre un guide manuel adapté au système et au navigateur.
+- Dans un navigateur intégré à une application, le guide demande d'ouvrir la page dans le navigateur complet.
+- Le guide automatique s'affiche une seule fois lors de la première visite mobile ; le bouton permet de le rouvrir ensuite.
+- Le guide est affiché en français ou en arabe selon la langue du téléphone lorsqu'elle est prise en charge ; sinon, il reprend la langue de la carte.
+
+La disponibilité du bouton natif dépend du navigateur, de la version du système, du manifeste et des critères d'installation de la PWA. Un guide manuel ne garantit pas que chaque navigateur propose une installation. Les tests sur appareils et navigateurs réels restent nécessaires avant la mise en production.
 
 ## Limites de la première version
 
