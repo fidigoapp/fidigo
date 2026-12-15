@@ -20,14 +20,25 @@ export function PushNotificationsConsent({ locale, publicToken, brandColor }: Pr
   const [subscribed, setSubscribed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState("");
+  const [device, setDevice] = useState<"ios" | "android" | "other">("other");
+  const [browser, setBrowser] = useState("other");
 
   useEffect(() => {
     const userAgent = navigator.userAgent;
     const ios = /iPad|iPhone|iPod/.test(userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const android = /Android/i.test(userAgent);
     const standalone = window.matchMedia("(display-mode: standalone)").matches
       || ("standalone" in navigator && Boolean((navigator as Navigator & { standalone?: boolean }).standalone));
-    const available = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+    const browserName = /SamsungBrowser/i.test(userAgent) ? "Samsung Internet"
+      : /EdgA?\//i.test(userAgent) ? "Microsoft Edge"
+        : /Firefox\//i.test(userAgent) ? "Firefox"
+          : /CriOS|Chrome\//i.test(userAgent) ? "Chrome"
+            : /Safari\//i.test(userAgent) ? "Safari" : "ce navigateur";
 
+    setDevice(ios ? "ios" : android ? "android" : "other");
+    setBrowser(browserName);
+
+    const available = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
     setSupported(available);
 
     if (!available) {
@@ -35,18 +46,23 @@ export function PushNotificationsConsent({ locale, publicToken, brandColor }: Pr
       setFeedback(
         isFrench
           ? ios && !standalone
-            ? "Sur iPhone, ajoutez d'abord cette carte à l'écran d'accueil depuis Safari : Partager → Sur l'écran d'accueil. Ouvrez ensuite Fidigo depuis la nouvelle icône. Les notifications Web nécessitent iOS 16.4 ou plus récent."
-            : "Les notifications ne sont pas disponibles dans ce navigateur ou dans ce mode d'ouverture."
+            ? "Sur iPhone, ouvrez cette carte dans Safari, ajoutez-la à l’écran d’accueil, puis ouvrez-la depuis l’icône Fidigo. Les notifications Web nécessitent iOS/iPadOS 16.4 ou plus récent."
+            : android
+              ? "Les notifications ne sont pas disponibles dans ce navigateur ou ce mode d’ouverture. Ouvrez la carte dans Chrome ou Samsung Internet, ajoutez-la à l’écran d’accueil si le navigateur le propose, puis réessayez."
+              : "Les notifications ne sont pas disponibles dans ce navigateur ou ce mode d’ouverture."
           : ios && !standalone
-            ? "في iPhone، زيد البطاقة للشاشة الرئيسية من Safari: مشاركة ← إضافة إلى الشاشة الرئيسية. بعد افتح Fidigo من الأيقونة الجديدة. الإشعارات تتطلب iOS 16.4 أو أحدث."
-            : "الإشعارات موش متوفرة في المتصفح أو طريقة الفتح هاذي.",
+            ? "في iPhone، افتح البطاقة في Safari وزيدها للشاشة الرئيسية، وبعد افتحها من أيقونة Fidigo. إشعارات الويب تتطلب iOS/iPadOS 16.4 أو أحدث."
+            : android
+              ? "الإشعارات موش متوفرة في المتصفح أو طريقة الفتح هاذي. افتح البطاقة في Chrome أو Samsung Internet، وزيدها للشاشة الرئيسية كان المتصفح يقترح عليك، وبعد عاود جرّب."
+              : "الإشعارات موش متوفرة في المتصفح أو طريقة الفتح هاذي.",
       );
       return;
     }
 
     setPermission(Notification.permission);
-    navigator.serviceWorker.register("/sw.js")
+    navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" })
       .then(async (registration) => {
+        await registration.update();
         const subscription = await registration.pushManager.getSubscription();
         if (!subscription) {
           setSubscribed(false);
@@ -78,7 +94,19 @@ export function PushNotificationsConsent({ locale, publicToken, brandColor }: Pr
       const result = await Notification.requestPermission();
       setPermission(result);
       if (result !== "granted") {
-        setFeedback(isFrench ? "Vous n'avez pas autorisé les notifications. Vérifiez les réglages de votre iPhone." : "ما عطيتش الإذن للإشعارات. تثبّت من إعدادات iPhone.");
+        setFeedback(result === "denied"
+          ? isFrench
+            ? device === "android"
+              ? "L’autorisation est bloquée. Dans les paramètres Android, ouvrez Applications > votre navigateur > Notifications, puis autorisez les notifications pour Fidigo."
+              : device === "ios"
+                ? "L’autorisation est bloquée. Vérifiez Réglages iOS > Notifications > Fidigo."
+                : "L’autorisation est bloquée dans les paramètres de votre navigateur."
+            : device === "android"
+              ? "الإذن مسكّر. من إعدادات Android افتح التطبيقات > المتصفح > الإشعارات، واسمح بإشعارات Fidigo."
+              : device === "ios"
+                ? "الإذن مسكّر. تثبّت من إعدادات iOS > الإشعارات > Fidigo."
+                : "الإذن مسكّر من إعدادات المتصفح."
+          : isFrench ? "Vous n'avez pas autorisé les notifications. Vous pourrez réessayer depuis les réglages du navigateur." : "ما عطيتش الإذن للإشعارات. تنجم تعاود من إعدادات المتصفح.");
         return;
       }
       const registration = await navigator.serviceWorker.ready;
@@ -161,9 +189,9 @@ export function PushNotificationsConsent({ locale, publicToken, brandColor }: Pr
                   ? (isFrench ? "Désactiver les notifications" : "عطّل الإشعارات")
                   : (isFrench ? "Activer les notifications" : "فعّل الإشعارات")}
           </button>
-          {permission === "denied" && !subscribed ? <p className="mt-2 text-[11px] text-slate-500">{isFrench ? "L'autorisation est bloquée dans les réglages du navigateur. Sur iPhone, vérifiez aussi Réglages → Notifications." : "الإذن مسكّر من إعدادات المتصفح. في iPhone تثبّت زادة من الإعدادات ← الإشعارات."}</p> : null}
+          {permission === "denied" && !subscribed ? <p className="mt-2 text-[11px] text-slate-500">{feedback || (isFrench ? "L'autorisation est bloquée dans les réglages du navigateur." : "الإذن مسكّر من إعدادات المتصفح.")}</p> : null}
           {feedback && (showHelp || supported) ? <p role="status" className="mt-2 text-xs leading-5 text-slate-600">{feedback}</p> : null}
-          {showHelp && !feedback ? <p className="mt-2 text-xs leading-5 text-slate-600">{isFrench ? "Ouvrez la carte depuis l'icône Fidigo ajoutée à l'écran d'accueil, puis revenez ici pour activer les notifications." : "افتح البطاقة من أيقونة Fidigo اللي زيدتها للشاشة الرئيسية، وبعد ارجع لهنا وفعّل الإشعارات."}</p> : null}
+          {showHelp && !feedback ? <p className="mt-2 text-xs leading-5 text-slate-600">{isFrench ? "Navigateur détecté : " + browser + ". Ouvrez la carte depuis l'icône Fidigo après l'installation, puis revenez ici pour activer les notifications." : "المتصفح: " + browser + ". افتح البطاقة من أيقونة Fidigo بعد التثبيت، وبعد ارجع لهنا وفعّل الإشعارات."}</p> : null}
         </div>
       </div>
     </section>
