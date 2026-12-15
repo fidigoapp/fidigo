@@ -31,16 +31,16 @@ export function InstallCardPwa({ locale, settings }: Props) {
     setGuideIsFrench(deviceLanguage.startsWith("ar") ? false : deviceLanguage.startsWith("fr") ? true : isFrench);
     // Detect common full browsers and embedded social-app browsers. User-Agent
     // strings are not standardized, so unknown browsers keep a safe generic guide.
-    const browserName = /FBAN|FBAV|Instagram|TikTok|Twitter|Line\\//i.test(userAgent) ? "in-app"
+    const browserName = /FBAN|FBAV|Instagram|TikTok|Twitter|Line\//i.test(userAgent) ? "in-app"
       : /SamsungBrowser/i.test(userAgent) ? "samsung"
-        : /EdgiOS|EdgA?\\//i.test(userAgent) ? "edge"
-          : /FxiOS|Firefox\\//i.test(userAgent) ? "firefox"
-            : /OPiOS|OPR\\//i.test(userAgent) ? "opera"
-              : /CriOS|Chrome\\//i.test(userAgent) ? "chrome"
+        : /EdgiOS|EdgA?\//i.test(userAgent) ? "edge"
+          : /FxiOS|Firefox\//i.test(userAgent) ? "firefox"
+            : /OPiOS|OPR\//i.test(userAgent) ? "opera"
+              : /CriOS|Chrome\//i.test(userAgent) ? "chrome"
                 : /DuckDuckGo/i.test(userAgent) ? "duckduckgo"
                   : /Brave/i.test(userAgent) ? "brave"
                     : /Vivaldi/i.test(userAgent) ? "vivaldi"
-                      : /Safari\\//i.test(userAgent) ? "safari" : "other";
+                      : /Safari\//i.test(userAgent) ? "safari" : "other";
 
     setIsInstalled(standalone);
     setIsIos(ios);
