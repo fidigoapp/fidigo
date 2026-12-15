@@ -57,7 +57,7 @@ export function InstallCardPwa({ locale, settings }: Props) {
     // reopen it later from the install button.
     if (!standalone && (ios || android)) {
       try {
-        const key = "fidigo-install-guide-seen-v1";
+        const key = "fidigo-install-guide-seen-v2";
         if (!window.localStorage.getItem(key)) {
           setShowHelp(true);
           window.localStorage.setItem(key, "1");
