@@ -18,6 +18,7 @@ export function InstallCardPwa({ locale, settings }: Props) {
   const [showHelp, setShowHelp] = useState(false);
   const [isIos, setIsIos] = useState(false);
   const [isAndroid, setIsAndroid] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(false);
   const [browser, setBrowser] = useState("other");
   const [guideIsFrench, setGuideIsFrench] = useState(isFrench);
 
@@ -51,6 +52,7 @@ export function InstallCardPwa({ locale, settings }: Props) {
     setIsInstalled(standalone);
     setIsIos(ios);
     setIsAndroid(android);
+    setIsDesktop(!ios && !android);
     setBrowser(browserName);
 
     // Show the installation guide once on the first mobile visit. The user can
@@ -108,7 +110,27 @@ export function InstallCardPwa({ locale, settings }: Props) {
   };
 
   const browserInstructions = guideIsFrench
-    ? isIos
+    ? isDesktop
+      ? browser === "safari"
+        ? "Safari sur Mac : dans la barre de menus, ouvrez Fichier puis « Ajouter au Dock » (Safari 17 ou plus récent)."
+        : browser === "edge"
+          ? "Microsoft Edge sur ordinateur : ouvrez le menu ⋯, choisissez Applications, puis « Installer ce site en tant qu’application » si l’option est proposée."
+          : browser === "chrome"
+            ? "Google Chrome sur ordinateur : utilisez l’icône Installer dans la barre d’adresse ou le menu ⋮, puis « Installer Fidigo » si l’option est proposée."
+            : browser === "firefox"
+              ? "Firefox sur ordinateur ne propose pas l’installation PWA classique sur tous les systèmes. Ajoutez Fidigo aux favoris ou ouvrez le site dans Chrome ou Edge pour l’installer."
+              : "Sur ordinateur, ouvrez le menu du navigateur et cherchez « Installer cette page comme application ». Si l’option n’existe pas, ajoutez Fidigo aux favoris."
+    : isDesktop
+      ? browser === "safari"
+        ? "Safari sur Mac: من القائمة Fichier اختار «Ajouter au Dock» (يلزم Safari 17 أو أحدث)."
+        : browser === "edge"
+          ? "Microsoft Edge على الكمبيوتر: افتح القائمة ⋯، اختار Applications، وبعد «Installer ce site en tant qu’application» كان الاختيار موجود."
+          : browser === "chrome"
+            ? "Google Chrome على الكمبيوتر: اضغط على أيقونة التثبيت في شريط العنوان أو افتح القائمة ⋮ وقلّب على «Installer Fidigo»."
+            : browser === "firefox"
+              ? "Firefox على الكمبيوتر ما يدعمش تثبيت PWA بالطريقة العادية على كل الأنظمة. زيد Fidigo للمفضلة أو افتحو في Chrome أو Edge."
+              : "على الكمبيوتر، افتح قائمة المتصفح وقلّب على «تثبيت الصفحة كتطبيق». كان الاختيار موش موجود، زيد Fidigo للمفضلة."
+      : isIos
       ? browser === "in-app"
         ? "Cette page est ouverte dans une application (par exemple Instagram ou Facebook). Ouvrez son menu de partage puis choisissez « Ouvrir dans le navigateur » ou « Ouvrir dans Safari ». Dans le navigateur, utilisez Partager puis « Sur l’écran d’accueil »."
         : "Sur iPhone/iPad : ouvrez le menu de partage de ce navigateur, choisissez « Ajouter à l’écran d’accueil » (ou « Sur l’écran d’accueil »), puis « Ajouter ». Si cette option n’existe pas, ouvrez le lien dans Safari et recommencez. Sur iOS 16.4 ou plus récent, plusieurs navigateurs iPhone proposent aussi cette option."
