@@ -82,7 +82,7 @@ Le QR code d’inscription encode déjà l’URL complète de la page publique d
 
 ## Détection du navigateur et bouton d'installation
 
-Le composant d'installation reconnaît les principaux navigateurs mobiles : Safari, Chrome, Edge, Firefox, Samsung Internet, Opera, Brave, Vivaldi et DuckDuckGo, ainsi que plusieurs navigateurs intégrés aux applications sociales (par exemple Instagram, Facebook, TikTok et X/Twitter). La détection repose sur le User-Agent : certains navigateurs peuvent masquer leur identité ou utiliser une chaîne non reconnue ; dans ce cas, Fidigo affiche des instructions génériques plutôt que de bloquer l'accès.
+Le composant d'installation reconnaît les principaux navigateurs mobiles : Safari, Chrome, Edge, Firefox, Samsung Internet, Opera, Brave, Vivaldi, DuckDuckGo, Aloha, Ecosia, Qwant, Orion, Arc et Onion Browser, ainsi que plusieurs navigateurs intégrés aux applications sociales (par exemple Instagram, Facebook, WhatsApp, TikTok, LinkedIn, Snapchat et X/Twitter). La détection repose sur le User-Agent : certains navigateurs peuvent masquer leur identité ou utiliser une chaîne non reconnue ; dans ce cas, Fidigo affiche des instructions génériques plutôt que de bloquer l'accès.
 
 - Lorsque le navigateur déclenche `beforeinstallprompt`, le bouton Fidigo lance la boîte de dialogue native d'installation.
 - Lorsque cet événement n'existe pas (notamment Safari et Firefox), le bouton ouvre un guide manuel adapté au système et au navigateur.
