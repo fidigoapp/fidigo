@@ -29,11 +29,24 @@ export function InstallCardPwa({ locale, settings }: Props) {
     const android = /Android/i.test(userAgent);
     const deviceLanguage = navigator.language.toLowerCase();
     setGuideIsFrench(deviceLanguage.startsWith("ar") ? false : deviceLanguage.startsWith("fr") ? true : isFrench);
-    const browserName = /SamsungBrowser/i.test(userAgent) ? "samsung"
-      : /EdgA?\//i.test(userAgent) ? "edge"
-        : /Firefox\//i.test(userAgent) ? "firefox"
-          : /CriOS|Chrome\//i.test(userAgent) ? "chrome"
-            : /Safari\//i.test(userAgent) ? "safari" : "other";
+    // Detect common full browsers and embedded social-app browsers. User-Agent
+    // strings are not standardized, so unknown browsers keep a safe generic guide.
+    const browserName = /FBAN|FBAV|FB_IAB|Instagram|TikTok|Twitter|Line\/|WhatsApp|LinkedInApp|Snapchat/i.test(userAgent) ? "in-app"
+      : /SamsungBrowser/i.test(userAgent) ? "samsung"
+        : /EdgiOS|EdgA?\//i.test(userAgent) ? "edge"
+          : /FxiOS|Firefox\//i.test(userAgent) ? "firefox"
+            : /OPiOS|OPR\//i.test(userAgent) ? "opera"
+              : /CriOS|Chrome\//i.test(userAgent) ? "chrome"
+                : /DuckDuckGo/i.test(userAgent) ? "duckduckgo"
+                  : /Brave/i.test(userAgent) ? "brave"
+                    : /Vivaldi/i.test(userAgent) ? "vivaldi"
+                      : /Aloha/i.test(userAgent) ? "aloha"
+                        : /Ecosia/i.test(userAgent) ? "ecosia"
+                          : /Qwant/i.test(userAgent) ? "qwant"
+                            : /Orion/i.test(userAgent) ? "orion"
+                              : /Arc/i.test(userAgent) ? "arc"
+                                : /Onion/i.test(userAgent) ? "onion"
+                                  : /Safari\//i.test(userAgent) ? "safari" : "other";
 
     setIsInstalled(standalone);
     setIsIos(ios);
@@ -44,7 +57,7 @@ export function InstallCardPwa({ locale, settings }: Props) {
     // reopen it later from the install button.
     if (!standalone && (ios || android)) {
       try {
-        const key = "fidigo-install-guide-seen-v1";
+        const key = "fidigo-install-guide-seen-v2";
         if (!window.localStorage.getItem(key)) {
           setShowHelp(true);
           window.localStorage.setItem(key, "1");
@@ -96,27 +109,55 @@ export function InstallCardPwa({ locale, settings }: Props) {
 
   const browserInstructions = guideIsFrench
     ? isIos
-      ? "Sur iPhone/iPad : ouvrez cette page dans Safari, touchez Partager, choisissez « Sur l’écran d’accueil », puis « Ajouter ». Ouvrez ensuite Fidigo depuis l’icône créée."
-      : browser === "samsung"
-        ? "Samsung Internet : ouvrez le menu ☰, choisissez « Ajouter page à », puis « Écran d’accueil »."
-        : browser === "edge"
-          ? "Microsoft Edge : ouvrez le menu ⋯, choisissez « Ajouter au téléphone » ou « Installer », puis confirmez."
-          : browser === "firefox"
-            ? "Firefox : ouvrez le menu ⋮ et cherchez « Installer » ou « Ajouter à l’écran d’accueil ». Si l’option n’apparaît pas, ouvrez ce lien dans Chrome."
-            : browser === "chrome"
-              ? "Chrome : touchez le menu ⋮, puis « Installer l’application » ou « Ajouter à l’écran d’accueil », et confirmez."
-              : "Ouvrez le menu de votre navigateur et choisissez « Installer l’application » ou « Ajouter à l’écran d’accueil ». Le nom exact dépend du navigateur."
+      ? browser === "in-app"
+        ? "Cette page est ouverte dans une application (par exemple Instagram ou Facebook). Ouvrez son menu de partage puis choisissez « Ouvrir dans le navigateur » ou « Ouvrir dans Safari ». Dans le navigateur, utilisez Partager puis « Sur l’écran d’accueil »."
+        : "Sur iPhone/iPad : ouvrez le menu de partage de ce navigateur, choisissez « Ajouter à l’écran d’accueil » (ou « Sur l’écran d’accueil »), puis « Ajouter ». Si cette option n’existe pas, ouvrez le lien dans Safari et recommencez. Sur iOS 16.4 ou plus récent, plusieurs navigateurs iPhone proposent aussi cette option."
+      : browser === "in-app"
+        ? "Cette page est ouverte dans une application. Ouvrez son menu ⋯ ou Partager, puis choisissez « Ouvrir dans le navigateur » pour continuer dans Chrome, Samsung Internet ou Edge."
+        : browser === "samsung"
+          ? "Samsung Internet : ouvrez le menu ☰, choisissez « Ajouter page à », puis « Écran d’accueil »."
+          : browser === "edge"
+            ? "Microsoft Edge : ouvrez le menu ⋯, choisissez « Ajouter au téléphone » ou « Installer », puis confirmez."
+            : browser === "firefox"
+              ? "Firefox : ouvrez le menu ⋮ et choisissez « Installer » ou « Ajouter à l’écran d’accueil » si l’option est proposée. Sinon, essayez Chrome ou Samsung Internet."
+              : browser === "chrome"
+                ? "Chrome : touchez le menu ⋮, puis « Installer l’application » ou « Ajouter à l’écran d’accueil », et confirmez."
+                : browser === "opera"
+                  ? "Opera : ouvrez le menu du navigateur et cherchez « Ajouter à l’écran d’accueil »."
+                  : browser === "brave"
+                    ? "Brave : ouvrez le menu ⋮ et cherchez « Ajouter à l’écran d’accueil »."
+                    : browser === "vivaldi"
+                      ? "Vivaldi : ouvrez le menu du navigateur et cherchez « Ajouter à l’écran d’accueil »."
+                      : browser === "duckduckgo"
+                        ? "DuckDuckGo : ouvrez le menu de partage ou le menu de la page. Si l’ajout à l’écran d’accueil n’est pas proposé, ouvrez le lien dans Chrome ou Safari selon votre appareil."
+                        : browser === "safari"
+                          ? "Safari : ouvrez le menu de partage, choisissez « Ajouter à l’écran d’accueil », puis confirmez."
+                          : "Ouvrez le menu ou le partage de votre navigateur et cherchez « Installer » ou « Ajouter à l’écran d’accueil ». Le nom exact dépend du navigateur et de l’appareil."
     : isIos
-      ? "في iPhone أو iPad: افتح الصفحة في Safari، اضغط على مشاركة، اختار «إضافة إلى الشاشة الرئيسية»، وبعد «إضافة». افتح Fidigo من الأيقونة الجديدة."
-      : browser === "samsung"
-        ? "Samsung Internet: افتح القائمة ☰، اختار «إضافة الصفحة إلى»، وبعد «الشاشة الرئيسية»."
-        : browser === "edge"
-          ? "Microsoft Edge: افتح القائمة ⋯، اختار «إضافة إلى الهاتف» أو «تثبيت»، وبعد أكّد."
-          : browser === "firefox"
-            ? "Firefox: افتح القائمة ⋮ وقلّب على «تثبيت» أو «إضافة إلى الشاشة الرئيسية». كان ما لقيتهاش، افتح الرابط في Chrome."
-            : browser === "chrome"
-              ? "Chrome: اضغط على القائمة ⋮، اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»، وبعد أكّد."
-              : "افتح قائمة المتصفح واختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». الاسم ينجم يختلف حسب المتصفح.";
+      ? browser === "in-app"
+        ? "الصفحة محلولة داخل تطبيق آخر. افتح قائمة المشاركة واختار «فتح في المتصفح» أو «فتح في Safari»، وبعد استعمل «إضافة إلى الشاشة الرئيسية»."
+        : "في iPhone أو iPad: افتح قائمة المشاركة في المتصفح، اختار «إضافة إلى الشاشة الرئيسية»، وبعد أكّد بـ«إضافة». كان الاختيار موش موجود، افتح الرابط في Safari وعاود. في iOS 16.4 أو أحدث، برشا متصفحات iPhone تدعم الإضافة."
+      : browser === "in-app"
+        ? "الصفحة محلولة داخل تطبيق آخر. افتح القائمة ⋯ أو المشاركة واختار «فتح في المتصفح» باش تكمل في Chrome أو Samsung Internet أو Edge."
+        : browser === "samsung"
+          ? "Samsung Internet: افتح القائمة ☰، اختار «إضافة الصفحة إلى»، وبعد «الشاشة الرئيسية»."
+          : browser === "edge"
+            ? "Microsoft Edge: افتح القائمة ⋯، اختار «إضافة إلى الهاتف» أو «تثبيت»، وبعد أكّد."
+            : browser === "firefox"
+              ? "Firefox: افتح القائمة ⋮ واختار «تثبيت» أو «إضافة إلى الشاشة الرئيسية» كان الاختيار موجود. وإلا جرّب Chrome أو Samsung Internet."
+              : browser === "chrome"
+                ? "Chrome: اضغط على القائمة ⋮، اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»، وبعد أكّد."
+                : browser === "opera"
+                  ? "Opera: افتح قائمة المتصفح وقلّب على «إضافة إلى الشاشة الرئيسية»."
+                  : browser === "brave"
+                    ? "Brave: افتح القائمة ⋮ وقلّب على «إضافة إلى الشاشة الرئيسية»."
+                    : browser === "vivaldi"
+                      ? "Vivaldi: افتح قائمة المتصفح وقلّب على «إضافة إلى الشاشة الرئيسية»."
+                      : browser === "duckduckgo"
+                        ? "DuckDuckGo: افتح قائمة المشاركة أو قائمة الصفحة. كان ما لقيتش الإضافة، افتح الرابط في Chrome أو Safari حسب جهازك."
+                        : browser === "safari"
+                          ? "Safari: افتح قائمة المشاركة، اختار «إضافة إلى الشاشة الرئيسية»، وبعد أكّد."
+                          : "افتح قائمة المتصفح أو المشاركة وقلّب على «تثبيت» أو «إضافة إلى الشاشة الرئيسية». الاسم يختلف حسب المتصفح.";
 
   if (!settings.showInstallButton) return null;
 
